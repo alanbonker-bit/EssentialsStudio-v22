@@ -602,3 +602,59 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+
+/* Project recovery dialog */
+.recovery-overlay { z-index: 1100; }
+.recovery-dialog {
+  width: min(760px, 92vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-base);
+  color: var(--color-text);
+  border: 1px solid var(--color-surface1);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.recovery-header, .recovery-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  flex-shrink: 0;
+}
+.recovery-header { border-bottom: 1px solid var(--color-surface0); }
+.recovery-header h2 { font-size: 18px; margin-bottom: 5px; }
+.recovery-header p, .recovery-footer span { color: var(--color-subtext0); font-size: 12px; overflow-wrap: anywhere; }
+.recovery-body { padding: 16px 20px; overflow-y: auto; min-height: 180px; }
+.recovery-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; color: var(--color-subtext0); font-size: 12px; }
+.recovery-toolbar button, .recovery-footer button {
+  border: 1px solid var(--color-surface1); border-radius: 6px; padding: 7px 12px;
+  background: var(--color-surface0); color: var(--color-text); cursor: pointer;
+}
+.recovery-empty { padding: 38px 18px; text-align: center; color: var(--color-subtext0); font-size: 13px; }
+.recovery-empty strong { display: block; color: var(--color-text); margin-bottom: 8px; }
+.recovery-empty p { max-width: 470px; margin: 0 auto; line-height: 1.5; }
+.recovery-list { display: flex; flex-direction: column; gap: 10px; }
+.recovery-card { padding: 13px 14px; border: 1px solid var(--color-surface1); border-radius: 8px; background: var(--color-mantle); }
+.recovery-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.recovery-card-heading > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.recovery-card-heading strong { font-size: 13px; }
+.recovery-card-heading span { color: var(--color-subtext0); font-size: 11px; }
+.recovery-restore-btn { border: 0; border-radius: 6px; padding: 8px 13px; background: var(--color-accent); color: white; font-weight: 600; cursor: pointer; }
+.recovery-restore-btn:disabled, .recovery-toolbar button:disabled, .recovery-footer button:disabled { opacity: .55; cursor: not-allowed; }
+.recovery-card details { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--color-surface0); color: var(--color-subtext0); font-size: 12px; }
+.recovery-card summary { cursor: pointer; }
+.recovery-card ul { margin: 8px 0 0 18px; display: grid; gap: 4px; color: var(--color-text); overflow-wrap: anywhere; }
+.recovery-message { margin-top: 12px; padding: 10px 12px; border-radius: 6px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.recovery-error { color: var(--color-danger); background: var(--color-red-bg); }
+.recovery-success { color: var(--color-green); background: var(--color-surface0); }
+.recovery-footer { border-top: 1px solid var(--color-surface0); }
+@media (max-width: 560px) {
+  .recovery-header, .recovery-body, .recovery-footer { padding-left: 13px; padding-right: 13px; }
+  .recovery-toolbar { align-items: flex-start; }
+  .recovery-footer { align-items: flex-start; flex-direction: column; }
+}

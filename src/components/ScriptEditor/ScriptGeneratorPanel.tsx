@@ -80,7 +80,7 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
   const battleRuleCode = battleRule === "outcomeVar"
     ? `setBattleRule("outcomeVar", ${Number(outcomeVariable) || 1})`
     : `setBattleRule(${rubyString(battleRule)})`;
-  const outcomeVariableError = battleRule === "outcomeVar" && (!/^\\d+$/.test(outcomeVariable) || Number(outcomeVariable) < 1)
+  const outcomeVariableError = battleRule === "outcomeVar" && (!/^\d+$/.test(outcomeVariable) || Number(outcomeVariable) < 1)
     ? "Enter a positive whole-number game variable ID."
     : "";
 

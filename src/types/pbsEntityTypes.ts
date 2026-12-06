@@ -173,6 +173,8 @@ export interface TrainerPokemon {
   nickname?: string;      // custom nickname, up to 10 chars
   ball?: string;          // Poké Ball item ID
   shadow?: boolean;       // Shadow Pokémon
+  /** PBS properties not yet exposed in the trainer Pokémon editor. */
+  extraFields?: { key: string; value: string }[];
 }
 
 export interface TrainerEntry {

@@ -11,6 +11,7 @@ interface Props {
   onRename: (id: number, newTitle: string) => void;
   onSearchOpen: () => void;
   onSnippetsOpen: () => void;
+  onGeneratorOpen: () => void;
 }
 
 export function ScriptListPanel({
@@ -70,6 +71,13 @@ export function ScriptListPanel({
       <div className="script-list-header">
         <span>Scripts</span>
         <div style={{ display: "flex", gap: 4 }}>
+          <button
+            className="script-list-add-btn snippet-library-open-btn"
+            title="Open the Essentials Script Generator"
+            onClick={onGeneratorOpen}
+          >
+            ⚙
+          </button>
           <button
             className="script-list-add-btn snippet-library-open-btn"
             title="Open the script and plugin snippet library"

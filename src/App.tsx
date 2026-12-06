@@ -65,6 +65,12 @@ function AppContent() {
     catch { return false; }
   });
 
+  const [showAnimations, setShowAnimations] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-animations") !== "off"; }
+    catch { return true; }
+  });
+  const [showSettings, setShowSettings] = useState(false);
+
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? "dark" : "light";
     document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
@@ -72,15 +78,56 @@ function AppContent() {
     catch { /* Theme still works for this session if storage is unavailable. */ }
   }, [darkMode]);
 
-  const themeToggle = (
-    <button
-      className="app-titlebar-btn app-theme-toggle"
-      onClick={() => setDarkMode((current) => !current)}
-      title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-      aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-    >
-      {darkMode ? "☀ Light" : "☾ Dark"}
-    </button>
+  useEffect(() => {
+    document.documentElement.dataset.animations = showAnimations ? "on" : "off";
+    try { localStorage.setItem("essentials-studio-animations", showAnimations ? "on" : "off"); }
+    catch { /* Animation preference still works for this session. */ }
+  }, [showAnimations]);
+
+  const settingsModal = showSettings && (
+    <div className="editor-modal-overlay app-settings-overlay" onMouseDown={(e) => {
+      if (e.target === e.currentTarget) setShowSettings(false);
+    }}>
+      <section className="app-settings-modal" role="dialog" aria-modal="true" aria-labelledby="app-settings-title">
+        <header className="app-settings-header">
+          <div>
+            <h2 id="app-settings-title">Settings</h2>
+            <p>Customize your Essentials Studio experience.</p>
+          </div>
+          <button className="app-settings-close" onClick={() => setShowSettings(false)} aria-label="Close settings">×</button>
+        </header>
+
+        <div className="app-settings-section">
+          <h3>Appearance</h3>
+          <div className="app-settings-row">
+            <div>
+              <strong>Theme</strong>
+              <p>Choose the appearance used throughout the editor.</p>
+            </div>
+            <div className="app-settings-choice">
+              <button className={!darkMode ? "active" : ""} onClick={() => setDarkMode(false)}>☀ Light</button>
+              <button className={darkMode ? "active" : ""} onClick={() => setDarkMode(true)}>☾ Dark</button>
+            </div>
+          </div>
+        </div>
+
+        <div className="app-settings-section">
+          <h3>Performance</h3>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Show animations</strong>
+              <p>Enable interface animations and transitions. Turn this off if the editor feels sluggish.</p>
+            </div>
+            <input type="checkbox" checked={showAnimations} onChange={(e) => setShowAnimations(e.target.checked)} />
+          </label>
+        </div>
+
+        <div className="app-settings-footer">
+          <span>Essentials Studio · Preferences are saved automatically</span>
+          <button className="app-settings-done" onClick={() => setShowSettings(false)}>Done</button>
+        </div>
+      </section>
+    </div>
   );
 
   const [project, setProject] = useState<ProjectInfo | null>(null);
@@ -539,7 +586,7 @@ function AppContent() {
         <div className="app-titlebar">
           <span className="app-title">Essentials Studio</span>
           <div className="app-titlebar-right">
-            {themeToggle}
+            <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>
             {loading && <span className="app-loading">Loading...</span>}
           </div>
         </div>
@@ -581,7 +628,7 @@ function AppContent() {
           Essentials Studio — {project.name}{dirtyCount > 0 ? " *" : ""}
         </span>
         <div className="app-titlebar-right">
-          {themeToggle}
+          <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>
           <button className="app-titlebar-btn" onClick={() => setShowDatabase(true)}>
             Database
           </button>
@@ -713,7 +760,9 @@ function AppContent() {
         />
       )}
 
-      {/* Error display */}
+      {settingsModal}
+
+            {/* Error display */}
       {error && (
         <div className="app-error">
           <span>{error}</span>

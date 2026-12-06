@@ -320,7 +320,7 @@ export function CodeEditorPanel({ source, loading, onSourceChange, jumpTo, inser
       selection: { anchor: from + insertRequest.text.length },
     });
     view.focus();
-  }, [insertRequest?.key, source, loading]);
+  }, [insertRequest, source, loading]);
 
   // Swap document when source changes, then apply any pending jump target.
   // Keying off both `source` and `jumpTo` ensures navigation to the same

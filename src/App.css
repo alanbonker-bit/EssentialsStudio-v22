@@ -255,3 +255,140 @@ body,
 :root[data-theme="dark"] [style*="color: #5c5f77"] {
   color: var(--color-text) !important;
 }
+
+
+/* Application settings */
+.app-settings-overlay {
+  z-index: 1100;
+}
+
+.app-settings-modal {
+  width: min(560px, 90vw);
+  background: var(--color-base);
+  color: var(--color-text);
+  border: 1px solid var(--color-surface1);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.app-settings-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--color-surface0);
+  background: var(--color-mantle);
+}
+
+.app-settings-header h2 {
+  font-size: 18px;
+  margin-bottom: 5px;
+}
+
+.app-settings-header p,
+.app-settings-row p {
+  color: var(--color-subtext0);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.app-settings-close {
+  border: 0;
+  background: transparent;
+  color: var(--color-subtext0);
+  font-size: 23px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.app-settings-section {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--color-surface0);
+}
+
+.app-settings-section h3 {
+  color: var(--color-subtext1);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+
+.app-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.app-settings-row strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.app-settings-choice {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 6px;
+  background: var(--color-mantle);
+  border: 1px solid var(--color-surface1);
+  flex-shrink: 0;
+}
+
+.app-settings-choice button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-subtext0);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.app-settings-choice button.active {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.app-settings-toggle-row input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.app-settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px;
+  background: var(--color-mantle);
+}
+
+.app-settings-footer span {
+  color: var(--color-subtext0);
+  font-size: 10px;
+}
+
+.app-settings-done {
+  padding: 6px 18px;
+  border: 1px solid var(--color-accent);
+  border-radius: 4px;
+  background: var(--color-accent);
+  color: #fff;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+/* Respect the user's performance preference across CSS-driven UI effects. */
+:root[data-animations="off"] *,
+:root[data-animations="off"] *::before,
+:root[data-animations="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

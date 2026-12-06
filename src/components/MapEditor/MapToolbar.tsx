@@ -1,5 +1,6 @@
 import type { PaintTool } from "../../types";
 import type { TileClipboard } from "../../services/mapEditor";
+import { formatKeybind } from "../../services/keybinds";
 
 interface MapToolbarProps {
   paintTool: PaintTool;
@@ -9,6 +10,7 @@ interface MapToolbarProps {
   setSelectedLayer: (layer: number) => void;
   showGrid: boolean;
   setShowGrid: (show: boolean) => void;
+  keybinds: Record<string, string>;
   zoom: number;
   setZoom: (zoom: number) => void;
 }
@@ -23,6 +25,7 @@ export function MapToolbar({
   setShowGrid,
   zoom,
   setZoom,
+  keybinds,
 }: MapToolbarProps) {
   return (
     <div className="map-editor-toolbar">
@@ -34,7 +37,7 @@ export function MapToolbar({
               key={tool}
               className={`toolbar-btn toolbar-tool-btn ${paintTool === tool ? "active" : ""}`}
               onClick={() => setPaintTool(tool)}
-              title={tool === "pencil" ? "Pen (P)" : tool === "rectangle" ? "Rectangle (R)" : tool === "bucket" ? "Fill (B)" : tool === "eraser" ? "Eraser (E)" : tool === "select" ? "Select area (M)" : "Eyedropper (I)"}
+              title={tool === "pencil" ? `${actions[i][1]} (${formatKeybind(keybinds.pen )})` : tool === "rectangle" ? `${actions[i][1]} (${formatKeybind(keybinds.rectangle )})` : tool === "bucket" ? `${actions[i][1]} (${formatKeybind(keybinds.fill )})` : tool === "eraser" ? `${actions[i][1]} (${formatKeybind(keybinds.eraser )})` : tool === "select" ? `${actions[i][1]} (${formatKeybind(keybinds.select )})` : `${actions[i][1]} (${formatKeybind(keybinds.eyedropper )})`}
               aria-label={tool === "pencil" ? "Pen (P)" : tool === "rectangle" ? "Rectangle (R)" : tool === "bucket" ? "Fill (B)" : tool === "eraser" ? "Eraser (E)" : tool === "select" ? "Select area (M)" : "Eyedropper (I)"}
             >
               <ToolIcon tool={tool} />
@@ -65,7 +68,7 @@ export function MapToolbar({
         <button
           className={`toolbar-btn ${selectedLayer === 3 ? "active" : ""}`}
           onClick={() => setSelectedLayer(3)}
-          title="Events layer (4) — view and select events"
+          title={`Events layer (${formatKeybind(keybinds.eventsLayer)}) — view and select events`}
           style={selectedLayer === 3 ? { borderColor: "#fe640b", color: "#fe640b" } : {}}
         >
           Ev
@@ -73,7 +76,7 @@ export function MapToolbar({
         <button
           className={`toolbar-btn ${selectedLayer === -1 ? "active" : ""}`}
           onClick={() => setSelectedLayer(-1)}
-          title="Show all layers (0) at full opacity"
+          title={`Show all layers (${formatKeybind(keybinds.allLayers)}) at full opacity`}
         >
           All
         </button>

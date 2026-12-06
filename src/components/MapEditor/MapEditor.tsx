@@ -29,6 +29,7 @@ interface Props {
   autotileImages: (HTMLImageElement | null)[];
   animateAutotiles?: boolean;
   showMapGridByDefault?: boolean;
+  defaultZoom?: number;
   keybinds?: Record<string, string>;
   projectPath?: string;
   selectedTileId: number;
@@ -54,6 +55,7 @@ export function MapEditor({
   autotileImages,
   animateAutotiles = true,
   showMapGridByDefault = true,
+  defaultZoom = 1,
   keybinds = {},
   projectPath: _projectPath,
   selectedTileId,
@@ -85,7 +87,8 @@ export function MapEditor({
   const [showGrid, setShowGrid] = useState(showMapGridByDefault);
   useEffect(() => {
     setShowGrid(showMapGridByDefault);
-  }, [currentMapId, showMapGridByDefault]);
+    setZoom(defaultZoom);
+  }, [currentMapId, showMapGridByDefault, defaultZoom]);
   const [showLayers, _setShowLayers] = useState<[boolean, boolean, boolean]>([
     true,
     true,

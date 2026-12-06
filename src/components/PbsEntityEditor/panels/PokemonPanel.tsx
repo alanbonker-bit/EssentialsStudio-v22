@@ -103,7 +103,7 @@ export function PokemonPanel() {
             {/* Sprite header */}
             <div style={{
               display: "flex", alignItems: "center", gap: 16, padding: "12px 16px",
-              borderBottom: "1px solid #ccd0da", background: "#f0f2f5", flexShrink: 0,
+              borderBottom: "1px solid var(--color-surface0)", background: "var(--color-mantle)", flexShrink: 0,
             }}>
               <img
                 src={buildAssetUrl(`${projectPath}/Graphics/Pokemon/${shiny ? "Front shiny" : "Front"}/${selected.id}.png`)}
@@ -112,8 +112,8 @@ export function PokemonPanel() {
                 onError={(e) => { (e.target as HTMLImageElement).style.opacity = "0.1"; }}
               />
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 18, fontWeight: 800, color: "#4c4f69" }}>{selected.name}</div>
-                <div style={{ fontSize: 11, color: "#8c8fa1", marginBottom: 4 }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "var(--color-text)" }}>{selected.name}</div>
+                <div style={{ fontSize: 11, color: "var(--color-overlay0)", marginBottom: 4 }}>
                   {selected.id} · #{String(items.indexOf(selected) + 1).padStart(3, "0")}
                 </div>
                 <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>
@@ -126,9 +126,9 @@ export function PokemonPanel() {
                   onClick={() => setShiny((s) => !s)}
                   style={{
                     padding: "3px 10px", fontSize: 10,
-                    background: shiny ? "#df8e1d" : "#dce0e8",
-                    color: shiny ? "#fff" : "#4c4f69",
-                    border: "1px solid #ccd0da", borderRadius: 3, cursor: "pointer",
+                    background: shiny ? "#df8e1d" : "var(--color-surface0)",
+                    color: shiny ? "#fff" : "var(--color-text)",
+                    border: "1px solid var(--color-surface1)", borderRadius: 3, cursor: "pointer",
                   }}
                 >✨ Shiny</button>
                 <button

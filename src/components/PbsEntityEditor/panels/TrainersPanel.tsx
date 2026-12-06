@@ -63,6 +63,12 @@ function PokemonCard({
       <CardField label="Level">
         <input type="number" value={poke.level} onChange={(e) => onChange({ level: parseInt(e.target.value, 10) || 1 })} style={{ ...cardInp, width: 60 }} />
       </CardField>
+      <CardField label="Form (v22)">
+        <input type="number" min={0} step={1} value={poke.form ?? 0} onChange={(e) => {
+          const form = parseInt(e.target.value, 10);
+          onChange({ form: Number.isNaN(form) || form === 0 ? undefined : form });
+        }} style={{ ...cardInp, width: 60 }} />
+      </CardField>
       <CardField label="Held Item">
         <input list={iDl} value={poke.heldItem ?? ""} onChange={(e) => onChange({ heldItem: e.target.value || undefined })} style={cardInp} />
       </CardField>

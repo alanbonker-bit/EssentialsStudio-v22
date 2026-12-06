@@ -13,6 +13,7 @@ import { ScriptListPanel } from "./ScriptListPanel";
 import { CodeEditorPanel, type JumpTarget } from "./CodeEditorPanel";
 import { GlobalSearchPanel, type SearchResult } from "./GlobalSearchPanel";
 import { ScriptSnippetLibrary } from "./ScriptSnippetLibrary";
+import { ScriptGeneratorPanel } from "./ScriptGeneratorPanel";
 import "./ScriptEditor.css";
 
 interface Props {
@@ -40,6 +41,7 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
   // ── Global search state ────────────────────────────────────────
   const [searchActive, setSearchActive] = useState(false);
   const [snippetLibraryOpen, setSnippetLibraryOpen] = useState(false);
+  const [scriptGeneratorOpen, setScriptGeneratorOpen] = useState(false);
   const [insertRequest, setInsertRequest] = useState<{ key: number; text: string } | null>(null);
   const insertKeyRef = useRef(0);
   const [searchQuery, setSearchQuery] = useState("");
@@ -329,6 +331,12 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
     setJumpTo({ line, ch, length: matchLength, key: ++jumpKeyRef.current });
   }, [handleSelect]);
 
+  const handleInsertGeneratedCode = useCallback((code: string) => {
+    if (selectedId === null || currentSource === null) return;
+    setInsertRequest({ key: ++insertKeyRef.current, text: code });
+    setScriptGeneratorOpen(false);
+  }, [selectedId, currentSource]);
+
   const handleInsertSnippet = useCallback((code: string) => {
     if (selectedId === null || currentSource === null) return;
     setInsertRequest({ key: ++insertKeyRef.current, text: code });
@@ -395,6 +403,12 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
             onInsert={handleInsertSnippet}
             canInsert={selectedId !== null && currentSource !== null && !loadingSource}
           />
+        ) : scriptGeneratorOpen ? (
+          <ScriptGeneratorPanel
+            onBack={() => setScriptGeneratorOpen(false)}
+            onInsert={handleInsertGeneratedCode}
+            canInsert={selectedId !== null && currentSource !== null && !loadingSource}
+          />
         ) : (
           <ScriptListPanel
             scripts={scripts}
@@ -405,7 +419,8 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
             onDelete={handleDelete}
             onRename={handleRename}
             onSearchOpen={() => setSearchActive(true)}
-            onSnippetsOpen={() => setSnippetLibraryOpen(true)}
+            onSnippetsOpen={() => { setSnippetLibraryOpen(true); setScriptGeneratorOpen(false); }}
+            onGeneratorOpen={() => { setScriptGeneratorOpen(true); setSnippetLibraryOpen(false); }}
           />
         )}
         <CodeEditorPanel

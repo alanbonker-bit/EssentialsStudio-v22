@@ -40,8 +40,8 @@ export function EvolutionsTab({
 
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {evolutions.map((evo, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 8px", background: "#f0f2f5", borderRadius: 4 }}>
-            <span style={{ fontSize: 10, color: "#8c8fa1", width: 16 }}>→</span>
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 8px", background: "var(--color-mantle)", border: "1px solid var(--color-surface0)", borderRadius: 4 }}>
+            <span style={{ fontSize: 10, color: "var(--color-subtext0)", width: 16 }}>→</span>
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
               <div style={{ display: "flex", gap: 4 }}>
                 <input list={dlId} value={evo.species ?? ""} onChange={(e) => { const next = [...evolutions]; next[i] = { ...evo, species: e.target.value }; onChange(next); }} placeholder="Species" style={{ ...evInp, flex: 1 }} />

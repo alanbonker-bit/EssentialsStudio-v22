@@ -393,3 +393,20 @@
   overflow-wrap: anywhere;
   line-height: 1.45;
 }
+
+.event-command-cont-line::before {
+  display: none;
+}
+.event-command-cont-prefix {
+  display: inline-block;
+  min-width: 34px;
+  margin-right: 8px;
+  color: var(--color-overlay0);
+  font-size: 10px;
+  flex: 0 0 auto;
+}
+.event-command-cont-text {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

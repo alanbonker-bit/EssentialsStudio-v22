@@ -137,6 +137,38 @@ export function serializePokemon(
   return { pokemon, pokemon_forms, pokemon_metrics };
 }
 
+// Preserve PBS keys this editor does not understand yet. This is especially
+// important for newer Essentials releases and project-specific extensions.
+function mergeUnknownFields(
+  generated: PbsSection[],
+  existing: PbsSection[],
+  knownKeys: Set<string>
+): PbsSection[] {
+  const existingByHeader = new Map(existing.map((section) => [section.header, section]));
+  return generated.map((section) => {
+    const original = existingByHeader.get(section.header);
+    if (!original) return section;
+    const unknown = original.fields.filter((field) => !knownKeys.has(field.key));
+    return { ...section, fields: [...section.fields, ...unknown] };
+  });
+}
+
+const POKEMON_KNOWN_FIELDS = new Set([
+  "Name", "Types", "BaseStats", "EVs", "GenderRatio", "GrowthRate", "BaseExp",
+  "Abilities", "HiddenAbilities", "CatchRate", "Happiness", "Moves", "TutorMoves",
+  "EggMoves", "EggGroups", "HatchSteps", "Height", "Weight", "Color", "Shape",
+  "Habitat", "Category", "Pokedex", "Generation", "Evolution", "Evolutions",
+  "Flags", "WildItemCommon", "WildItemUncommon", "WildItemRare", "Incense", "Offspring",
+]);
+const POKEMON_FORM_KNOWN_FIELDS = new Set([
+  "FormName", "Types", "MegaStone", "UnmegaForm", "BaseStats", "Abilities",
+  "HiddenAbilities", "Height", "Weight", "Color", "Pokedex", "Generation",
+  "Moves", "Evolution", "Evolutions",
+]);
+const POKEMON_METRIC_KNOWN_FIELDS = new Set([
+  "FrontSprite", "BackSprite", "ShadowX", "ShadowSize", "FrontSpriteAltitude",
+]);
+
 export async function savePokemon(projectPath: string, entries: PokemonEntry[]): Promise<void> {
   // Preserve the evolution layout already used by the project. New/empty projects
   // default to the Essentials v22 repeated Evolution = format.
@@ -150,7 +182,11 @@ export async function savePokemon(projectPath: string, entries: PokemonEntry[]):
   const evolutionFormat: EvolutionPbsFormat = hasV22EvolutionFields || !hasLegacyEvolutionFields
     ? "repeated"
     : "legacy";
-  const { pokemon, pokemon_forms, pokemon_metrics } = serializePokemon(entries, evolutionFormat);
+  const serialized = serializePokemon(entries, evolutionFormat);
+  const pokemon = mergeUnknownFields(serialized.pokemon, existingPokemon, POKEMON_KNOWN_FIELDS);
+  const pokemon_forms = mergeUnknownFields(serialized.pokemon_forms, existingForms, POKEMON_FORM_KNOWN_FIELDS);
+  const existingMetrics = await loadPbsFile(projectPath, "pokemon_metrics.txt");
+  const pokemon_metrics = mergeUnknownFields(serialized.pokemon_metrics, existingMetrics, POKEMON_METRIC_KNOWN_FIELDS);
   await Promise.all([
     savePbsFile(projectPath, "pokemon.txt", pokemon),
     pokemon_forms.length ? savePbsFile(projectPath, "pokemon_forms.txt", pokemon_forms) : Promise.resolve(),

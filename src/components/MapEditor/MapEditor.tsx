@@ -718,6 +718,7 @@ export function MapEditor({
           setShowGrid={setShowGrid}
           zoom={zoom}
           setZoom={setZoom}
+          keybinds={keybinds}
         />
       )}
 

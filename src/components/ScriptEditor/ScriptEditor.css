@@ -1,0 +1,309 @@
+/* ── Script Editor layout ────────────────────────────────────── */
+
+.script-editor-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.script-editor {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+.script-editor-message {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-overlay0);
+  font-size: 14px;
+}
+
+.script-editor-message.error {
+  color: var(--color-danger);
+}
+
+/* ── Script list panel (left sidebar) ────────────────────────── */
+
+.script-list-panel {
+  width: 250px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-base);
+  border-right: 1px solid var(--color-surface0);
+  overflow: hidden;
+}
+
+.script-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-text);
+  background: var(--color-mantle);
+  border-bottom: 1px solid var(--color-surface0);
+  flex-shrink: 0;
+}
+
+.script-list-add-btn {
+  background: none;
+  border: 1px solid var(--color-surface1);
+  color: var(--color-subtext0);
+  border-radius: 3px;
+  width: 22px;
+  height: 22px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.script-list-add-btn:hover {
+  background: var(--color-surface0);
+  color: var(--color-text);
+}
+
+.script-list-items {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.script-list-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--color-subtext1);
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 1px solid transparent;
+}
+
+.script-list-item:hover {
+  background: var(--color-mantle);
+}
+
+.script-list-item.selected {
+  background: var(--color-surface0);
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+.script-list-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.script-dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-warning);
+  flex-shrink: 0;
+}
+
+.script-rename-input {
+  flex: 1;
+  background: var(--color-mantle);
+  border: 1px solid var(--color-accent);
+  color: var(--color-text);
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  outline: none;
+}
+
+/* ── Context menu ────────────────────────────────────────────── */
+
+.script-context-menu {
+  position: fixed;
+  z-index: 2000;
+  background: var(--color-base);
+  border: 1px solid var(--color-surface1);
+  border-radius: 6px;
+  padding: 4px 0;
+  min-width: 140px;
+  box-shadow: var(--shadow);
+}
+
+.script-context-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 14px;
+  background: none;
+  border: none;
+  color: var(--color-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.script-context-menu button:hover {
+  background: var(--color-surface0);
+}
+
+.script-context-menu button.danger {
+  color: var(--color-danger);
+}
+
+.script-context-menu button.danger:hover {
+  background: var(--color-red-bg);
+}
+
+.script-context-menu hr {
+  border: none;
+  border-top: 1px solid var(--color-surface0);
+  margin: 4px 0;
+}
+
+/* ── Code editor panel (center) ──────────────────────────────── */
+
+.script-code-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-base);
+}
+
+.script-code-editor {
+  flex: 1;
+  overflow: hidden;
+}
+
+.script-code-editor .cm-editor {
+  height: 100%;
+}
+
+.script-code-loading,
+.script-code-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-overlay0);
+  font-size: 14px;
+}
+
+/* ── Global search panel ─────────────────────────────────────── */
+
+.global-search-input-row {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--color-surface0);
+  flex-shrink: 0;
+}
+
+.global-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--color-mantle);
+  border: 1px solid var(--color-surface1);
+  color: var(--color-text);
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  outline: none;
+}
+
+.global-search-input:focus {
+  border-color: var(--color-accent);
+}
+
+.global-search-status {
+  padding: 4px 12px;
+  font-size: 11px;
+  color: var(--color-overlay0);
+  flex-shrink: 0;
+  min-height: 20px;
+}
+
+.global-search-results {
+  /* inherits .script-list-items scroll behaviour */
+}
+
+.search-result-group {
+  margin-bottom: 2px;
+}
+
+.search-result-group-title {
+  padding: 4px 12px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-subtext0);
+  background: var(--color-mantle);
+  border-bottom: 1px solid var(--color-surface0);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.search-result-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 8px 3px 12px;
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--color-subtext1);
+  line-height: 1.4;
+}
+
+.search-result-item:hover {
+  background: var(--color-surface0);
+  color: var(--color-text);
+}
+
+.search-result-lineno {
+  flex-shrink: 0;
+  min-width: 28px;
+  text-align: right;
+  color: var(--color-overlay0);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+}
+
+.search-result-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+.search-result-match {
+  background: #df8e1d33;
+  color: #df8e1d;
+  border-radius: 2px;
+  font-style: normal;
+  padding: 0 1px;
+}
+
+/* ── Saving indicator ────────────────────────────────────────── */
+
+.script-saving-indicator {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  padding: 4px 12px;
+  background: var(--color-accent);
+  color: #fff;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  z-index: 100;
+}

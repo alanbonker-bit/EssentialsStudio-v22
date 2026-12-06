@@ -144,8 +144,11 @@ export class MapRenderer {
     const endX = Math.min(this.mapWidth, Math.ceil(viewportX + canvasW / tileSize));
     const endY = Math.min(this.mapHeight, Math.ceil(viewportY + canvasH / tileSize));
 
-    // Clear canvas
-    this.ctx.fillStyle = "#e0e2ea";
+    // Clear canvas using the active app theme. The canvas itself covers the
+    // entire workspace, so its fill color is the visible area around map tiles.
+    const mapBackground = getComputedStyle(document.documentElement)
+      .getPropertyValue("--map-canvas-background").trim();
+    this.ctx.fillStyle = mapBackground || "#e0e2ea";
     this.ctx.fillRect(0, 0, canvasW, canvasH);
 
     // Render tiles — non-active layers are dimmed so the active layer stands out

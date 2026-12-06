@@ -207,3 +207,51 @@ body,
   color: var(--color-overlay0);
   line-height: 1.6;
 }
+
+
+/* Dark theme support for native controls and remaining light surfaces. */
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  color-scheme: dark;
+  background-color: var(--color-mantle) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-surface1) !important;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: var(--color-overlay0);
+}
+
+:root[data-theme="dark"] button:not(.app-titlebar-btn--play):not(.app-welcome-btn) {
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .app-theme-toggle {
+  border-color: var(--color-surface1);
+}
+
+:root[data-theme="dark"] .app-welcome,
+:root[data-theme="dark"] .app-body,
+:root[data-theme="dark"] .editor-modal {
+  background-color: var(--color-base);
+}
+
+/* Give legacy inline-styled editor panels a dark surface without changing
+   the map canvas or image previews. */
+:root[data-theme="dark"] [style*="background: rgb(255, 255, 255)"],
+:root[data-theme="dark"] [style*="background: #fff"],
+:root[data-theme="dark"] [style*="background: rgb(248, 249, 252)"],
+:root[data-theme="dark"] [style*="background: #f8f9fc"],
+:root[data-theme="dark"] [style*="background: rgb(230, 233, 239)"],
+:root[data-theme="dark"] [style*="background: #e6e9ef"] {
+  background-color: var(--color-mantle) !important;
+}
+
+:root[data-theme="dark"] [style*="color: rgb(76, 79, 105)"],
+:root[data-theme="dark"] [style*="color: #4c4f69"],
+:root[data-theme="dark"] [style*="color: rgb(92, 95, 119)"],
+:root[data-theme="dark"] [style*="color: #5c5f77"] {
+  color: var(--color-text) !important;
+}

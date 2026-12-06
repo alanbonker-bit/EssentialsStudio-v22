@@ -13,6 +13,7 @@ interface MapToolbarProps {
   keybinds: Record<string, string>;
   zoom: number;
   setZoom: (zoom: number) => void;
+  onFitMap: () => void;
 }
 
 export function MapToolbar({
@@ -25,6 +26,7 @@ export function MapToolbar({
   setShowGrid,
   zoom,
   setZoom,
+  onFitMap,
   keybinds,
 }: MapToolbarProps) {
   return (
@@ -103,9 +105,16 @@ export function MapToolbar({
         <button
           className="toolbar-btn toolbar-btn-sm"
           onClick={() => setZoom(1)}
-          title="Reset zoom"
+          title="Reset zoom to 100%"
         >
           1:1
+        </button>
+        <button
+          className="toolbar-btn toolbar-btn-sm"
+          onClick={onFitMap}
+          title="Fit the entire map in the canvas"
+        >
+          Fit
         </button>
       </div>
     </div>

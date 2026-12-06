@@ -139,15 +139,15 @@ export function PokemonPanel() {
             </div>
 
             {/* Tab bar */}
-            <div style={{ display: "flex", borderBottom: "1px solid #ccd0da", padding: "4px 12px 0", background: "#e6e9ef", flexShrink: 0 }}>
+            <div style={{ display: "flex", borderBottom: "1px solid var(--color-surface1)", padding: "4px 12px 0", background: "var(--color-mantle)", flexShrink: 0 }}>
               {TABS.map((t) => (
                 <button key={t.id} onClick={() => setTab(t.id)} style={{
                   padding: "4px 12px", fontSize: 11,
-                  background: tab === t.id ? "#eff1f5" : "transparent",
-                  border: "1px solid", borderColor: tab === t.id ? "#ccd0da" : "transparent",
-                  borderBottom: tab === t.id ? "1px solid #eff1f5" : "1px solid transparent",
+                  background: tab === t.id ? "var(--color-base)" : "transparent",
+                  border: "1px solid", borderColor: tab === t.id ? "var(--color-surface1)" : "transparent",
+                  borderBottom: tab === t.id ? "1px solid var(--color-base)" : "1px solid transparent",
                   borderRadius: "4px 4px 0 0", cursor: "pointer",
-                  color: tab === t.id ? "#4c4f69" : "#8c8fa1", fontWeight: tab === t.id ? 600 : 400,
+                  color: tab === t.id ? "var(--color-text)" : "var(--color-subtext0)", fontWeight: tab === t.id ? 600 : 400,
                 }}>
                   {t.label}
                 </button>
@@ -290,7 +290,7 @@ export function PokemonPanel() {
               {/* Moves tab */}
               {tab === "moves" && (
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 12, color: "#5c5f77", marginBottom: 8 }}>Level-Up Moves</div>
+                  <div style={{ fontWeight: 600, fontSize: 12, color: "var(--color-subtext1)", marginBottom: 8 }}>Level-Up Moves</div>
                   <LearnsetTable
                     moves={selected.moves}
                     moveNames={moveNames}

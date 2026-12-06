@@ -407,6 +407,7 @@ export class MapRenderer {
       // Give the selected event a distinct outline regardless of active layer.
       if (event.selected) {
         this.ctx.save();
+        this.ctx.globalAlpha = 1;
         this.ctx.strokeStyle = "#1e66f5";
         this.ctx.lineWidth = Math.max(2, tileSize * 0.06);
         this.ctx.setLineDash([]);

@@ -248,16 +248,10 @@ export function parseEncountersRaw(text: string): EncounterEntry[] {
   let current: EncounterEntry | null = null;
   let currentTable: EncounterTable | null = null;
 
-  const ENCOUNTER_TYPES = new Set([
-    "Land", "LandMorning", "LandDay", "LandAfternoon", "LandEvening", "LandNight", "LandDusk",
-    "Water", "WaterDay", "WaterNight", "WaterMorning", "WaterAfternoon", "WaterEvening",
-    "Cave", "CaveDay", "CaveNight", "CaveMorning", "CaveAfternoon", "CaveEvening",
-    "OldRod", "GoodRod", "SuperRod",
-    "BugContest", "RockSmash",
-    "Headbutt", "HeadbuttLow", "HeadbuttHigh",
-    "PokeRadar",
-    "Swarm", "SwarmMorning", "SwarmDay", "SwarmNight",
-  ]);
+  // Encounter types are extensible in Essentials projects. Treat every
+  // non-indented line inside a map section as a table header so custom
+  // EncounterType registrations survive load/edit/save cycles.
+
 
   for (const rawLine of text.split("\n")) {
     const line = rawLine.trimEnd();
@@ -287,9 +281,14 @@ export function parseEncountersRaw(text: string): EncounterEntry[] {
       // Type line — "TypeName" or "TypeName,density"
       const parts = trimmed.split(",");
       const typeName = parts[0].trim();
-      const density = parts[1] ? parseInt(parts[1].trim(), 10) : undefined;
-      if (ENCOUNTER_TYPES.has(typeName)) {
-        currentTable = { type: typeName, density, slots: [] };
+      const densityRaw = parts[1]?.trim();
+      const parsedDensity = densityRaw ? Number.parseInt(densityRaw, 10) : Number.NaN;
+      if (typeName) {
+        currentTable = {
+          type: typeName,
+          density: Number.isFinite(parsedDensity) ? parsedDensity : undefined,
+          slots: [],
+        };
       }
       continue;
     }

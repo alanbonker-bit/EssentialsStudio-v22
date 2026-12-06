@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TilesetRenderInfo, RpgEvent } from "../../types";
 import { TILE_SIZE, FIRST_REGULAR_TILE } from "../../types";
 import { renderAutotilePattern } from "../../services/autotileData";
+import { loadCharacterImage } from "../../services/imageLoader";
 import { matchesKeybind, formatKeybind } from "../../services/keybinds";
 import "./TilesetPalette.css";
 
@@ -39,6 +40,8 @@ export function TilesetPalette({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverTileId, setHoverTileId] = useState<number | null>(null);
   const [eventPresets, setEventPresets] = useState<Array<{ id: string; name: string; event: RpgEvent }>>([]);
+  const [viewingPreset, setViewingPreset] = useState<{ id: string; name: string; event: RpgEvent } | null>(null);
+  const [presetContextMenu, setPresetContextMenu] = useState<{ x: number; y: number; preset: { id: string; name: string; event: RpgEvent } } | null>(null);
 
   useEffect(() => {
     if (!projectPath) { setEventPresets([]); return; }
@@ -51,6 +54,16 @@ export function TilesetPalette({
     window.addEventListener("essentials-studio-event-presets-updated", reload);
     return () => window.removeEventListener("essentials-studio-event-presets-updated", reload);
   }, [projectPath]);
+
+  useEffect(() => {
+    const closeContextMenu = () => setPresetContextMenu(null);
+    window.addEventListener("click", closeContextMenu);
+    window.addEventListener("scroll", closeContextMenu, true);
+    return () => {
+      window.removeEventListener("click", closeContextMenu);
+      window.removeEventListener("scroll", closeContextMenu, true);
+    };
+  }, []);
 
   useEffect(() => {
     const openPresets = () => setActiveTab("presets");
@@ -345,14 +358,86 @@ export function TilesetPalette({
                     className="event-preset-item"
                     key={preset.id}
                     onClick={() => onSelectEventPreset?.(preset.event)}
-                    title="Copy this preset to the event clipboard, then use Ctrl+V on the map"
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setPresetContextMenu({ x: event.clientX, y: event.clientY, preset });
+                    }}
+                    title="Click to copy · Right-click for options"
                   >
-                    <strong>{preset.name}</strong>
-                    <span>{preset.event.pages?.length ?? 0} page(s) · Click to copy</span>
+                    <EventPresetThumbnail projectPath={projectPath} event={preset.event} />
+                    <span className="event-preset-details">
+                      <strong>{preset.name}</strong>
+                      <span>{preset.event.pages?.length ?? 0} page(s) · Click to copy</span>
+                    </span>
                   </button>
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {presetContextMenu && (
+        <div
+          className="event-preset-context-menu"
+          style={{ left: presetContextMenu.x, top: presetContextMenu.y }}
+          onClick={(event) => event.stopPropagation()}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          <button onClick={() => {
+            setViewingPreset(presetContextMenu.preset);
+            setPresetContextMenu(null);
+          }}>View</button>
+        </div>
+      )}
+
+      {viewingPreset && (
+        <div className="event-preset-view-overlay" onClick={() => setViewingPreset(null)}>
+          <div className="event-preset-view-dialog" onClick={(event) => event.stopPropagation()}>
+            <div className="event-preset-view-header">
+              <div>
+                <strong>{viewingPreset.name}</strong>
+                <span>Event contents · {viewingPreset.event.pages.length} page(s)</span>
+              </div>
+              <button onClick={() => setViewingPreset(null)} aria-label="Close event preview">×</button>
+            </div>
+            <div className="event-preset-view-body">
+              <div className="event-preset-summary">
+                <span>Event ID: {viewingPreset.event.id}</span>
+                <span>Position: ({viewingPreset.event.x}, {viewingPreset.event.y})</span>
+              </div>
+              {viewingPreset.event.pages.map((page, pageIndex) => (
+                <section className="event-preset-page" key={pageIndex}>
+                  <h4>Page {pageIndex + 1}</h4>
+                  <div className="event-preset-page-meta">
+                    <span>Trigger: {["Action Button", "Player Touch", "Event Touch", "Autorun", "Parallel Process"][page.trigger] ?? page.trigger}</span>
+                    <span>Movement: {["Fixed", "Random", "Approach", "Custom"][page.move_type] ?? page.move_type}</span>
+                    {page.graphic.character_name && <span>Graphic: {page.graphic.character_name}</span>}
+                  </div>
+                  <div className="event-preset-commands">
+                    {page.list.map((command, commandIndex) => (
+                      <div className="event-preset-command" key={commandIndex}>
+                        <span className="event-preset-command-code">{command.code}</span>
+                        <span className="event-preset-command-data">
+                          {EVENT_COMMAND_NAMES[command.code] ?? "Event command"}
+                          {command.parameters.length > 0 && (
+                            <code>{command.parameters.map(value => typeof value === "string" ? value : JSON.stringify(value)).join(" · ")}</code>
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            <div className="event-preset-view-footer">
+              <button onClick={() => {
+                onSelectEventPreset?.(viewingPreset.event);
+                setViewingPreset(null);
+              }}>Copy preset</button>
+              <button onClick={() => setViewingPreset(null)}>Close</button>
+            </div>
           </div>
         </div>
       )}
@@ -364,6 +449,59 @@ export function TilesetPalette({
       </div>
     </div>
   );
+}
+
+
+const EVENT_COMMAND_NAMES: Record<number, string> = {
+  0: "End of event", 101: "Show Text", 102: "Show Choices", 103: "Input Number",
+  104: "Select Item", 105: "Button Input", 108: "Comment", 111: "Conditional Branch",
+  112: "Loop", 113: "Break Loop", 115: "Exit Event Processing", 117: "Call Common Event",
+  121: "Control Switches", 122: "Control Variables", 123: "Control Self Switch",
+  125: "Change Gold", 126: "Change Items", 127: "Change Weapons", 128: "Change Armor",
+  201: "Transfer Player", 202: "Set Event Location", 205: "Set Move Route",
+  208: "Change Transparency", 210: "Wait for Move's Completion", 221: "Fadeout Screen",
+  222: "Fadein Screen", 230: "Wait", 231: "Show Picture", 232: "Move Picture",
+  235: "Erase Picture", 241: "Play BGM", 245: "Play BGS", 250: "Play SE",
+  251: "Stop SE", 301: "Battle Processing", 302: "Shop Processing", 303: "Name Input",
+  311: "Change HP", 312: "Change SP", 313: "Change State", 314: "Recover All",
+  315: "Change EXP", 316: "Change Level", 317: "Change Parameter", 318: "Change Skill",
+  319: "Change Equipment", 320: "Change Actor Name", 321: "Change Actor Class",
+  322: "Change Actor Graphic", 331: "Change Enemy HP", 332: "Change Enemy SP",
+  333: "Change Enemy State", 334: "Enemy Recover All", 335: "Enemy Appearance",
+  336: "Enemy Transform", 337: "Show Animation", 338: "Deal Damage", 339: "Force Action",
+  340: "Abort Battle", 351: "Call Menu", 352: "Call Save", 353: "Game Over",
+  354: "Return to Title", 355: "Script", 401: "Show Text Line", 402: "When Choice",
+  403: "When Cancel", 404: "End Choices", 408: "Comment Line", 411: "Else",
+  412: "End Branch", 413: "Repeat Above", 505: "Move Route Command",
+};
+
+function EventPresetThumbnail({ projectPath, event }: { projectPath?: string; event: RpgEvent }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const graphic = event.pages?.[0]?.graphic;
+  useEffect(() => {
+    let cancelled = false;
+    const canvas = canvasRef.current;
+    if (!canvas || !projectPath || !graphic?.character_name) return;
+    loadCharacterImage(projectPath, graphic.character_name).then(image => {
+      if (cancelled || !image || !canvasRef.current) return;
+      const ctx = canvasRef.current.getContext("2d");
+      if (!ctx) return;
+      const single = graphic.character_name.startsWith("$");
+      const frameWidth = image.width / (single ? 3 : 12);
+      const frameHeight = image.height / (single ? 4 : 8);
+      const directionRow = ({ 2: 0, 4: 1, 6: 2, 8: 3 } as Record<number, number>)[graphic.direction] ?? 0;
+      const pattern = Math.max(0, Math.min(2, graphic.pattern));
+      canvasRef.current.width = Math.max(1, Math.round(frameWidth));
+      canvasRef.current.height = Math.max(1, Math.round(frameHeight));
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      ctx.drawImage(image, pattern * frameWidth, directionRow * frameHeight, frameWidth, frameHeight,
+        0, 0, canvasRef.current.width, canvasRef.current.height);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [projectPath, graphic?.character_name, graphic?.direction, graphic?.pattern]);
+  if (!graphic?.character_name) return null;
+  return <canvas ref={canvasRef} className="event-preset-thumbnail" aria-label={graphic.character_name} />;
 }
 
 /** Renders a 32×32 preview of autotile pattern 0 (all neighbors match). */

@@ -66,14 +66,20 @@ function fieldList(fields: PbsField[], key: string): string[] {
  * PE v21.1 BaseStats order: HP, Atk, Def, Speed, SpAtk, SpDef
  */
 export function parseBaseStats(csv: string): BaseStats {
-  const p = csv.split(",").map((s) => parseInt(s.trim(), 10));
+  const parsed = csv.split(",").map((part) => Number.parseInt(part.trim(), 10));
+  // Nullish coalescing alone doesn't handle NaN: malformed or blank PBS
+  // columns would otherwise leak NaN into the editor and back into saved data.
+  const stat = (index: number): number => {
+    const value = parsed[index];
+    return value !== undefined && Number.isFinite(value) ? value : 0;
+  };
   return {
-    hp:  p[0] ?? 0,
-    atk: p[1] ?? 0,
-    def: p[2] ?? 0,
-    spe: p[3] ?? 0,  // Speed is 4th in PE
-    spa: p[4] ?? 0,  // SpAtk is 5th
-    spd: p[5] ?? 0,  // SpDef is 6th
+    hp:  stat(0),
+    atk: stat(1),
+    def: stat(2),
+    spe: stat(3),  // Speed is 4th in PE
+    spa: stat(4),  // SpAtk is 5th
+    spd: stat(5),  // SpDef is 6th
   };
 }
 

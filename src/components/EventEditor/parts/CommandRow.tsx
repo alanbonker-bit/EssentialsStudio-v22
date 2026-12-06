@@ -230,8 +230,10 @@ export function MultiLineBlock({
         <div
           key={idx}
           className={`event-command-cont-line${isComment ? " cmd-comment" : isScript ? " cmd-script" : ""}`}
+          title={line}
         >
-          {line}
+          <span className="event-command-cont-prefix">{isComment ? "//" : isScript ? "›" : "Text"}</span>
+          <span className="event-command-cont-text">{line}</span>
         </div>
       ))}
     </div>

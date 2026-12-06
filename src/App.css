@@ -416,3 +416,85 @@ body,
   font-weight: 800;
   letter-spacing: 0.08em;
 }
+
+
+/* Configurable shortcut editor */
+.app-settings-keybind-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 360px;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+.app-settings-keybind-row {
+  min-height: 38px;
+}
+.app-settings-keybind-row input {
+  width: 132px;
+  padding: 6px 9px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 5px;
+  background: var(--color-mantle);
+  color: var(--color-text);
+  text-align: center;
+  font-family: monospace;
+  cursor: pointer;
+}
+.app-settings-keybind-row input:focus {
+  outline: 2px solid var(--color-accent);
+  border-color: var(--color-accent);
+}
+.app-settings-keybind-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  color: var(--color-subtext0);
+  font-size: 11px;
+}
+.app-settings-keybind-footer button {
+  padding: 6px 10px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 4px;
+  background: var(--color-surface0);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* Event preset drop area and saved templates */
+.palette-tabs button[data-event-preset-dropzone]:hover,
+.palette-presets-dropzone:hover {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -3px;
+}
+.event-preset-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 6px;
+  margin-top: 8px;
+}
+.event-preset-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 5px;
+  background: var(--color-mantle);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.event-preset-item:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface0);
+}
+.event-preset-item span {
+  color: var(--color-subtext0);
+  font-size: 10px;
+}

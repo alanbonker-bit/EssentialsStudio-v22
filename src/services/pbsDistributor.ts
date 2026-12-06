@@ -83,6 +83,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
           f("FormName", form.formName),
           f("Types", formTypes),
           form.megaStone ? f("MegaStone", form.megaStone) : null,
+          form.unmegaForm != null ? f("UnmegaForm", form.unmegaForm) : null,
           form.baseStats ? f("BaseStats", serializeBaseStats(form.baseStats)) : null,
           form.abilities?.length ? f("Abilities", form.abilities.join(",")) : null,
           form.hiddenAbility ? f("HiddenAbilities", form.hiddenAbility) : null,
@@ -108,6 +109,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
           f("BackSprite", `${m.backSpriteOffset[0]},${m.backSpriteOffset[1]}`),
           f("ShadowX", m.shadowX),
           f("ShadowSize", m.shadowSize),
+          f("FrontSpriteAltitude", m.frontSpriteAltitude),
         ),
       });
     }

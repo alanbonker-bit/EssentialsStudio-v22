@@ -11,7 +11,7 @@ import { usePbsEntityContext } from "../PbsEntityContext";
 import type { EncounterEntry, EncounterSlot, EncounterTable } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 
-const getId = (e: EncounterEntry) => String(e.mapId);
+const getId = (e: EncounterEntry) => `${e.mapId},${e.mapVersion ?? 0}`;
 
 const ENCOUNTER_TYPE_COLORS: Record<string, string> = {
   Land: "#78C850", LandMorning: "#a8e878", LandDay: "#78C850", LandNight: "#305098",
@@ -30,11 +30,12 @@ const ENCOUNTER_TRIGGER_DEFAULTS: Record<string, number> = {
   BugContest: 21,
 };
 
-function ProbabilityBar({ table, pokemonNames, onUpdate, onDensityChange }: {
+function ProbabilityBar({ table, pokemonNames, onUpdate, onDensityChange, onRemove }: {
   table: EncounterTable;
   pokemonNames: string[];
   onUpdate: (slots: EncounterSlot[]) => void;
   onDensityChange: (density: number | undefined) => void;
+  onRemove: () => void;
 }) {
   const datalistId = useId();
   const total = table.slots.reduce((s, sl) => s + sl.probability, 0) || 1;
@@ -69,7 +70,7 @@ function ProbabilityBar({ table, pokemonNames, onUpdate, onDensityChange }: {
         borderRadius: "4px 4px 0 0",
       }}>
         <span>{table.type}</span>
-        {["Land", "LandMorning", "LandDay", "LandAfternoon", "LandEvening", "LandNight", "LandDusk", "Water", "WaterDay", "WaterNight", "WaterMorning", "WaterAfternoon", "WaterEvening", "Cave", "CaveNight", "CaveDay", "CaveMorning", "CaveAfternoon", "CaveEvening", "BugContest", "RockSmash"].includes(table.type) && (
+        {(table.density != null || ENCOUNTER_TRIGGER_DEFAULTS[table.type] != null) && (
           <label style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: "auto", fontSize: 10, fontWeight: 400 }}>
             Trigger %
             <input
@@ -85,6 +86,7 @@ function ProbabilityBar({ table, pokemonNames, onUpdate, onDensityChange }: {
           </label>
         )}
         <span style={{ fontSize: 10, fontWeight: 400 }}>({table.slots.length} slots)</span>
+        <button onClick={onRemove} title={`Remove ${table.type} encounter table`} aria-label={`Remove ${table.type} encounter table`} style={{ marginLeft: 6, background: "rgba(0,0,0,0.18)", border: "1px solid rgba(255,255,255,0.35)", borderRadius: 3, color: "#fff", cursor: "pointer", padding: "1px 6px", fontSize: 11 }}>Remove</button>
       </div>
 
       {/* Probability stacked bar */}
@@ -195,10 +197,10 @@ export function EncountersPanel() {
   };
 
   const AVAILABLE_TYPES = [
-    "Land", "LandMorning", "LandDay", "LandAfternoon", "LandEvening", "LandNight",
+    "Land", "LandMorning", "LandDay", "LandAfternoon", "LandEvening", "LandNight", "LandDusk",
     "Cave", "CaveDay", "CaveNight", "CaveMorning", "CaveAfternoon", "CaveEvening",
     "Water", "WaterDay", "WaterNight", "WaterMorning", "WaterAfternoon", "WaterEvening",
-    "OldRod", "GoodRod", "SuperRod", "RockSmash", "HeadbuttLow", "HeadbuttHigh", "BugContest", "PokeRadar",
+    "OldRod", "GoodRod", "SuperRod", "RockSmash", "Headbutt", "HeadbuttLow", "HeadbuttHigh", "BugContest", "PokeRadar", "Swarm", "SwarmMorning", "SwarmDay", "SwarmNight",
   ];
 
   return (
@@ -207,7 +209,7 @@ export function EncountersPanel() {
         items={items}
         selectedId={selectedId}
         getId={getId}
-        getLabel={(e) => `${e.mapId} — ${e.mapName}`}
+        getLabel={(e) => `${e.mapId}${e.mapVersion != null ? ` (Version ${e.mapVersion})` : ""} — ${e.mapName}`}
         onSelect={select}
         onAdd={handleAdd}
         onDelete={remove}
@@ -243,6 +245,7 @@ export function EncountersPanel() {
                 pokemonNames={pokemonNames}
                 onUpdate={(slots) => updateTableSlots(table.type, slots)}
                 onDensityChange={(density) => updateTableDensity(table.type, density)}
+                onRemove={() => update(getId(selected), { tables: selected.tables.filter((t) => t.type !== table.type) })}
               />
             ))}
           </div>

@@ -221,16 +221,18 @@ interface Props {
   loading: boolean;
   onSourceChange: (newSource: string) => void;
   jumpTo?: JumpTarget | null;
+  insertRequest?: { key: number; text: string } | null;
   darkMode?: boolean;
 }
 
-export function CodeEditorPanel({ source, loading, onSourceChange, jumpTo, darkMode = false }: Props) {
+export function CodeEditorPanel({ source, loading, onSourceChange, jumpTo, insertRequest, darkMode = false }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onSourceChange);
   onChangeRef.current = onSourceChange;
   // Flag to suppress onChange during programmatic doc swaps
   const suppressChangeRef = useRef(false);
+  const lastInsertedKeyRef = useRef<number | null>(null);
 
   // Create the editor when container is available
   // We track whether the editor has been created to avoid double-creation
@@ -305,6 +307,20 @@ export function CodeEditorPanel({ source, loading, onSourceChange, jumpTo, darkM
       ],
     });
   }, [darkMode]);
+
+  // Insert a selected library snippet at the current editor selection.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || source === null || loading || !insertRequest) return;
+    if (lastInsertedKeyRef.current === insertRequest.key) return;
+    lastInsertedKeyRef.current = insertRequest.key;
+    const { from, to } = view.state.selection.main;
+    view.dispatch({
+      changes: { from, to, insert: insertRequest.text },
+      selection: { anchor: from + insertRequest.text.length },
+    });
+    view.focus();
+  }, [insertRequest?.key, source, loading]);
 
   // Swap document when source changes, then apply any pending jump target.
   // Keying off both `source` and `jumpTo` ensures navigation to the same

@@ -544,6 +544,25 @@ export function MapEditor({
     [mapData, paintTool, selectedLayer, selectedTileId]
   );
 
+  // Fit the whole map into the visible canvas with a small margin.
+  const fitMapToView = useCallback(() => {
+    if (!mapData || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const availableWidth = Math.max(1, canvas.clientWidth - 48);
+    const availableHeight = Math.max(1, canvas.clientHeight - 48);
+    const fitZoom = Math.max(
+      0.25,
+      Math.min(
+        4,
+        availableWidth / (mapData.width * TILE_SIZE),
+        availableHeight / (mapData.height * TILE_SIZE)
+      )
+    );
+    setZoom(fitZoom);
+    setViewportX(mapData.width / 2 - availableWidth / (2 * TILE_SIZE * fitZoom));
+    setViewportY(mapData.height / 2 - availableHeight / (2 * TILE_SIZE * fitZoom));
+  }, [mapData]);
+
   // Mouse wheel: scroll to pan, Ctrl+scroll (pinch-to-zoom) to zoom
   const handleWheel = useCallback(
     (e: React.WheelEvent) => {
@@ -775,6 +794,7 @@ export function MapEditor({
           setShowGrid={setShowGrid}
           zoom={zoom}
           setZoom={setZoom}
+          onFitMap={fitMapToView}
           keybinds={keybinds}
         />
       )}

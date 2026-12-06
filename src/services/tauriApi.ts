@@ -7,6 +7,7 @@
 
 import type {
   ProjectInfo,
+  ProjectValidation,
   MapRenderData,
   TilesetRenderInfo,
   RpgEvent,
@@ -51,6 +52,14 @@ async function invoke<T = unknown>(cmd: string, args?: Record<string, unknown>):
  */
 export async function openProject(path: string): Promise<ProjectInfo> {
   return (await invoke("open_project", { path })) as ProjectInfo;
+}
+
+/**
+ * Check the selected folder's RPG Maker XP / Essentials structure without
+ * opening it or changing any files.
+ */
+export async function validateProject(path: string): Promise<ProjectValidation> {
+  return await invoke<ProjectValidation>("validate_project", { path });
 }
 
 /**

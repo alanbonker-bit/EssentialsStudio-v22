@@ -47,6 +47,35 @@ async function invoke<T = unknown>(cmd: string, args?: Record<string, unknown>):
   return _invoke(cmd, args) as Promise<T>;
 }
 
+
+// Create a recovery point immediately before changing project files. Backups are
+// enabled by default and can be disabled from Settings.
+async function backupBefore(projectPath: string, files: string[]): Promise<void> {
+  let enabled = true;
+  try {
+    enabled = localStorage.getItem("auboes-automatic-backups") !== "off";
+  } catch {
+    // Keep the safe default if browser storage is unavailable.
+  }
+  if (enabled) {
+    await invoke("backup_project_files", { projectPath, files });
+  }
+}
+
+export interface ProjectBackup {
+  id: string;
+  created_at: string;
+  file_count: number;
+}
+
+export async function listProjectBackups(projectPath: string): Promise<ProjectBackup[]> {
+  return await invoke<ProjectBackup[]>("list_project_backups", { projectPath });
+}
+
+export async function restoreProjectBackup(projectPath: string, backupId: string): Promise<ProjectBackup> {
+  return await invoke<ProjectBackup>("restore_project_backup", { projectPath, backupId });
+}
+
 /**
  * Open an RMXP project directory.
  */
@@ -85,6 +114,7 @@ export async function saveMap(
   width: number,
   height: number
 ): Promise<void> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`]);
   await invoke("save_map", {
     projectPath,
     mapId,
@@ -130,6 +160,7 @@ export async function saveEvent(
   mapId: number,
   event: RpgEvent
 ): Promise<void> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`]);
   await invoke("save_event", {
     projectPath,
     mapId,
@@ -147,6 +178,7 @@ export async function createEvent(
   x: number,
   y: number
 ): Promise<[RpgEvent, EventInfo[]]> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`]);
   return (await invoke("create_event", {
     projectPath,
     mapId,
@@ -163,6 +195,7 @@ export async function deleteEvent(
   mapId: number,
   eventId: number
 ): Promise<EventInfo[]> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`]);
   return (await invoke("delete_event", {
     projectPath,
     mapId,
@@ -218,6 +251,7 @@ export async function saveMapProperties(
   projectPath: string,
   props: MapProperties
 ): Promise<void> {
+  await backupBefore(projectPath, [`Data/Map${String(props.id).padStart(3, "0")}.rxdata`, "Data/MapInfos.rxdata"]);
   await invoke("save_map_properties", {
     projectPath,
     props,
@@ -235,6 +269,7 @@ export async function createMap(
   height: number,
   tilesetId: number
 ): Promise<[number, Record<number, MapInfo>]> {
+  await backupBefore(projectPath, ["Data/MapInfos.rxdata"]);
   return (await invoke("create_map", {
     projectPath,
     name,
@@ -252,6 +287,7 @@ export async function deleteMap(
   projectPath: string,
   mapId: number
 ): Promise<Record<number, MapInfo>> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`, "Data/MapInfos.rxdata"]);
   return (await invoke("delete_map", {
     projectPath,
     mapId,
@@ -266,6 +302,7 @@ export async function renameMap(
   mapId: number,
   newName: string
 ): Promise<void> {
+  await backupBefore(projectPath, ["Data/MapInfos.rxdata"]);
   await invoke("rename_map", {
     projectPath,
     mapId,
@@ -341,6 +378,7 @@ export async function saveAllScripts(
   projectPath: string,
   scripts: ScriptData[]
 ): Promise<void> {
+  await backupBefore(projectPath, ["Data/Scripts.rxdata"]);
   await invoke("save_all_scripts", { projectPath, scripts });
 }
 
@@ -350,6 +388,7 @@ export async function createScript(
   title: string,
   afterId: number
 ): Promise<ScriptEntry[]> {
+  await backupBefore(projectPath, ["Data/Scripts.rxdata"]);
   return await invoke<ScriptEntry[]>("create_script", {
     projectPath,
     title,
@@ -362,6 +401,7 @@ export async function deleteScript(
   projectPath: string,
   scriptId: number
 ): Promise<ScriptEntry[]> {
+  await backupBefore(projectPath, ["Data/Scripts.rxdata"]);
   return await invoke<ScriptEntry[]>("delete_script", {
     projectPath,
     scriptId,
@@ -389,6 +429,7 @@ export async function saveDatabase<K extends DatabaseFilename>(
   filename: K,
   data: Array<DatabaseFiles[K] | null>
 ): Promise<void> {
+  await backupBefore(projectPath, [`Data/${filename}`]);
   await invoke("save_database", { projectPath, filename, data });
 }
 
@@ -408,6 +449,7 @@ export async function saveSystemData(
   projectPath: string,
   data: RpgSystemData
 ): Promise<void> {
+  await backupBefore(projectPath, ["Data/System.rxdata"]);
   await invoke("save_system", { projectPath, data });
 }
 
@@ -437,6 +479,7 @@ export async function savePbsFile(
   filename: string,
   sections: PbsSection[]
 ): Promise<void> {
+  await backupBefore(projectPath, [`PBS/${filename}`]);
   await invoke("save_pbs_file", { projectPath, filename, sections });
 }
 
@@ -459,6 +502,7 @@ export async function writeRawPbsFile(
   filename: string,
   content: string
 ): Promise<void> {
+  await backupBefore(projectPath, [`PBS/${filename}`]);
   await invoke("write_raw_pbs_file", { projectPath, filename, content });
 }
 
@@ -472,6 +516,16 @@ async function mockInvoke(
   console.log(`[mock] invoke: ${cmd}`, args);
 
   switch (cmd) {
+    case "backup_project_files":
+      console.log("[mock] Created project recovery point:", args?.files);
+      return null;
+
+    case "list_project_backups":
+      return [];
+
+    case "restore_project_backup":
+      return { id: args?.backupId as string, created_at: String(Math.floor(Date.now() / 1000)), file_count: 0 };
+
     case "open_project":
       return {
         name: "Pokemon Essentials v21.1 (Mock)",

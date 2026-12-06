@@ -3,7 +3,7 @@
  * Converts typed entity arrays back into raw PbsSection[] and saves to the
  * correct PBS files. Inverse of pbsUnified.ts loaders.
  */
-import { savePbsFile, writeRawPbsFile } from "./tauriApi";
+import { loadPbsFile, savePbsFile, writeRawPbsFile } from "./tauriApi";
 import type { PbsSection, PbsField } from "../types/pbsTypes";
 import type {
   PokemonEntry, MoveEntry, AbilityEntry, ItemEntry, TypeEntry,
@@ -25,7 +25,26 @@ function fields(...items: (PbsField | null)[]): PbsField[] {
 
 // ── Pokémon serialization ──────────────────────────────────────────────────────
 
-export function serializePokemon(entries: PokemonEntry[]): {
+type EvolutionPbsFormat = "legacy" | "repeated";
+
+function serializeEvolutionFields(
+  evolutions: PokemonEntry["evolutions"],
+  format: EvolutionPbsFormat
+): PbsField[] {
+  if (!evolutions.length) return [];
+  if (format === "repeated") {
+    return evolutions.map((evolution) => ({
+      key: "Evolution",
+      value: `${evolution.species},${evolution.method},${evolution.parameter}`,
+    }));
+  }
+  return [{ key: "Evolutions", value: serializeEvolutions(evolutions) }];
+}
+
+export function serializePokemon(
+  entries: PokemonEntry[],
+  evolutionFormat: EvolutionPbsFormat = "legacy"
+): {
   pokemon: PbsSection[];
   pokemon_forms: PbsSection[];
   pokemon_metrics: PbsSection[];
@@ -43,9 +62,9 @@ export function serializePokemon(entries: PokemonEntry[]): {
         f("Types", types),
         f("BaseStats", serializeBaseStats(e.baseStats)),
         e.evYield ? f("EVs", e.evYield) : null,
-        f("GenderRate", e.genderRatio),
+        f("GenderRatio", e.genderRatio),
         f("GrowthRate", e.growthRate),
-        f("BaseEXP", e.expYield),
+        f("BaseExp", e.expYield),
         f("Abilities", e.abilities.join(",")),
         e.hiddenAbility ? f("HiddenAbilities", e.hiddenAbility) : null,
         f("CatchRate", e.catchRate),
@@ -54,7 +73,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
         e.tutorMoves.length ? f("TutorMoves", e.tutorMoves.join(",")) : null,
         e.eggMoves.length ? f("EggMoves", e.eggMoves.join(",")) : null,
         e.eggGroups.length ? f("EggGroups", e.eggGroups.join(",")) : null,
-        f("StepsToHatch", e.hatchSteps),
+        f("HatchSteps", e.hatchSteps),
         f("Height", e.height),
         f("Weight", e.weight),
         f("Color", e.color),
@@ -63,7 +82,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
         e.category ? f("Category", e.category) : null,
         e.pokedex ? f("Pokedex", e.pokedex) : null,
         e.generation != null ? f("Generation", e.generation) : null,
-        e.evolutions.length ? f("Evolutions", serializeEvolutions(e.evolutions)) : null,
+        ...serializeEvolutionFields(e.evolutions, evolutionFormat),
         e.flags?.length ? f("Flags", e.flags.join(",")) : null,
         e.wildItems?.common ? f("WildItemCommon", e.wildItems.common) : null,
         e.wildItems?.uncommon ? f("WildItemUncommon", e.wildItems.uncommon) : null,
@@ -93,7 +112,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
           form.pokedex ? f("Pokedex", form.pokedex) : null,
           form.generation != null ? f("Generation", form.generation) : null,
           form.moves?.length ? f("Moves", serializeMoves(form.moves)) : null,
-          form.evolutions?.length ? f("Evolutions", serializeEvolutions(form.evolutions)) : null,
+          ...serializeEvolutionFields(form.evolutions ?? [], evolutionFormat),
         ),
       };
       pokemon_forms.push(formSec);
@@ -119,7 +138,19 @@ export function serializePokemon(entries: PokemonEntry[]): {
 }
 
 export async function savePokemon(projectPath: string, entries: PokemonEntry[]): Promise<void> {
-  const { pokemon, pokemon_forms, pokemon_metrics } = serializePokemon(entries);
+  // Preserve the evolution layout already used by the project. New/empty projects
+  // default to the Essentials v22 repeated Evolution = format.
+  const [existingPokemon, existingForms] = await Promise.all([
+    loadPbsFile(projectPath, "pokemon.txt"),
+    loadPbsFile(projectPath, "pokemon_forms.txt"),
+  ]);
+  const existingFields = [...existingPokemon, ...existingForms].flatMap((section) => section.fields);
+  const hasV22EvolutionFields = existingFields.some((field) => field.key === "Evolution");
+  const hasLegacyEvolutionFields = existingFields.some((field) => field.key === "Evolutions");
+  const evolutionFormat: EvolutionPbsFormat = hasV22EvolutionFields || !hasLegacyEvolutionFields
+    ? "repeated"
+    : "legacy";
+  const { pokemon, pokemon_forms, pokemon_metrics } = serializePokemon(entries, evolutionFormat);
   await Promise.all([
     savePbsFile(projectPath, "pokemon.txt", pokemon),
     pokemon_forms.length ? savePbsFile(projectPath, "pokemon_forms.txt", pokemon_forms) : Promise.resolve(),

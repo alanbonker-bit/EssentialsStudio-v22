@@ -1,4 +1,5 @@
 pub mod audio;
+pub mod backups;
 pub mod database;
 pub mod pbs;
 pub mod playtest;
@@ -8,6 +9,7 @@ pub mod scripts;
 pub mod util;
 
 pub use audio::*;
+pub use backups::*;
 pub use database::*;
 pub use pbs::*;
 pub use playtest::*;

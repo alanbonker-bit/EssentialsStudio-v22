@@ -81,8 +81,14 @@ function AppContent() {
   const [showMapGridByDefault, setShowMapGridByDefault] = useState(() => {
     try { return localStorage.getItem("essentials-studio-map-grid") !== "off"; } catch { return true; }
   });
-  const [confirmDestructiveActions, setConfirmDestructiveActions] = useState(() => {
-    try { return localStorage.getItem("essentials-studio-confirm-danger") !== "off"; } catch { return true; }
+  const [confirmDeleteEvents, setConfirmDeleteEvents] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-confirm-delete-events") !== "off"; } catch { return true; }
+  });
+  const [confirmDeleteMaps, setConfirmDeleteMaps] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-confirm-delete-maps") !== "off"; } catch { return true; }
+  });
+  const [warnOnCloseUnsaved, setWarnOnCloseUnsaved] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-warn-close-unsaved") !== "off"; } catch { return true; }
   });
 
   useEffect(() => {
@@ -112,8 +118,14 @@ function AppContent() {
     try { localStorage.setItem("essentials-studio-map-grid", showMapGridByDefault ? "on" : "off"); } catch {}
   }, [showMapGridByDefault]);
   useEffect(() => {
-    try { localStorage.setItem("essentials-studio-confirm-danger", confirmDestructiveActions ? "on" : "off"); } catch {}
-  }, [confirmDestructiveActions]);
+    try { localStorage.setItem("essentials-studio-confirm-delete-events", confirmDeleteEvents ? "on" : "off"); } catch {}
+  }, [confirmDeleteEvents]);
+  useEffect(() => {
+    try { localStorage.setItem("essentials-studio-confirm-delete-maps", confirmDeleteMaps ? "on" : "off"); } catch {}
+  }, [confirmDeleteMaps]);
+  useEffect(() => {
+    try { localStorage.setItem("essentials-studio-warn-close-unsaved", warnOnCloseUnsaved ? "on" : "off"); } catch {}
+  }, [warnOnCloseUnsaved]);
 
   // Warn before the native window closes while editors contain unsaved changes.
   useEffect(() => {
@@ -121,7 +133,7 @@ function AppContent() {
     let unlisten: (() => void) | undefined;
     let cancelled = false;
     void appWindow.onCloseRequested(async (event) => {
-      if (closeApprovedRef.current || dirtyCount === 0 || !confirmDestructiveActions) return;
+      if (closeApprovedRef.current || dirtyCount === 0 || !warnOnCloseUnsaved) return;
       event.preventDefault();
       if (await confirm("There are unsaved changes. Close Essentials Studio without saving?")) {
         closeApprovedRef.current = true;
@@ -135,7 +147,7 @@ function AppContent() {
       cancelled = true;
       unlisten?.();
     };
-  }, [dirtyCount, confirmDestructiveActions]);
+  }, [dirtyCount, warnOnCloseUnsaved]);
 
   const settingsModal = showSettings && (
     <div className="editor-modal-overlay app-settings-overlay" onMouseDown={(e) => {
@@ -201,13 +213,27 @@ function AppContent() {
         </div>
 
         <div className="app-settings-section app-settings-danger-section">
-          <h3><span className="app-settings-danger-label">Danger</span> Safety prompts</h3>
+          <h3>Safety prompts</h3>
           <label className="app-settings-row app-settings-toggle-row">
             <div>
-              <strong>Confirm destructive actions</strong>
-              <p>Show warnings before deleting events or maps, and before closing the app with unsaved changes. Turn this off to skip those confirmations.</p>
+              <strong>Confirm before deleting events</strong>
+              <p>Ask for confirmation when an event is deleted.</p>
             </div>
-            <input type="checkbox" checked={confirmDestructiveActions} onChange={(e) => setConfirmDestructiveActions(e.target.checked)} />
+            <input type="checkbox" checked={confirmDeleteEvents} onChange={(e) => setConfirmDeleteEvents(e.target.checked)} />
+          </label>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Confirm before deleting maps</strong>
+              <p>Ask for confirmation when a map is deleted.</p>
+            </div>
+            <input type="checkbox" checked={confirmDeleteMaps} onChange={(e) => setConfirmDeleteMaps(e.target.checked)} />
+          </label>
+          <label className="app-settings-row app-settings-toggle-row app-settings-danger-row">
+            <div>
+              <strong>Close without saving <span className="app-settings-danger-label">DANGER</span></strong>
+              <p>Warn before closing Essentials Studio when there are unsaved changes. Disable this to close immediately and discard them.</p>
+            </div>
+            <input type="checkbox" checked={warnOnCloseUnsaved} onChange={(e) => setWarnOnCloseUnsaved(e.target.checked)} />
           </label>
         </div>
 
@@ -469,7 +495,7 @@ function AppContent() {
     async (mapId: number, mapName: string) => {
       const proj = projectRef.current;
       if (!proj) return;
-      if (confirmDestructiveActions && !(await confirm(`Delete map [${String(mapId).padStart(3, "0")}] "${mapName}"?\n\nThis cannot be undone.`))) {
+      if (confirmDeleteMaps && !(await confirm(`Delete map [${String(mapId).padStart(3, "0")}] "${mapName}"?\n\nThis cannot be undone.`))) {
         return;
       }
       try {
@@ -490,7 +516,7 @@ function AppContent() {
         setLoading(false);
       }
     },
-    [confirmDestructiveActions]
+    [confirmDeleteMaps]
   );
 
   const handleRenameMap = useCallback(async (mapId: number, currentName: string) => {
@@ -570,7 +596,7 @@ function AppContent() {
     const md = mapDataRef.current;
     const mapId = currentMapIdRef.current;
     if (!proj || !mapId || !md) return;
-    if (confirmDestructiveActions && !(await confirm(`Delete event "${eventName}" (ID: ${eventId})?\n\nThis cannot be undone.`))) return;
+    if (confirmDeleteEvents && !(await confirm(`Delete event "${eventName}" (ID: ${eventId})?\n\nThis cannot be undone.`))) return;
     try {
       setError(null);
       const updatedEvents = await deleteEvent(proj.path, mapId, eventId);
@@ -579,7 +605,7 @@ function AppContent() {
     } catch (err) {
       setError(`Delete event failed: ${err}`);
     }
-  }, [confirmDestructiveActions]);
+  }, [confirmDeleteEvents]);
 
   // Set starting position: load System, patch, save, update local state
   const handleSetStartPosition = useCallback(async (x: number, y: number) => {

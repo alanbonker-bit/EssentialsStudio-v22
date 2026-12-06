@@ -28,6 +28,7 @@ interface Props {
   tilesetImage: HTMLImageElement | null;
   autotileImages: (HTMLImageElement | null)[];
   animateAutotiles?: boolean;
+  darkMode?: boolean;
   showMapGridByDefault?: boolean;
   defaultZoom?: number;
   keybinds?: Record<string, string>;
@@ -54,6 +55,7 @@ export function MapEditor({
   tilesetImage,
   autotileImages,
   animateAutotiles = true,
+  darkMode = false,
   showMapGridByDefault = true,
   defaultZoom = 1,
   keybinds = {},
@@ -270,6 +272,7 @@ export function MapEditor({
       zoom,
       viewportX,
       viewportY,
+      workspaceBackground: darkMode ? "#252536" : "#e0e2ea",
       startMarker,
       selectionRect,
     },
@@ -296,7 +299,7 @@ export function MapEditor({
     };
     animFrameRef.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animFrameRef.current);
-  }, [mapData, tilesetImage, autotileImages, tilesetInfo, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2, renderTick]);
+  }, [mapData, tilesetImage, autotileImages, tilesetInfo, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2, renderTick, darkMode]);
 
   // Resize canvas to fill container
   useEffect(() => {

@@ -193,6 +193,7 @@ export interface TrainerTypeEntry {
   victoryBGM?: string;    // was victorySE — wiki says VictoryBGM
   introBGM?: string;      // was introSE — wiki says IntroBGM
   maxSize?: number;
+  pokeBall?: string;      // default Poké Ball item for this trainer type (v22)
   flags?: string[];       // AI flags
 }
 

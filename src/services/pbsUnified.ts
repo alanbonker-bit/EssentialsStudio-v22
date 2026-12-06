@@ -526,6 +526,7 @@ export async function loadTrainers(projectPath: string): Promise<{
     victoryBGM: field(sec.fields, "VictoryBGM") || field(sec.fields, "VictorySE") || undefined,
     introBGM: field(sec.fields, "IntroBGM") || field(sec.fields, "IntroSE") || undefined,
     maxSize: field(sec.fields, "MaxSize") ? parseInt(field(sec.fields, "MaxSize"), 10) : undefined,
+    pokeBall: field(sec.fields, "PokeBall") || undefined,
     flags: fieldList(sec.fields, "Flags").length ? fieldList(sec.fields, "Flags") : undefined,
   }));
 

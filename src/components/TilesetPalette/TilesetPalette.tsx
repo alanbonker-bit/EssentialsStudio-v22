@@ -12,7 +12,7 @@ interface Props {
   onSelectTile: (tileId: number) => void;
 }
 
-type PaletteTab = "tiles" | "autotiles" | "properties";
+type PaletteTab = "tiles" | "autotiles" | "properties" | "presets";
 
 /**
  * Tileset palette panel.
@@ -187,6 +187,12 @@ export function TilesetPalette({
         >
           Props
         </button>
+        <button
+          className={activeTab === "presets" ? "active" : ""}
+          onClick={() => setActiveTab("presets")}
+        >
+          Presets
+        </button>
       </div>
 
       {/* Tiles tab: clickable tileset grid */}
@@ -269,6 +275,17 @@ export function TilesetPalette({
               <span className="prop-label">Terrain</span>
               <span className="prop-value">{terrain}</span>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Event presets placeholder — the tab is ready for reusable event templates. */}
+      {activeTab === "presets" && (
+        <div className="palette-scroll">
+          <div className="palette-empty palette-presets-empty">
+            <strong>Event Presets</strong>
+            <p>Reusable event templates will appear here.</p>
+            <p className="dim">This section is ready for future presets.</p>
           </div>
         </div>
       )}

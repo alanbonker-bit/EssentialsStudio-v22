@@ -491,12 +491,24 @@ function EventPresetThumbnail({ projectPath, event }: { projectPath?: string; ev
       if (cancelled || !image || !canvasRef.current) return;
       const ctx = canvasRef.current.getContext("2d");
       if (!ctx) return;
-      // Show the complete character sheet, not just the event's current animation frame.
-      canvasRef.current.width = image.width;
-      canvasRef.current.height = image.height;
+      // Render the same single character frame RPG Maker displays for this event.
+      // Regular sheets contain 4 characters (12x8 frames); "$" sheets contain one (3x4).
+      const single = graphic.character_name.replace(/^!/, "").startsWith("$");
+      const frameWidth = image.width / (single ? 3 : 12);
+      const frameHeight = image.height / (single ? 4 : 8);
+      const directionRow = ({ 2: 0, 4: 1, 6: 2, 8: 3 } as Record<number, number>)[graphic.direction] ?? 0;
+      const pattern = Math.max(0, Math.min(2, graphic.pattern ?? 1));
+      const characterIndex = single ? 0 : 0;
+      const characterColumn = single ? 0 : characterIndex % 4;
+      const characterRow = single ? 0 : Math.floor(characterIndex / 4);
+      const sourceX = characterColumn * frameWidth * 3 + pattern * frameWidth;
+      const sourceY = characterRow * frameHeight * 4 + directionRow * frameHeight;
+      canvasRef.current.width = Math.max(1, Math.round(frameWidth));
+      canvasRef.current.height = Math.max(1, Math.round(frameHeight));
       ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, image.width, image.height);
-      ctx.drawImage(image, 0, 0);
+      ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      ctx.drawImage(image, sourceX, sourceY, frameWidth, frameHeight,
+        0, 0, canvasRef.current.width, canvasRef.current.height);
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [projectPath, graphic?.character_name, graphic?.direction, graphic?.pattern]);

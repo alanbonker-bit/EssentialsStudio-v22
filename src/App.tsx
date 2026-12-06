@@ -772,6 +772,9 @@ function AppContent() {
   // Ctrl+S saves ALL dirty editors (map tiles + database + scripts).
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tagName = target?.tagName?.toLowerCase();
+      if (target?.isContentEditable || tagName === "input" || tagName === "textarea" || tagName === "select") return;
       if (matchesKeybind(e, keybinds.save)) {
         e.preventDefault();
         saveAll();

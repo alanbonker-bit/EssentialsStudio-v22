@@ -186,6 +186,22 @@ function AppContent() {
     };
   }, [dirtyCount, warnOnCloseUnsaved]);
 
+  const resetPreferences = () => {
+    setDarkMode(false);
+    setShowAnimations(true);
+    setAnimateAutotiles(true);
+    setAnimatePokemonIcons(true);
+    setShowMapGridByDefault(true);
+    setDefaultMapZoom(1);
+    setShowEventPresetGraphics(true);
+    setRememberAssetsTab(false);
+    setConfirmDeleteEvents(true);
+    setConfirmDeleteMaps(true);
+    setWarnOnCloseUnsaved(true);
+    setKeybinds({ ...DEFAULT_KEYBINDS });
+    setKeybindNotice("All preferences restored to their defaults.");
+  };
+
   const settingsModal = showSettings && (
     <div className="editor-modal-overlay app-settings-overlay" onMouseDown={(e) => {
       if (e.target === e.currentTarget) setShowSettings(false);
@@ -338,8 +354,8 @@ function AppContent() {
         </div>
 
         <div className="app-settings-footer">
-          <span>Essentials Studio · Preferences are saved automatically</span>
-          <button className="app-settings-done" onClick={() => setShowSettings(false)}>Done</button>
+          <span>AUBOES · Alan's Unofficial Build Of Essentials Studio</span>
+          <div className="app-settings-footer-actions"><button className="app-settings-reset" onClick={resetPreferences}>Reset all</button><button className="app-settings-done" onClick={() => setShowSettings(false)}>Done</button></div>
         </div>
       </section>
     </div>
@@ -840,7 +856,7 @@ function AppContent() {
     return (
       <div className="app">
         <div className="app-titlebar">
-          <span className="app-title">Essentials Studio</span>
+          <span className="app-title">AUBOES — Essentials Studio</span>
           <div className="app-titlebar-right">
             <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>
             {loading && <span className="app-loading">Loading...</span>}
@@ -848,8 +864,8 @@ function AppContent() {
         </div>
         <div className="app-welcome">
           <div className="app-welcome-content">
-            <h1>Essentials Studio</h1>
-            <p>A modern editor for Pokémon Essentials projects</p>
+            <h1>AUBOES</h1>
+            <p>Alan's Unofficial Build Of Essentials Studio</p>
             <button
               className="app-welcome-btn"
               onClick={handleBrowseProject}
@@ -882,7 +898,7 @@ function AppContent() {
       {/* Title bar — * reflects all dirty editors via dirtyCount */}
       <div className="app-titlebar">
         <span className="app-title">
-          Essentials Studio — {project.name}{dirtyCount > 0 ? " *" : ""}
+          AUBOES — {project.name}{dirtyCount > 0 ? " *" : ""}
         </span>
         <div className="app-titlebar-right">
           <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>

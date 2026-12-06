@@ -20,6 +20,9 @@ import {
   loadEvent,
   saveEvent,
   launchGame,
+  listAssetFiles,
+  previewAudio,
+  stopAudio,
 } from "./services/tauriApi";
 import { loadAllTilesetImages } from "./services/imageLoader";
 import { MapTreePanel } from "./components/MapTree/MapTreePanel";
@@ -76,6 +79,13 @@ function AppContent() {
   });
   const [showSettings, setShowSettings] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
+  const [showSoundTest, setShowSoundTest] = useState(false);
+  const [soundTestType, setSoundTestType] = useState("bgm");
+  const [soundTestFiles, setSoundTestFiles] = useState<string[]>([]);
+  const [selectedSound, setSelectedSound] = useState("");
+  const [soundTestVolume, setSoundTestVolume] = useState(0.8);
+  const [soundTestLoading, setSoundTestLoading] = useState(false);
+  const [soundTestError, setSoundTestError] = useState<string | null>(null);
   const [launchingGame, setLaunchingGame] = useState(false);
   const [animateAutotiles, setAnimateAutotiles] = useState(() => {
     try { return localStorage.getItem("essentials-studio-autotiles") !== "off"; } catch { return true; }
@@ -451,6 +461,41 @@ function AppContent() {
 
   useEffect(() => { mapDataRef.current = mapData; }, [mapData]);
   useEffect(() => { projectRef.current = project; }, [project]);
+
+  useEffect(() => {
+    if (!showSoundTest || !project) return;
+    let cancelled = false;
+    setSoundTestLoading(true);
+    setSoundTestError(null);
+    listAssetFiles(project.path, soundTestType)
+      .then((files) => {
+        if (cancelled) return;
+        setSoundTestFiles(files);
+        setSelectedSound((current) => files.includes(current) ? current : (files[0] || ""));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setSoundTestFiles([]);
+        setSelectedSound("");
+        setSoundTestError(String(err));
+      })
+      .finally(() => { if (!cancelled) setSoundTestLoading(false); });
+    return () => { cancelled = true; };
+  }, [showSoundTest, project?.path, soundTestType]);
+
+  const handleSoundTestPlay = useCallback(async () => {
+    if (!project || !selectedSound) return;
+    try {
+      setSoundTestError(null);
+      await previewAudio(project.path, soundTestType, selectedSound, soundTestVolume);
+    } catch (err) { setSoundTestError(String(err)); }
+  }, [project, selectedSound, soundTestType, soundTestVolume]);
+
+  const handleSoundTestStop = useCallback(async () => {
+    try { await stopAudio(); setSoundTestError(null); }
+    catch (err) { setSoundTestError(String(err)); }
+  }, []);
+
 
   /** Update map dirty flag in both state (for renders) and ref (for callbacks). */
   const updateMapDirty = useCallback((val: boolean) => {
@@ -922,9 +967,18 @@ function AppContent() {
     return (
       <div className="app">
         <div className="app-titlebar">
-          <span className="app-title">AUBOES — Essentials Studio</span>
-          <div className="app-titlebar-right">
+          <div className="app-titlebar-left">
+            <span className="app-title">AUBOES — Essentials Studio</span>
+            <button className="app-titlebar-btn" onClick={handleBrowseProject} disabled={loading}>Open</button>
             <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>
+            <button className="app-titlebar-btn" disabled title="Open a project to access Recovery">↶ Recovery</button>
+          </div>
+          <div className="app-titlebar-center"><button className="app-titlebar-btn app-titlebar-btn--play" disabled>▶ Playtest</button></div>
+          <div className="app-titlebar-right">
+            <button className="app-titlebar-btn" disabled>Database</button>
+            <button className="app-titlebar-btn" disabled>Scripts</button>
+            <button className="app-titlebar-btn" disabled>PBS Editor</button>
+            <button className="app-titlebar-btn" disabled>♫ Sound Test</button>
             {loading && <span className="app-loading">Loading...</span>}
           </div>
         </div>
@@ -985,10 +1039,9 @@ function AppContent() {
     <div className="app">
       {/* Title bar — * reflects all dirty editors via dirtyCount */}
       <div className="app-titlebar">
-        <span className="app-title">
-          AUBOES — {project.name}{dirtyCount > 0 ? " *" : ""}
-        </span>
-        <div className="app-titlebar-right">
+        <div className="app-titlebar-left">
+          <span className="app-title">AUBOES — {project.name}{dirtyCount > 0 ? " *" : ""}</span>
+          <button className="app-titlebar-btn" onClick={handleBrowseProject}>Open</button>
           <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>
           <button className="app-titlebar-btn" onClick={async () => {
             if (dirtyCount > 0) {
@@ -998,26 +1051,18 @@ function AppContent() {
             }
             setShowRecovery(true);
           }}>↶ Recovery</button>
-          <button className="app-titlebar-btn" onClick={() => setShowDatabase(true)}>
-            Database
+        </div>
+        <div className="app-titlebar-center">
+          <button className="app-titlebar-btn app-titlebar-btn--play" onClick={handleLaunchGame} disabled={launchingGame}
+            title={launchingGame ? "Saving changes and launching the game..." : "Save changes and launch Game.exe"}>
+            {launchingGame ? "Launching..." : "▶ Playtest"}
           </button>
-          <button className="app-titlebar-btn" onClick={() => setShowScripts(true)}>
-            Scripts
-          </button>
-          <button className="app-titlebar-btn" onClick={() => setShowPbs(true)}>
-            PBS Data
-          </button>
-          <button
-            className="app-titlebar-btn app-titlebar-btn--play"
-            onClick={handleLaunchGame}
-            disabled={launchingGame}
-            title={launchingGame ? "Saving changes and launching the game..." : "Save changes and launch Game.exe"}
-          >
-            {launchingGame ? "Launching..." : "▶ Play"}
-          </button>
-          <button className="app-titlebar-btn" onClick={handleBrowseProject}>
-            Open...
-          </button>
+        </div>
+        <div className="app-titlebar-right">
+          <button className="app-titlebar-btn" onClick={() => setShowDatabase(true)}>Database</button>
+          <button className="app-titlebar-btn" onClick={() => setShowScripts(true)}>Scripts</button>
+          <button className="app-titlebar-btn" onClick={() => setShowPbs(true)}>PBS Editor</button>
+          <button className="app-titlebar-btn" onClick={() => setShowSoundTest(true)}>♫ Sound Test</button>
           {loading && <span className="app-loading">Loading...</span>}
         </div>
       </div>
@@ -1160,6 +1205,40 @@ function AppContent() {
       )}
 
       {settingsModal}
+
+      {showSoundTest && project && (
+        <div className="editor-modal-overlay sound-test-overlay" onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setShowSoundTest(false);
+        }}>
+          <section className="sound-test-dialog" role="dialog" aria-modal="true" aria-labelledby="sound-test-title">
+            <header className="sound-test-header">
+              <div><h2 id="sound-test-title">Sound Test</h2><p>Preview audio assets from the current project.</p></div>
+              <button className="app-settings-close" onClick={() => setShowSoundTest(false)} aria-label="Close Sound Test">×</button>
+            </header>
+            <div className="sound-test-content">
+              <label><span>Audio type</span>
+                <select value={soundTestType} onChange={(e) => setSoundTestType(e.target.value)}>
+                  <option value="bgm">BGM</option><option value="bgs">BGS</option><option value="me">ME</option><option value="se">SE</option>
+                </select>
+              </label>
+              <label><span>Audio file</span>
+                <select value={selectedSound} onChange={(e) => setSelectedSound(e.target.value)} disabled={soundTestLoading || soundTestFiles.length === 0}>
+                  {soundTestFiles.length === 0 && <option value="">{soundTestLoading ? "Loading files..." : "No audio files found"}</option>}
+                  {soundTestFiles.map((file) => <option value={file} key={file}>{file}</option>)}
+                </select>
+              </label>
+              <label className="sound-test-volume"><span>Volume <strong>{Math.round(soundTestVolume * 100)}%</strong></span>
+                <input type="range" min="0" max="1" step="0.05" value={soundTestVolume} onChange={(e) => setSoundTestVolume(Number(e.target.value))} />
+              </label>
+              {soundTestError && <p className="sound-test-error">{soundTestError}</p>}
+              <div className="sound-test-actions">
+                <button className="sound-test-play" onClick={() => void handleSoundTestPlay()} disabled={!selectedSound || soundTestLoading}>▶ Play</button>
+                <button onClick={() => void handleSoundTestStop()}>■ Stop</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
 
             {/* Error display */}
       {error && (

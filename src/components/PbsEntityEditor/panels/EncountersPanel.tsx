@@ -11,7 +11,7 @@ import { usePbsEntityContext } from "../PbsEntityContext";
 import type { EncounterEntry, EncounterSlot, EncounterTable } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 
-const getId = (e: EncounterEntry) => `${e.mapId},${e.mapVersion ?? 0}`;
+const getId = (e: EncounterEntry) => `${e.mapId},${e.mapVersion == null ? "base" : e.mapVersion}`;
 
 const ENCOUNTER_TYPE_COLORS: Record<string, string> = {
   Land: "#78C850", LandMorning: "#a8e878", LandDay: "#78C850", LandNight: "#305098",
@@ -176,6 +176,15 @@ export function EncountersPanel() {
     add({ mapId, mapName: `Map ${mapId}`, tables: [] });
   };
 
+  const handleAddVersion = () => {
+    if (!selected) return;
+    const versions = items
+      .filter((entry) => entry.mapId === selected.mapId && entry.mapVersion != null)
+      .map((entry) => entry.mapVersion as number);
+    const mapVersion = Math.max(0, ...versions) + 1;
+    add({ mapId: selected.mapId, mapVersion, mapName: selected.mapName, tables: [] });
+  };
+
   const addTable = (type: string) => {
     if (!selected) return;
     if (selected.tables.some((t) => t.type === type)) return;
@@ -222,8 +231,13 @@ export function EncountersPanel() {
         {!selected && !loading && <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select a map.</div>}
         {selected && (
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8, marginBottom: 12 }}>
-              Map {selected.mapId} — {selected.mapName}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, borderBottom: "1px solid #ccd0da", paddingBottom: 8, marginBottom: 12 }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69" }}>
+                Map {selected.mapId}{selected.mapVersion != null ? ` (Version ${selected.mapVersion})` : ""} — {selected.mapName}
+              </div>
+              <button onClick={handleAddVersion} style={{ fontSize: 10, padding: "3px 8px", background: "var(--color-surface0)", color: "var(--color-text)", border: "1px solid var(--color-surface1)", borderRadius: 3, cursor: "pointer" }}>
+                + Add map version
+              </button>
             </div>
 
             {/* Add encounter type */}

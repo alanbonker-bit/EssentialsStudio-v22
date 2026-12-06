@@ -120,6 +120,7 @@ export function TrainersPanel() {
   const pokemonNames = pbsIndex.get("pokemon.txt") ?? [];
   const moveNames = pbsIndex.get("moves.txt") ?? [];
   const itemNames = pbsIndex.get("items.txt") ?? [];
+  const trainerBallDl = useId();
 
   // trainers.txt holds BOTH trainer types and trainers, and saveTrainers rewrites
   // the whole file. The two editors below each persist the file, so every save
@@ -304,8 +305,9 @@ export function TrainersPanel() {
                 <input type="number" min={0} max={5} value={selectedType.skillLevel} onChange={(e) => typesEditor.update(selectedType.id, { skillLevel: parseInt(e.target.value, 10) || 0 })} style={{ ...inp, width: 60 }} />
               </Field>
             </div>
+            <datalist id={trainerBallDl}>{itemNames.map((n) => <option key={n} value={n} />)}</datalist>
             <Field label="Default Poké Ball (v22)">
-              <input list={useId()} value={selectedType.pokeBall ?? ""} onChange={(e) => typesEditor.update(selectedType.id, { pokeBall: e.target.value || undefined })} style={inp} placeholder="e.g. POKEBALL" />
+              <input list={trainerBallDl} value={selectedType.pokeBall ?? ""} onChange={(e) => typesEditor.update(selectedType.id, { pokeBall: e.target.value || undefined })} style={inp} placeholder="e.g. POKEBALL" />
             </Field>
             {(["battleBGM", "victoryBGM", "introBGM"] as const).map((key) => {
               const labels: Record<string, string> = { battleBGM: "Battle BGM", victoryBGM: "Victory BGM", introBGM: "Intro BGM" };

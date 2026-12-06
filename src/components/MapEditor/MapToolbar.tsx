@@ -34,11 +34,11 @@ export function MapToolbar({
               key={tool}
               className={`toolbar-btn toolbar-tool-btn ${paintTool === tool ? "active" : ""}`}
               onClick={() => setPaintTool(tool)}
-              title={tool === "pencil" ? "Pen" : tool === "rectangle" ? "Rectangle" : tool === "bucket" ? "Fill" : tool === "eraser" ? "Eraser" : tool === "select" ? "Select area" : "Eyedropper"}
-              aria-label={tool === "pencil" ? "Pen" : tool === "rectangle" ? "Rectangle" : tool === "bucket" ? "Fill" : tool === "eraser" ? "Eraser" : tool === "select" ? "Select area" : "Eyedropper"}
+              title={tool === "pencil" ? "Pen (P)" : tool === "rectangle" ? "Rectangle (R)" : tool === "bucket" ? "Fill (B)" : tool === "eraser" ? "Eraser (E)" : tool === "select" ? "Select area (M)" : "Eyedropper (I)"}
+              aria-label={tool === "pencil" ? "Pen (P)" : tool === "rectangle" ? "Rectangle (R)" : tool === "bucket" ? "Fill (B)" : tool === "eraser" ? "Eraser (E)" : tool === "select" ? "Select area (M)" : "Eyedropper (I)"}
             >
               <ToolIcon tool={tool} />
-              <span>{tool === "pencil" ? "Pen" : tool === "rectangle" ? "Rect" : tool === "bucket" ? "Fill" : tool === "eraser" ? "Erase" : tool === "select" ? "Select" : "Pick"}</span>
+              <span>{tool === "pencil" ? "Pen (P)" : tool === "rectangle" ? "Rect" : tool === "bucket" ? "Fill (B)" : tool === "eraser" ? "Erase" : tool === "select" ? "Select" : "Pick"}</span>
             </button>
           )
         )}
@@ -65,7 +65,7 @@ export function MapToolbar({
         <button
           className={`toolbar-btn ${selectedLayer === 3 ? "active" : ""}`}
           onClick={() => setSelectedLayer(3)}
-          title="Events layer — view and select events"
+          title="Events layer (4) — view and select events"
           style={selectedLayer === 3 ? { borderColor: "#fe640b", color: "#fe640b" } : {}}
         >
           Ev
@@ -73,7 +73,7 @@ export function MapToolbar({
         <button
           className={`toolbar-btn ${selectedLayer === -1 ? "active" : ""}`}
           onClick={() => setSelectedLayer(-1)}
-          title="Show all layers at full opacity"
+          title="Show all layers (0) at full opacity"
         >
           All
         </button>

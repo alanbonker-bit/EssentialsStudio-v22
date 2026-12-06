@@ -377,7 +377,7 @@ export function MapEditor({
         }
       }
 
-      if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.shiftKey) {
+      if (matchesKeybind(e, keybinds.undo)) {
         e.preventDefault();
         const action = undoStackRef.current.undo();
         if (action) {
@@ -387,7 +387,7 @@ export function MapEditor({
         }
       }
 
-      if ((e.ctrlKey || e.metaKey) && ((e.key === "z" && e.shiftKey) || e.key === "y")) {
+      if (matchesKeybind(e, keybinds.redo) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && e.shiftKey)) {
         e.preventDefault();
         const action = undoStackRef.current.redo();
         if (action) {

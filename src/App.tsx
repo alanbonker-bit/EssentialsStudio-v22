@@ -76,6 +76,7 @@ function AppContent() {
   });
   const [showSettings, setShowSettings] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
+  const [launchingGame, setLaunchingGame] = useState(false);
   const [animateAutotiles, setAnimateAutotiles] = useState(() => {
     try { return localStorage.getItem("essentials-studio-autotiles") !== "off"; } catch { return true; }
   });
@@ -881,13 +882,18 @@ function AppContent() {
 
   const handleLaunchGame = useCallback(async () => {
     const proj = projectRef.current;
-    if (!proj) return;
+    if (!proj || launchingGame) return;
+    setLaunchingGame(true);
     try {
+      // Never start the game with unsaved editor changes.
+      await saveAll();
       await launchGame(proj.path);
     } catch (err) {
-      setError(`Launch failed: ${err}`);
+      setError(`Playtest failed: ${err}`);
+    } finally {
+      setLaunchingGame(false);
     }
-  }, []);
+  }, [launchingGame, saveAll]);
 
   // ── Keyboard shortcuts ─────────────────────────────────────────────────────
 
@@ -1004,8 +1010,10 @@ function AppContent() {
           <button
             className="app-titlebar-btn app-titlebar-btn--play"
             onClick={handleLaunchGame}
+            disabled={launchingGame}
+            title={launchingGame ? "Saving changes and launching the game..." : "Save changes and launch Game.exe"}
           >
-            ▶ Play
+            {launchingGame ? "Launching..." : "▶ Play"}
           </button>
           <button className="app-titlebar-btn" onClick={handleBrowseProject}>
             Open...

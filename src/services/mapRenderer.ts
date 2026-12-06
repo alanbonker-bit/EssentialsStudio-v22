@@ -26,6 +26,8 @@ const DEBUG = false;
 export interface RenderOptions {
   showGrid: boolean;
   animateAutotiles?: boolean;
+  /** Theme-specific colour for the non-editable workspace around the map. */
+  workspaceBackground: string;
   showEvents: boolean;
   showLayer: [boolean, boolean, boolean];
   activeLayer: number;
@@ -149,10 +151,7 @@ export class MapRenderer {
 
     // The workspace outside the editable map follows the active app theme.
     // The map surface itself remains RMXP-style white in both themes.
-    const workspaceBackground =
-      getComputedStyle(this.canvas).getPropertyValue("--map-canvas-background").trim() ||
-      "#252536";
-    this.ctx.fillStyle = workspaceBackground;
+    this.ctx.fillStyle = options.workspaceBackground;
     this.ctx.fillRect(0, 0, canvasW, canvasH);
     const mapScreenX = -viewportX * tileSize;
     const mapScreenY = -viewportY * tileSize;

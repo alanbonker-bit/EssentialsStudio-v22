@@ -66,6 +66,7 @@ export interface ProjectBackup {
   id: string;
   created_at: string;
   file_count: number;
+  files: string[];
 }
 
 export async function listProjectBackups(projectPath: string): Promise<ProjectBackup[]> {
@@ -524,7 +525,7 @@ async function mockInvoke(
       return [];
 
     case "restore_project_backup":
-      return { id: args?.backupId as string, created_at: String(Math.floor(Date.now() / 1000)), file_count: 0 };
+      return { id: args?.backupId as string, created_at: String(Math.floor(Date.now() / 1000)), file_count: 0, files: [] };
 
     case "open_project":
       return {

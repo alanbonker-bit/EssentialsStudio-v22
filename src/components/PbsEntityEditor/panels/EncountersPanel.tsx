@@ -76,7 +76,7 @@ function ProbabilityBar({ table, pokemonNames, onUpdate, onDensityChange }: {
               type="number"
               min={0}
               max={100}
-              value={table.density ?? ""}
+              value={table.density ?? ENCOUNTER_TRIGGER_DEFAULTS[table.type] ?? ""}
               onChange={(event) => onDensityChange(event.target.value === "" ? undefined : Math.max(0, Math.min(100, Number(event.target.value))))}
               title="Chance of triggering an encounter for this method"
               aria-label={`${table.type} encounter trigger chance percentage`}

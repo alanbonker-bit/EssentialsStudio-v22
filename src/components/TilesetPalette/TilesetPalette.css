@@ -1,6 +1,7 @@
 .tileset-palette {
-  width: 260px;
-  min-width: 220px;
+  width: 340px;
+  min-width: 300px;
+  max-width: 420px;
   background: var(--color-base);
   border-left: 1px solid var(--color-surface0);
   display: flex;

@@ -223,6 +223,10 @@ export function parseTrainerTeam(fields: PbsField[]): TrainerPokemon[] {
         case "EV":
           current.evs = parseBaseStats(f.value);
           break;
+        default:
+          current.extraFields ??= [];
+          current.extraFields.push({ key: f.key, value: f.value });
+          break;
       }
     }
   }

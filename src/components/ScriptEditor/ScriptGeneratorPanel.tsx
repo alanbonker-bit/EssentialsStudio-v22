@@ -65,7 +65,7 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
   const trainerError = useMemo(() => {
     if (!/^[A-Z0-9_]+$/.test(trainerType.trim().replace(/^:/, "").toUpperCase())) return "Enter a valid trainer type ID.";
     if (!trainerName.trim()) return "Enter the trainer name used in the PBS entry.";
-    if (!/^\\d+$/.test(trainerVersion) || Number(trainerVersion) < 0) return "Trainer version must be a non-negative whole number.";
+    if (!/^\d+$/.test(trainerVersion) || Number(trainerVersion) < 0) return "Trainer version must be a non-negative whole number.";
     return "";
   }, [trainerType, trainerName, trainerVersion]);
 
@@ -75,7 +75,7 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
     ...(trainerBattleSize ? [`setBattleRule(${rubyString(trainerBattleSize)})`] : []),
   ];
   const trainerCall = `TrainerBattle.start(${rubySymbol(trainerType)}, ${rubyString(trainerName.trim())}, ${Number(trainerVersion)})`;
-  const trainerCombined = [...trainerRuleLines, trainerCall].join("\\n");
+  const trainerCombined = [...trainerRuleLines, trainerCall].join("\n");
 
   const battleRuleCode = battleRule === "outcomeVar"
     ? `setBattleRule("outcomeVar", ${Number(outcomeVariable) || 1})`
@@ -83,14 +83,14 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
 
   const wildError = !/^[A-Z0-9_]+$/.test(wildSpecies.trim().replace(/^:/, "").toUpperCase())
     ? "Enter a valid Pokémon species ID."
-    : !/^\\d+$/.test(wildLevel) || Number(wildLevel) < 1 || Number(wildLevel) > 100
+    : !/^\d+$/.test(wildLevel) || Number(wildLevel) < 1 || Number(wildLevel) > 100
       ? "Level must be a whole number from 1 to 100."
       : "";
   const wildCode = `WildBattle.start(${rubySymbol(wildSpecies)}, ${Number(wildLevel) || 1})`;
 
   const berryError = !/^[A-Z0-9_]+$/.test(berry.trim().replace(/^:/, "").toUpperCase())
     ? "Enter a valid berry item ID."
-    : !/^\\d+$/.test(berryQuantity) || Number(berryQuantity) < 1
+    : !/^\d+$/.test(berryQuantity) || Number(berryQuantity) < 1
       ? "Quantity must be a positive whole number."
       : "";
   const berryCode = `pbPickBerry(${rubySymbol(berry)}, ${Number(berryQuantity) || 1})`;
@@ -140,8 +140,8 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
               {trainerError && <p className="generator-error">{trainerError}</p>}
               <div className="generator-preview-block">
                 <div className="generator-preview-title">Battle rules — separate event script</div>
-                <pre>{trainerRuleLines.length ? trainerRuleLines.join("\\n") : "# No additional battle rules selected"}</pre>
-                <button onClick={() => void copy(trainerRuleLines.join("\\n"), "Battle rules")} disabled={!trainerRuleLines.length}>Copy rules</button>
+                <pre>{trainerRuleLines.length ? trainerRuleLines.join("\n") : "# No additional battle rules selected"}</pre>
+                <button onClick={() => void copy(trainerRuleLines.join("\n"), "Battle rules")} disabled={!trainerRuleLines.length}>Copy rules</button>
               </div>
               <div className="generator-preview-block">
                 <div className="generator-preview-title">Trainer battle — event script</div>

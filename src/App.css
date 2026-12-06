@@ -25,15 +25,26 @@ body,
 
 /* Title bar */
 .app-titlebar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  padding: 6px 16px;
+  gap: 12px;
+  min-height: 42px;
+  padding: 5px 12px;
   background: var(--color-mantle);
   border-bottom: 1px solid var(--color-surface0);
   flex-shrink: 0;
   -webkit-app-region: drag;
 }
+.app-titlebar-left, .app-titlebar-center, .app-titlebar-right {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+}
+.app-titlebar-left { justify-content: flex-start; }
+.app-titlebar-center { justify-content: center; }
+.app-titlebar-right { justify-content: flex-end; }
+.app-titlebar-left .app-title { margin-right: 8px; white-space: nowrap; }
+.app-titlebar button { -webkit-app-region: no-drag; }
+.app-titlebar-btn:disabled { opacity: .45; cursor: not-allowed; }
 
 .app-title {
   font-size: 13px;
@@ -657,4 +668,33 @@ body,
   .recovery-header, .recovery-body, .recovery-footer { padding-left: 13px; padding-right: 13px; }
   .recovery-toolbar { align-items: flex-start; }
   .recovery-footer { align-items: flex-start; flex-direction: column; }
+}
+
+
+/* Sound Test */
+.sound-test-overlay { z-index: 1050; }
+.sound-test-dialog { width: min(460px, 92vw); background: var(--color-base); color: var(--color-text); border: 1px solid var(--color-surface1); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+.sound-test-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 20px 14px; background: var(--color-mantle); border-bottom: 1px solid var(--color-surface0); }
+.sound-test-header h2 { font-size: 18px; margin-bottom: 5px; }
+.sound-test-header p { color: var(--color-subtext0); font-size: 12px; }
+.sound-test-content { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.sound-test-content > label { display: flex; flex-direction: column; gap: 6px; color: var(--color-subtext1); font-size: 12px; font-weight: 600; }
+.sound-test-content select { width: 100%; padding: 8px 10px; border: 1px solid var(--color-surface1); border-radius: 5px; background: var(--color-mantle); color: var(--color-text); font-size: 12px; }
+.sound-test-volume > span { display: flex; justify-content: space-between; }
+.sound-test-volume input { width: 100%; accent-color: var(--color-accent); }
+.sound-test-error { padding: 9px 10px; border-radius: 5px; background: var(--color-red-bg); color: var(--color-danger); font-size: 11px; overflow-wrap: anywhere; }
+.sound-test-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.sound-test-actions button { padding: 8px 14px; border: 1px solid var(--color-surface1); border-radius: 5px; background: var(--color-surface0); color: var(--color-text); cursor: pointer; font-size: 12px; }
+.sound-test-actions .sound-test-play { background: var(--color-accent); border-color: var(--color-accent); color: white; font-weight: 600; }
+.sound-test-actions button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 900px) {
+  .app-titlebar { grid-template-columns: 1fr auto; }
+  .app-titlebar-center { grid-column: 2; grid-row: 1; }
+  .app-titlebar-right { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
+}
+@media (max-width: 620px) {
+  .app-titlebar { display: flex; flex-wrap: wrap; }
+  .app-titlebar-left, .app-titlebar-right { flex-wrap: wrap; }
+  .app-titlebar-center { margin-left: auto; }
+  .app-titlebar-left .app-title { width: 100%; }
 }

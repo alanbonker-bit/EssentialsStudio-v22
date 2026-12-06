@@ -519,3 +519,39 @@
 .generator-insert-btn:disabled { opacity: .45; cursor: not-allowed; }
 .generator-copy-status, .generator-insert-hint { color: var(--color-subtext0); font-size: 10px; text-align: center; line-height: 1.4; }
 @media (max-width: 760px) { .script-generator-panel { width: 285px; min-width: 260px; } }
+
+
+/* Essentials Toolkit generator port */
+.script-generator-nav { display: flex; flex-direction: column; gap: 8px; max-height: 225px; overflow-y: auto; }
+.generator-nav-group { display: flex; flex-direction: column; gap: 3px; }
+.generator-nav-heading { padding: 2px 3px; color: var(--color-overlay0); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.script-generator-nav-item { width: 100%; }
+.script-generator-nav-item small { display: none; }
+.script-generator-form { gap: 9px; }
+.generator-tool-field { display: flex; flex-direction: column; gap: 5px; color: var(--color-subtext1); font-size: 10px; font-weight: 600; }
+.generator-tool-field input, .generator-tool-field select, .generator-tool-field textarea {
+  box-sizing: border-box; width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid var(--color-surface1);
+  border-radius: 4px; background: var(--color-mantle); color: var(--color-text); font: inherit; font-size: 11px; outline: none;
+}
+.generator-tool-field textarea { resize: vertical; line-height: 1.45; }
+.generator-tool-field input:focus, .generator-tool-field select:focus, .generator-tool-field textarea:focus { border-color: var(--color-accent); }
+.generator-tool-check { display: flex; align-items: flex-start; gap: 7px; padding: 3px 0; color: var(--color-subtext1); font-size: 10px; line-height: 1.35; }
+.generator-tool-check input { flex: 0 0 auto; margin: 1px 0 0; accent-color: var(--color-accent); }
+.generator-tool-checks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px 8px; padding: 7px; border: 1px solid var(--color-surface0); border-radius: 5px; background: var(--color-mantle); }
+.generator-rule-groups { display: flex; flex-direction: column; gap: 8px; }
+.generator-rule-group { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--color-surface0); border-radius: 5px; background: var(--color-mantle); }
+.generator-rule-heading, .generator-field-title { color: var(--color-text); font-size: 10px; font-weight: 800; }
+.generator-rule-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(90px, 1fr); align-items: center; gap: 7px; }
+.generator-rule-value { min-width: 0; }
+.generator-rule-value select, .generator-rule-value input { box-sizing: border-box; width: 100%; min-width: 0; padding: 5px 6px; border: 1px solid var(--color-surface1); border-radius: 4px; background: var(--color-base); color: var(--color-text); font-size: 10px; }
+.generator-rule-value .generator-tool-field { gap: 0; }
+.generator-rule-value .generator-tool-field span { display: none; }
+.generator-field-group { display: flex; flex-direction: column; gap: 7px; padding: 9px; border: 1px solid var(--color-surface0); border-radius: 5px; background: var(--color-mantle); }
+.generator-stat-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.generator-stat-grid > div { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--color-surface0); border-radius: 4px; }
+.generator-stat-grid > div > span { color: var(--color-subtext1); font-size: 9px; font-weight: 800; }
+.generator-output-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.generator-output-actions button { padding: 5px 8px; border: 1px solid var(--color-surface1); border-radius: 4px; background: var(--color-surface0); color: var(--color-text); font-size: 10px; cursor: pointer; }
+.generator-output-actions button:last-child { border-color: var(--color-accent); background: var(--color-accent); color: white; }
+.generator-output-actions button:disabled { opacity: .4; cursor: not-allowed; }
+.generator-error { margin: 0; color: var(--color-danger); font-size: 10px; line-height: 1.4; }

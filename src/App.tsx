@@ -614,6 +614,7 @@ function AppContent() {
             </div>
           )}
         </div>
+        {settingsModal}
       </div>
     );
   }

@@ -50,6 +50,7 @@ export function TilesetPalette({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverTileId, setHoverTileId] = useState<number | null>(null);
   const [eventPresets, setEventPresets] = useState<Array<{ id: string; name: string; event: RpgEvent }>>([]);
+  const [presetSearch, setPresetSearch] = useState("");
   const [viewingPreset, setViewingPreset] = useState<{ id: string; name: string; event: RpgEvent } | null>(null);
   const [presetContextMenu, setPresetContextMenu] = useState<{ x: number; y: number; preset: { id: string; name: string; event: RpgEvent } } | null>(null);
 
@@ -223,6 +224,8 @@ export function TilesetPalette({
   }
 
   // Tile info for status display
+  const filteredEventPresets = eventPresets.filter((preset) => preset.name.toLowerCase().includes(presetSearch.trim().toLowerCase()));
+
   const displayTileId = hoverTileId ?? selectedTileId;
   const priority =
     displayTileId < tilesetInfo.priorities.length
@@ -364,11 +367,21 @@ export function TilesetPalette({
           <div className="palette-empty palette-presets-empty">
             <strong>Event Presets</strong>
             <p>Drag an event here to save a reusable copy.</p>
+            <input
+              className="event-preset-search"
+              type="search"
+              value={presetSearch}
+              onChange={(event) => setPresetSearch(event.target.value)}
+              placeholder="Search presets..."
+              aria-label="Search event presets"
+            />
             {eventPresets.length === 0 ? (
               <p className="dim">No presets saved for this project yet.</p>
+            ) : filteredEventPresets.length === 0 ? (
+              <p className="dim">No presets match “{presetSearch}”.</p>
             ) : (
               <div className="event-preset-list">
-                {eventPresets.map((preset) => (
+                {filteredEventPresets.map((preset) => (
                   <button
                     className="event-preset-item"
                     key={preset.id}
@@ -404,6 +417,19 @@ export function TilesetPalette({
             setViewingPreset(presetContextMenu.preset);
             setPresetContextMenu(null);
           }}>View</button>
+          <button className="event-preset-delete" onClick={() => {
+            const preset = presetContextMenu.preset;
+            setPresetContextMenu(null);
+            if (!window.confirm(`Delete preset “${preset.name}”?`)) return;
+            const next = eventPresets.filter((item) => item.id !== preset.id);
+            setEventPresets(next);
+            if (projectPath) {
+              const key = `essentials-studio-event-presets:${projectPath}`;
+              try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+              window.dispatchEvent(new Event("essentials-studio-event-presets-updated"));
+            }
+            if (viewingPreset?.id === preset.id) setViewingPreset(null);
+          }}>Delete</button>
         </div>
       )}
 

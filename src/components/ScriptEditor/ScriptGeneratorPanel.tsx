@@ -80,6 +80,9 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
   const battleRuleCode = battleRule === "outcomeVar"
     ? `setBattleRule("outcomeVar", ${Number(outcomeVariable) || 1})`
     : `setBattleRule(${rubyString(battleRule)})`;
+  const outcomeVariableError = battleRule === "outcomeVar" && (!/^\\d+$/.test(outcomeVariable) || Number(outcomeVariable) < 1)
+    ? "Enter a positive whole-number game variable ID."
+    : "";
 
   const wildError = !/^[A-Z0-9_]+$/.test(wildSpecies.trim().replace(/^:/, "").toUpperCase())
     ? "Enter a valid Pokémon species ID."
@@ -167,12 +170,13 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
                 </select>
               </label>
               {battleRule === "outcomeVar" && <label>Game variable ID<input type="number" min="1" step="1" value={outcomeVariable} onChange={(e) => setOutcomeVariable(e.target.value)} /></label>}
+              {outcomeVariableError && <p className="generator-error">{outcomeVariableError}</p>}
               <div className="generator-preview-block">
                 <div className="generator-preview-title">Generated Ruby</div>
                 <pre>{battleRuleCode}</pre>
-                <button onClick={() => void copy(battleRuleCode, "Battle rule")}>Copy</button>
+                <button onClick={() => void copy(battleRuleCode, "Battle rule")} disabled={!!outcomeVariableError}>Copy</button>
               </div>
-              <button className="generator-insert-btn" onClick={() => onInsert(battleRuleCode)} disabled={!canInsert}>Insert at cursor</button>
+              <button className="generator-insert-btn" onClick={() => onInsert(battleRuleCode)} disabled={!canInsert || !!outcomeVariableError}>Insert at cursor</button>
               <p className="generator-footnote">Battle rules are separate from Trainer Battle and Wild Battle commands. Parameterized rules such as outcome variables need an additional value.</p>
             </>
           )}

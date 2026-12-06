@@ -243,9 +243,10 @@ export function MapEditor({
             graphicDirection: e.graphic_direction,
             graphicPattern: e.graphic_pattern,
             graphicImage: e.graphic_name ? characterImages.get(e.graphic_name) : null,
+            selected: selectedEventId === e.id,
           }))
         : [],
-    [mapData, characterImages, draggingEvent]
+    [mapData, characterImages, draggingEvent, selectedEventId]
   );
 
   // Mirror the latest render params into a ref every render. The persistent RAF

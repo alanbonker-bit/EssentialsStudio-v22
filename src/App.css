@@ -392,3 +392,27 @@ body,
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+
+.app-settings-modal {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.app-settings-danger-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-settings-danger-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--color-red-bg);
+  color: var(--color-danger);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}

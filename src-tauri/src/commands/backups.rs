@@ -162,21 +162,24 @@ pub async fn restore_project_backup(project_path: String, backup_id: String) -> 
         return Err("This recovery point does not belong to the selected project".into());
     }
 
-    let _safety_backup = make_snapshot(&project_path, &manifest.files)?;
     let project = PathBuf::from(&project_path);
+    let mut restore_files = Vec::new();
     for relative in &manifest.files {
         let safe = safe_relative_path(relative)?;
         let source = snapshot_dir.join("files").join(&safe);
-        let destination = project.join(&safe);
         if !source.is_file() {
             return Err(format!("Recovery point is missing {relative}; nothing was restored"));
         }
+        restore_files.push((relative.clone(), source, project.join(safe)));
+    }
+
+    // Preserve the current state as another recovery point before overwriting it.
+    let _safety_backup = make_snapshot(&project_path, &manifest.files)?;
+    for (relative, source, destination) in restore_files {
         if let Some(parent) = destination.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("Could not prepare restore folder: {e}"))?;
         }
-        let temporary = destination.with_extension("auboes-restore-tmp");
-        std::fs::copy(&source, &temporary).map_err(|e| format!("Could not stage {relative}: {e}"))?;
-        std::fs::rename(&temporary, &destination).map_err(|e| format!("Could not restore {relative}: {e}"))?;
+        std::fs::copy(&source, &destination).map_err(|e| format!("Could not restore {relative}: {e}"))?;
     }
 
     Ok(BackupInfo {

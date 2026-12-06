@@ -365,11 +365,11 @@ export function TilesetPalette({
                     }}
                     title="Click to copy · Right-click for options"
                   >
-                    <EventPresetThumbnail projectPath={projectPath} event={preset.event} />
                     <span className="event-preset-details">
                       <strong>{preset.name}</strong>
                       <span>{preset.event.pages?.length ?? 0} page(s) · Click to copy</span>
                     </span>
+                    <EventPresetThumbnail projectPath={projectPath} event={preset.event} />
                   </button>
                 ))}
               </div>
@@ -491,17 +491,12 @@ function EventPresetThumbnail({ projectPath, event }: { projectPath?: string; ev
       if (cancelled || !image || !canvasRef.current) return;
       const ctx = canvasRef.current.getContext("2d");
       if (!ctx) return;
-      const single = graphic.character_name.replace(/^!/, "").startsWith("$");
-      const frameWidth = image.width / (single ? 3 : 12);
-      const frameHeight = image.height / (single ? 4 : 8);
-      const directionRow = ({ 2: 0, 4: 1, 6: 2, 8: 3 } as Record<number, number>)[graphic.direction] ?? 0;
-      const pattern = Math.max(0, Math.min(2, graphic.pattern));
-      canvasRef.current.width = Math.max(1, Math.round(frameWidth));
-      canvasRef.current.height = Math.max(1, Math.round(frameHeight));
+      // Show the complete character sheet, not just the event's current animation frame.
+      canvasRef.current.width = image.width;
+      canvasRef.current.height = image.height;
       ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-      ctx.drawImage(image, pattern * frameWidth, directionRow * frameHeight, frameWidth, frameHeight,
-        0, 0, canvasRef.current.width, canvasRef.current.height);
+      ctx.clearRect(0, 0, image.width, image.height);
+      ctx.drawImage(image, 0, 0);
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [projectPath, graphic?.character_name, graphic?.direction, graphic?.pattern]);

@@ -60,6 +60,29 @@ async function showFolderPicker(): Promise<string | null> {
 function AppContent() {
   const { saveAll, dirtyCount } = useProjectSave();
 
+  const [darkMode, setDarkMode] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-theme") === "dark"; }
+    catch { return false; }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+    document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
+    try { localStorage.setItem("essentials-studio-theme", darkMode ? "dark" : "light"); }
+    catch { /* Theme still works for this session if storage is unavailable. */ }
+  }, [darkMode]);
+
+  const themeToggle = (
+    <button
+      className="app-titlebar-btn app-theme-toggle"
+      onClick={() => setDarkMode((current) => !current)}
+      title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+    >
+      {darkMode ? "☀ Light" : "☾ Dark"}
+    </button>
+  );
+
   const [project, setProject] = useState<ProjectInfo | null>(null);
   const [pbsIndex, setPbsIndex] = useState<PbsIndex>(new Map());
   const [currentMapId, setCurrentMapId] = useState<number | null>(null);
@@ -516,6 +539,7 @@ function AppContent() {
         <div className="app-titlebar">
           <span className="app-title">Essentials Studio</span>
           <div className="app-titlebar-right">
+            {themeToggle}
             {loading && <span className="app-loading">Loading...</span>}
           </div>
         </div>
@@ -557,6 +581,7 @@ function AppContent() {
           Essentials Studio — {project.name}{dirtyCount > 0 ? " *" : ""}
         </span>
         <div className="app-titlebar-right">
+          {themeToggle}
           <button className="app-titlebar-btn" onClick={() => setShowDatabase(true)}>
             Database
           </button>

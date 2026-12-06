@@ -189,8 +189,8 @@ export async function savePokemon(projectPath: string, entries: PokemonEntry[]):
   const pokemon_metrics = mergeUnknownFields(serialized.pokemon_metrics, existingMetrics, POKEMON_METRIC_KNOWN_FIELDS);
   await Promise.all([
     savePbsFile(projectPath, "pokemon.txt", pokemon),
-    pokemon_forms.length ? savePbsFile(projectPath, "pokemon_forms.txt", pokemon_forms) : Promise.resolve(),
-    pokemon_metrics.length ? savePbsFile(projectPath, "pokemon_metrics.txt", pokemon_metrics) : Promise.resolve(),
+    savePbsFile(projectPath, "pokemon_forms.txt", pokemon_forms),
+    savePbsFile(projectPath, "pokemon_metrics.txt", pokemon_metrics),
   ]);
 }
 
@@ -214,7 +214,9 @@ export async function saveMoves(projectPath: string, entries: MoveEntry[]): Prom
       f("Description", e.description),
     ),
   }));
-  await savePbsFile(projectPath, "moves.txt", sections);
+  const existing = await loadPbsFile(projectPath, "moves.txt");
+  const known = new Set(["Name", "Type", "Category", "Power", "Accuracy", "TotalPP", "Target", "Priority", "FunctionCode", "EffectChance", "Flags", "Description"]);
+  await savePbsFile(projectPath, "moves.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Abilities serialization ────────────────────────────────────────────────────
@@ -228,7 +230,9 @@ export async function saveAbilities(projectPath: string, entries: AbilityEntry[]
       e.flags.length ? f("Flags", e.flags.join(",")) : null,
     ),
   }));
-  await savePbsFile(projectPath, "abilities.txt", sections);
+  const existing = await loadPbsFile(projectPath, "abilities.txt");
+  const known = new Set(["Name", "Description", "Flags"]);
+  await savePbsFile(projectPath, "abilities.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Items serialization ────────────────────────────────────────────────────────
@@ -251,7 +255,9 @@ export async function saveItems(projectPath: string, entries: ItemEntry[]): Prom
       e.flags.length ? f("Flags", e.flags.join(",")) : null,
     ),
   }));
-  await savePbsFile(projectPath, "items.txt", sections);
+  const existing = await loadPbsFile(projectPath, "items.txt");
+  const known = new Set(["Name", "NamePlural", "Pocket", "Price", "SellPrice", "BPPrice", "FieldUse", "BattleUse", "Consumable", "Move", "Description", "Flags"]);
+  await savePbsFile(projectPath, "items.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Types serialization ────────────────────────────────────────────────────────
@@ -270,7 +276,9 @@ export async function saveTypes(projectPath: string, entries: TypeEntry[]): Prom
       e.flags?.length ? f("Flags", e.flags.join(",")) : null,
     ),
   }));
-  await savePbsFile(projectPath, "types.txt", sections);
+  const existing = await loadPbsFile(projectPath, "types.txt");
+  const known = new Set(["Name", "IconPosition", "IsSpecialType", "IsPseudoType", "Weaknesses", "Resistances", "Immunities", "Flags"]);
+  await savePbsFile(projectPath, "types.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Trainers serialization ─────────────────────────────────────────────────────
@@ -330,7 +338,11 @@ export async function saveTrainers(
 
   await Promise.all([
     savePbsFile(projectPath, "trainers.txt", trainerSections),
-    savePbsFile(projectPath, "trainer_types.txt", typeSections),
+    savePbsFile(projectPath, "trainer_types.txt", mergeUnknownFields(
+      typeSections,
+      await loadPbsFile(projectPath, "trainer_types.txt"),
+      new Set(["Name", "Gender", "BaseMoney", "SkillLevel", "BattleBGM", "VictoryBGM", "VictorySE", "IntroBGM", "IntroSE", "MaxSize", "PokeBall", "Flags"])
+    )),
   ]);
 }
 
@@ -390,7 +402,9 @@ export async function saveMapMeta(projectPath: string, entries: MapMetaEntry[]):
       e.mapFlags?.length ? f("Flags", e.mapFlags.join(",")) : null,
     ),
   }));
-  await savePbsFile(projectPath, "map_metadata.txt", sections);
+  const existing = await loadPbsFile(projectPath, "map_metadata.txt");
+  const known = new Set(["Name", "Outdoor", "ShowArea", "Bicycle", "BicycleAlways", "BicycleBridge", "Fly", "Diving", "DigEscape", "HealingSpot", "MapPosition", "MapSize", "Weather", "Environment", "BattleBack", "DefaultFlyTo", "Parent", "SafariBattle", "DarkMap", "Flags"]);
+  await savePbsFile(projectPath, "map_metadata.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Global Metadata serialization ─────────────────────────────────────────────
@@ -441,5 +455,7 @@ export async function saveMetadata(projectPath: string, meta: MetadataEntry): Pr
     });
   });
 
-  await savePbsFile(projectPath, "metadata.txt", sections);
+  const existing = await loadPbsFile(projectPath, "metadata.txt");
+  const known = new Set(["Home", "StartMoney", "StartItemStorage", "StorageCreator", "RegionMap", "TownMapBitmap", "WildBattleBGM", "TrainerBattleBGM", "WildVictoryBGM", "TrainerVictoryBGM", "WildCaptureME", "SurfBGM", "BicycleBGM", "TrainerType", "WalkCharset", "RunCharset", "CycleCharset", "SurfCharset", "DiveCharset", "FishCharset", "SurfFishCharset"]);
+  await savePbsFile(projectPath, "metadata.txt", mergeUnknownFields(sections, existing, known));
 }

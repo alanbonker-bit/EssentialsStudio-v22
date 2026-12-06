@@ -317,6 +317,29 @@ export function MapEditor({
       const tagName = target?.tagName?.toLowerCase();
       if (target?.isContentEditable || tagName === "input" || tagName === "textarea" || tagName === "select") return;
 
+      // Quick layer switching: 1–3 are tile layers, 4 is Events, 0 is All.
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        const layerKeys: Record<string, number> = { "1": 0, "2": 1, "3": 2, "4": 3, "0": -1 };
+        if (Object.prototype.hasOwnProperty.call(layerKeys, e.key)) {
+          e.preventDefault();
+          setSelectedLayer(layerKeys[e.key]);
+          return;
+        }
+
+        // Tool shortcuts: P=Pen, R=Rectangle, B=Fill, E=Eraser,
+        // M=Marquee selection, I=Eyedropper.
+        const toolKeys: Record<string, PaintTool> = {
+          p: "pencil", r: "rectangle", b: "bucket",
+          e: "eraser", m: "select", i: "eyedropper",
+        };
+        const nextTool = toolKeys[e.key.toLowerCase()];
+        if (nextTool) {
+          e.preventDefault();
+          setPaintTool(nextTool);
+          return;
+        }
+      }
+
       // Event shortcuts are active only while the Events layer is selected.
       if (selectedLayer === 3) {
         const selectedEvent = mapData.events.find((event) => event.id === selectedEventId);

@@ -23,7 +23,8 @@ export function FormsTab({
   };
 
   const addForm = () => {
-    const next = [...forms, { formName: `Form${forms.length + 1}`, type1: "NORMAL" }];
+    const nextFormId = Math.max(0, ...forms.map((form) => form.formId ?? 0)) + 1;
+    const next = [...forms, { formId: nextFormId, formName: `Form${nextFormId}`, type1: "NORMAL" }];
     onChange(next);
     setSelectedIdx(next.length - 1);
   };

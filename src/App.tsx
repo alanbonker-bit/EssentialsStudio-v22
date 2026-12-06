@@ -135,11 +135,17 @@ function AppContent() {
     void appWindow.onCloseRequested(async (event) => {
       if (closeApprovedRef.current || dirtyCount === 0 || !warnOnCloseUnsaved) return;
       event.preventDefault();
-      if (await confirm("There are unsaved changes. Close Essentials Studio without saving?")) {
+      try {
+        const discard = await confirm("There are unsaved changes. Close Essentials Studio without saving?");
+        if (!discard) return;
         closeApprovedRef.current = true;
-        // The original close request was prevented above. destroy() closes the
-        // native window directly without raising another close-request event.
+        // The close request was prevented above, so destroy the native window
+        // directly. The capability is explicitly granted in default.json.
         await appWindow.destroy();
+      } catch (err) {
+        closeApprovedRef.current = false;
+        console.error("Failed to close Essentials Studio:", err);
+        setError(`Could not close the window: ${String(err)}`);
       }
     }).then((stopListening) => {
       if (cancelled) stopListening();

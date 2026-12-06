@@ -256,6 +256,7 @@ export async function saveTrainers(
       tt.victoryBGM ? f("VictoryBGM", tt.victoryBGM) : null,
       tt.introBGM ? f("IntroBGM", tt.introBGM) : null,
       tt.maxSize != null ? f("MaxSize", tt.maxSize) : null,
+      tt.pokeBall ? f("PokeBall", tt.pokeBall) : null,
       tt.flags?.length ? f("Flags", tt.flags.join(",")) : null,
     ),
   }));

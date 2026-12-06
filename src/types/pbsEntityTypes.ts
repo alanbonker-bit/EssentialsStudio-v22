@@ -214,7 +214,7 @@ export interface EncounterSlot {
 
 export interface EncounterTable {
   type: string;   // Land|LandMorning|LandDay|LandNight|LandDusk|Water|Cave|CaveNight|OldRod|GoodRod|SuperRod|PokeRadar|BugContest|HeadbuttLow|HeadbuttHigh|RockSmash
-  density?: number; // some tables (OldRod etc.) have no density
+  density?: number; // Encounter trigger chance from the PBS type line (e.g. Land,21); absent for methods such as OldRod
   slots: EncounterSlot[];
 }
 

@@ -363,6 +363,26 @@ function AppContent() {
   );
 
   const [project, setProject] = useState<ProjectInfo | null>(null);
+  const [recentProjects, setRecentProjects] = useState<Array<{ name: string; path: string }>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("auboes-recent-projects") || "[]");
+      return Array.isArray(saved)
+        ? saved.filter((item): item is { name: string; path: string } =>
+            !!item && typeof item.name === "string" && typeof item.path === "string"
+          ).slice(0, 8)
+        : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("auboes-recent-projects", JSON.stringify(recentProjects));
+    } catch {
+      // Recent-project history is optional; opening projects must still work.
+    }
+  }, [recentProjects]);
   const [pbsIndex, setPbsIndex] = useState<PbsIndex>(new Map());
   const [currentMapId, setCurrentMapId] = useState<number | null>(null);
   const [mapData, setMapData] = useState<MapRenderData | null>(null);
@@ -473,6 +493,10 @@ function AppContent() {
       // Update ref immediately so handleSelectMap sees the new project path.
       projectRef.current = proj;
       setProject(proj);
+      setRecentProjects((previous) => [
+        { name: proj.name, path: proj.path },
+        ...previous.filter((item) => item.path !== proj.path),
+      ].slice(0, 8));
       buildPbsIndex(proj.path).then(setPbsIndex).catch(() => {});
 
       setMapData(null);
@@ -894,6 +918,28 @@ function AppContent() {
               <br />
               <span style={{ opacity: 0.6 }}>Shortcut: Cmd+O</span>
             </p>
+            {recentProjects.length > 0 && (
+              <section className="app-recent-projects" aria-label="Recent projects">
+                <div className="app-recent-projects-heading">
+                  <h2>Recent Projects</h2>
+                  <button onClick={() => setRecentProjects([])}>Clear</button>
+                </div>
+                <div className="app-recent-project-list">
+                  {recentProjects.map((item) => (
+                    <button
+                      className="app-recent-project"
+                      key={item.path}
+                      onClick={() => void handleOpenProject(item.path)}
+                      disabled={loading}
+                      title={item.path}
+                    >
+                      <span className="app-recent-project-name">{item.name}</span>
+                      <span className="app-recent-project-path">{item.path}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
           {error && (
             <div className="app-error">

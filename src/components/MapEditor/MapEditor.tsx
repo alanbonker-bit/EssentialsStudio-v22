@@ -737,7 +737,8 @@ export function MapEditor({
           onCopyEvent={onCopyEvent}
           onDeleteEvent={onDeleteEvent}
           onPasteEvent={onPasteEvent}
-          onSetStartPosition={onSetStartPosition}
+          onSetStartPosition={selectedLayer === 3 ? onSetStartPosition : undefined}
+          allowSetStartPosition={selectedLayer === 3}
         />
       )}
 

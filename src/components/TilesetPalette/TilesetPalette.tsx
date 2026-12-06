@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { TilesetRenderInfo } from "../../types";
+import type { TilesetRenderInfo, RpgEvent } from "../../types";
 import { TILE_SIZE, FIRST_REGULAR_TILE } from "../../types";
 import { renderAutotilePattern } from "../../services/autotileData";
 import { matchesKeybind, formatKeybind } from "../../services/keybinds";
@@ -12,6 +12,8 @@ interface Props {
   selectedTileId: number;
   onSelectTile: (tileId: number) => void;
   keybinds?: Record<string, string>;
+  projectPath?: string;
+  onSelectEventPreset?: (event: RpgEvent) => void;
 }
 
 type PaletteTab = "tiles" | "autotiles" | "properties" | "presets";
@@ -30,10 +32,25 @@ export function TilesetPalette({
   selectedTileId,
   onSelectTile,
   keybinds = {},
+  projectPath,
+  onSelectEventPreset,
 }: Props) {
   const [activeTab, setActiveTab] = useState<PaletteTab>("tiles");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverTileId, setHoverTileId] = useState<number | null>(null);
+  const [eventPresets, setEventPresets] = useState<Array<{ id: string; name: string; event: RpgEvent }>>([]);
+
+  useEffect(() => {
+    if (!projectPath) { setEventPresets([]); return; }
+    const key = `essentials-studio-event-presets:${projectPath}`;
+    const reload = () => {
+      try { setEventPresets(JSON.parse(localStorage.getItem(key) || "[]")); }
+      catch { setEventPresets([]); }
+    };
+    reload();
+    window.addEventListener("essentials-studio-event-presets-updated", reload);
+    return () => window.removeEventListener("essentials-studio-event-presets-updated", reload);
+  }, [projectPath]);
 
   // Alt+1..4 switches the Assets tabs without interfering with text entry.
   useEffect(() => {
@@ -216,7 +233,8 @@ export function TilesetPalette({
         <button
           className={activeTab === "presets" ? "active" : ""}
           onClick={() => setActiveTab("presets")}
-          title={`Presets (${formatKeybind(keybinds.presetsTab)})`}
+          title={`Presets (${formatKeybind(keybinds.presetsTab)}) — drop an event here to save it`}
+          data-event-preset-dropzone="true"
         >
           Presets
         </button>
@@ -306,13 +324,29 @@ export function TilesetPalette({
         </div>
       )}
 
-      {/* Event presets placeholder — the tab is ready for reusable event templates. */}
+      {/* Reusable project-local event templates. Drop an event onto this panel or the Presets tab to save it. */}
       {activeTab === "presets" && (
-        <div className="palette-scroll">
+        <div className="palette-scroll palette-presets-dropzone" data-event-preset-dropzone="true">
           <div className="palette-empty palette-presets-empty">
             <strong>Event Presets</strong>
-            <p>Reusable event templates will appear here.</p>
-            <p className="dim">This section is ready for future presets.</p>
+            <p>Drag an event here to save a reusable copy.</p>
+            {eventPresets.length === 0 ? (
+              <p className="dim">No presets saved for this project yet.</p>
+            ) : (
+              <div className="event-preset-list">
+                {eventPresets.map((preset) => (
+                  <button
+                    className="event-preset-item"
+                    key={preset.id}
+                    onClick={() => onSelectEventPreset?.(preset.event)}
+                    title="Copy this preset to the event clipboard, then use Ctrl+V on the map"
+                  >
+                    <strong>{preset.name}</strong>
+                    <span>{preset.event.pages?.length ?? 0} page(s) · Click to copy</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

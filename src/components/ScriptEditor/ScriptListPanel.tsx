@@ -10,6 +10,7 @@ interface Props {
   onDelete: (id: number) => void;
   onRename: (id: number, newTitle: string) => void;
   onSearchOpen: () => void;
+  onSnippetsOpen: () => void;
 }
 
 export function ScriptListPanel({
@@ -21,6 +22,7 @@ export function ScriptListPanel({
   onDelete,
   onRename,
   onSearchOpen,
+  onSnippetsOpen,
 }: Props) {
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -68,6 +70,13 @@ export function ScriptListPanel({
       <div className="script-list-header">
         <span>Scripts</span>
         <div style={{ display: "flex", gap: 4 }}>
+          <button
+            className="script-list-add-btn snippet-library-open-btn"
+            title="Open the script and plugin snippet library"
+            onClick={onSnippetsOpen}
+          >
+            {"</>"}
+          </button>
           <button
             className="script-list-add-btn"
             title="Find in all scripts (Ctrl+Shift+F)"

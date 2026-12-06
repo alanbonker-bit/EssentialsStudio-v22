@@ -43,6 +43,8 @@ interface Props {
   onSetStartPosition?: (x: number, y: number) => Promise<void>;
   onCopyEvent?: (eventId: number) => Promise<void>;
   onPasteEvent?: (x: number, y: number) => Promise<void>;
+  onMoveEvent?: (eventId: number, x: number, y: number) => Promise<void>;
+  onSaveEventPreset?: (eventId: number) => Promise<void>;
 }
 
 export function MapEditor({
@@ -66,6 +68,8 @@ export function MapEditor({
   onSetStartPosition,
   onCopyEvent,
   onPasteEvent,
+  onMoveEvent,
+  onSaveEventPreset,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<MapRenderer | null>(null);
@@ -90,6 +94,7 @@ export function MapEditor({
   const [selectedLayer, setSelectedLayer] = useState(0);
   const [paintTool, setPaintTool] = useState<PaintTool>("pencil");
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
+  const [draggingEvent, setDraggingEvent] = useState<{ id: number; x: number; y: number; startX: number; startY: number; moved: boolean } | null>(null);
   const [cursorTile, setCursorTile] = useState<{
     x: number;
     y: number;
@@ -229,15 +234,15 @@ export function MapEditor({
         ? mapData.events.map((e) => ({
             id: e.id,
             name: e.name,
-            x: e.x,
-            y: e.y,
+            x: draggingEvent?.id === e.id ? draggingEvent.x : e.x,
+            y: draggingEvent?.id === e.id ? draggingEvent.y : e.y,
             graphicName: e.graphic_name,
             graphicDirection: e.graphic_direction,
             graphicPattern: e.graphic_pattern,
             graphicImage: e.graphic_name ? characterImages.get(e.graphic_name) : null,
           }))
         : [],
-    [mapData, characterImages]
+    [mapData, characterImages, draggingEvent]
   );
 
   // Mirror the latest render params into a ref every render. The persistent RAF
@@ -440,6 +445,49 @@ export function MapEditor({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapData, selectedLayer, onMapDirty, selectedEventId, onDeleteEvent, onCopyEvent, onPasteEvent, cursorTile, hasClipboardEvent, keybinds]);
 
+  // Drag events with the pointer, including drops onto the Assets > Presets tab.
+  useEffect(() => {
+    if (!draggingEvent || !mapData) return;
+    const handleWindowMove = (event: MouseEvent) => {
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      if (target?.closest("[data-event-preset-dropzone]")) return;
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX >= rect.right ||
+          event.clientY < rect.top || event.clientY >= rect.bottom) return;
+      const pos = screenToTile(event.clientX, event.clientY);
+      if (!pos || pos.x < 0 || pos.x >= mapData.width || pos.y < 0 || pos.y >= mapData.height) return;
+      setDraggingEvent(current => current ? {
+        ...current, x: pos.x, y: pos.y,
+        moved: current.moved || pos.x !== current.startX || pos.y !== current.startY,
+      } : null);
+    };
+    const handleWindowUp = (event: MouseEvent) => {
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const dropOnPresets = !!target?.closest("[data-event-preset-dropzone]");
+      const canvas = canvasRef.current;
+      const rect = canvas?.getBoundingClientRect();
+      const droppedOnMap = !!rect &&
+        event.clientX >= rect.left && event.clientX < rect.right &&
+        event.clientY >= rect.top && event.clientY < rect.bottom;
+      const pos = droppedOnMap ? screenToTile(event.clientX, event.clientY) : null;
+      if (dropOnPresets) {
+        void onSaveEventPreset?.(draggingEvent.id);
+      } else if (draggingEvent.moved && pos && pos.x >= 0 && pos.x < mapData.width &&
+                 pos.y >= 0 && pos.y < mapData.height) {
+        void onMoveEvent?.(draggingEvent.id, pos.x, pos.y);
+      }
+      setDraggingEvent(null);
+    };
+    window.addEventListener("mousemove", handleWindowMove);
+    window.addEventListener("mouseup", handleWindowUp);
+    return () => {
+      window.removeEventListener("mousemove", handleWindowMove);
+      window.removeEventListener("mouseup", handleWindowUp);
+    };
+  }, [draggingEvent, mapData, screenToTile, onMoveEvent, onSaveEventPreset]);
+
   // Convert screen position to tile coordinates
   const screenToTile = useCallback(
     (clientX: number, clientY: number) => {
@@ -531,6 +579,10 @@ export function MapEditor({
         if (selectedLayer === 3) {
           const event = mapData.events.find((item) => item.x === pos.x && item.y === pos.y);
           setSelectedEventId(event?.id ?? null);
+          setDraggingEvent(event ? {
+            id: event.id, x: event.x, y: event.y,
+            startX: event.x, startY: event.y, moved: false,
+          } : null);
           return;
         }
 

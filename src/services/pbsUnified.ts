@@ -32,6 +32,12 @@ function field(fields: PbsField[], key: string): string {
   return fieldMap(fields).get(key) ?? "";
 }
 
+// Unlike field(), this returns every occurrence in source order. PBS permits
+// repeated keys for some properties (notably v22's Evolution entries).
+function fieldValues(fields: PbsField[], key: string): string[] {
+  return fields.filter((f) => f.key === key).map((f) => f.value);
+}
+
 function fieldOr(fields: PbsField[], key: string, fallback: string): string {
   return fieldMap(fields).get(key) ?? fallback;
 }
@@ -103,6 +109,19 @@ export function parseEvolutions(raw: string): Evolution[] {
 
 export function serializeEvolutions(evolutions: Evolution[]): string {
   return evolutions.map((e) => `${e.species},${e.method},${e.parameter}`).join(",");
+}
+
+/**
+ * Read both PBS evolution layouts:
+ * - PE v21.1: Evolutions = SPECIES,Method,Param[,SPECIES,Method,Param...]
+ * - PE v22:   Evolution = SPECIES,Method,Param (one field per evolution)
+ *
+ * Prefer the v22 repeated field when present, but retain the legacy fallback.
+ */
+export function parseEvolutionFields(fields: PbsField[]): Evolution[] {
+  const repeated = fieldValues(fields, "Evolution");
+  if (repeated.length) return repeated.flatMap((value) => parseEvolutions(value));
+  return parseEvolutions(field(fields, "Evolutions"));
 }
 
 /** Parse trainer header "TYPE,Name[,Version]" */
@@ -315,8 +334,8 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
     if (weightRaw) form.weight = parseFloat(weightRaw);
     const movesRaw = field(sec.fields, "Moves");
     if (movesRaw) form.moves = parseMoves(movesRaw);
-    const evoRaw = field(sec.fields, "Evolutions");
-    if (evoRaw) form.evolutions = parseEvolutions(evoRaw);
+    const formEvolutions = parseEvolutionFields(sec.fields);
+    if (formEvolutions.length) form.evolutions = formEvolutions;
     if (!formMap.has(speciesId)) formMap.set(speciesId, []);
     formMap.get(speciesId)!.push(form);
   }
@@ -360,19 +379,19 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
       evYield: field(sec.fields, "EVs"),
       abilities: fieldList(sec.fields, "Abilities"),
       hiddenAbility: field(sec.fields, "HiddenAbilities") || undefined,
-      genderRatio: fieldOr(sec.fields, "GenderRate", "FemaleOneEighth"),
+      genderRatio: fieldOr(sec.fields, "GenderRatio", "FemaleOneEighth"),
       catchRate: parseInt(fieldOr(sec.fields, "CatchRate", "45"), 10),
       happiness: parseInt(fieldOr(sec.fields, "Happiness", "70"), 10),
-      expYield: parseInt(fieldOr(sec.fields, "BaseEXP", "64"), 10),
+      expYield: parseInt(fieldOr(sec.fields, "BaseExp", "64"), 10),
       growthRate: fieldOr(sec.fields, "GrowthRate", "Medium"),
       eggGroups: fieldList(sec.fields, "EggGroups"),
-      hatchSteps: parseInt(fieldOr(sec.fields, "StepsToHatch", "1"), 10),
+      hatchSteps: parseInt(fieldOr(sec.fields, "HatchSteps", "1"), 10),
       height: parseFloat(fieldOr(sec.fields, "Height", "0.1")),
       weight: parseFloat(fieldOr(sec.fields, "Weight", "0.1")),
       moves: parseMoves(field(sec.fields, "Moves")),
       tutorMoves: fieldList(sec.fields, "TutorMoves"),
       eggMoves: fieldList(sec.fields, "EggMoves"),
-      evolutions: parseEvolutions(field(sec.fields, "Evolutions")),
+      evolutions: parseEvolutionFields(sec.fields),
       color: fieldOr(sec.fields, "Color", "Red"),
       shape: fieldOr(sec.fields, "Shape", "Quadruped"),
       habitat: field(sec.fields, "Habitat") || undefined,

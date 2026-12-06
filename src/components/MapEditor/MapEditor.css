@@ -180,3 +180,22 @@
 .map-scrollbar-thumb:active {
   background: rgba(30, 102, 245, 0.5);
 }
+
+
+/* Tool icons are paired with short labels for quick recognition. */
+.toolbar-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 48px;
+  padding: 4px 7px;
+}
+
+.toolbar-tool-btn svg {
+  flex: 0 0 auto;
+}
+
+.toolbar-tool-btn span {
+  font-size: 11px;
+}

@@ -77,7 +77,6 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
   const trainerCall = `TrainerBattle.start(${rubySymbol(trainerType)}, ${rubyString(trainerName.trim())}, ${Number(trainerVersion)})`;
   const trainerCombined = [...trainerRuleLines, trainerCall].join("\\n");
 
-  const selectedRule = BATTLE_RULES.find((rule) => rule.value === battleRule);
   const battleRuleCode = battleRule === "outcomeVar"
     ? `setBattleRule("outcomeVar", ${Number(outcomeVariable) || 1})`
     : `setBattleRule(${rubyString(battleRule)})`;
@@ -95,12 +94,6 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
       ? "Quantity must be a positive whole number."
       : "";
   const berryCode = `pbPickBerry(${rubySymbol(berry)}, ${Number(berryQuantity) || 1})`;
-
-  const currentCode = generator === "trainer" ? trainerCombined
-    : generator === "rules" ? battleRuleCode
-    : generator === "wild" ? wildCode
-    : berryCode;
-  const currentError = generator === "trainer" ? trainerError : generator === "wild" ? wildError : generator === "berry" ? berryError : "";
 
   const copy = async (code: string, label: string) => {
     try {

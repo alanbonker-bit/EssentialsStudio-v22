@@ -491,18 +491,15 @@ function EventPresetThumbnail({ projectPath, event }: { projectPath?: string; ev
       if (cancelled || !image || !canvasRef.current) return;
       const ctx = canvasRef.current.getContext("2d");
       if (!ctx) return;
-      // Render the same single character frame RPG Maker displays for this event.
-      // Regular sheets contain 4 characters (12x8 frames); "$" sheets contain one (3x4).
-      const single = graphic.character_name.replace(/^!/, "").startsWith("$");
-      const frameWidth = image.width / (single ? 3 : 12);
-      const frameHeight = image.height / (single ? 4 : 8);
+      // Match the event editor's sprite preview: show one character frame
+      // from the row for the event's current facing direction.
+      const singleFrame = image.width <= 32 && image.height <= 32;
+      const frameWidth = image.width / (singleFrame ? 1 : 4);
+      const frameHeight = image.height / (singleFrame ? 1 : 4);
       const directionRow = ({ 2: 0, 4: 1, 6: 2, 8: 3 } as Record<number, number>)[graphic.direction] ?? 0;
-      const pattern = Math.max(0, Math.min(2, graphic.pattern ?? 1));
-      const characterIndex = single ? 0 : 0;
-      const characterColumn = single ? 0 : characterIndex % 4;
-      const characterRow = single ? 0 : Math.floor(characterIndex / 4);
-      const sourceX = characterColumn * frameWidth * 3 + pattern * frameWidth;
-      const sourceY = characterRow * frameHeight * 4 + directionRow * frameHeight;
+      const pattern = singleFrame ? 0 : Math.max(0, Math.min(3, graphic.pattern ?? 1));
+      const sourceX = pattern * frameWidth;
+      const sourceY = (singleFrame ? 0 : directionRow) * frameHeight;
       canvasRef.current.width = Math.max(1, Math.round(frameWidth));
       canvasRef.current.height = Math.max(1, Math.round(frameHeight));
       ctx.imageSmoothingEnabled = false;

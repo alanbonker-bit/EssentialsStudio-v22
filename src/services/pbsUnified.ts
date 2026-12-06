@@ -335,6 +335,7 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
     const typesRaw = field(sec.fields, "Types");
     const types = typesRaw.split(",").map((s) => s.trim()).filter(Boolean);
     const form: PokemonForm = {
+      formId: parseInt(sec.header.split(",")[1] ?? "1", 10) || 1,
       formName: fieldOr(sec.fields, "FormName", `Form ${sec.header.split(",")[1] ?? "0"}`),
       type1: types[0] ?? "NORMAL",
       type2: types[1] || undefined,

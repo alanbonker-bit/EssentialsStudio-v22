@@ -522,3 +522,83 @@ body,
 .app-settings-reset:hover {
   border-color: var(--color-accent);
 }
+
+
+/* Recent projects on the welcome screen */
+.app-recent-projects {
+  width: min(520px, 82vw);
+  margin: 30px auto 0;
+  text-align: left;
+}
+
+.app-recent-projects-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.app-recent-projects-heading h2 {
+  color: var(--color-subtext1);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.app-recent-projects-heading button {
+  padding: 3px 7px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 4px;
+  background: var(--color-mantle);
+  color: var(--color-subtext0);
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.app-recent-project-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.app-recent-project {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-surface0);
+  border-radius: 6px;
+  background: var(--color-mantle);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-recent-project:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-surface0);
+}
+
+.app-recent-project:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.app-recent-project-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-recent-project-path {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-subtext0);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

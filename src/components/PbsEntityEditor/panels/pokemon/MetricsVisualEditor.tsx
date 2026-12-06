@@ -4,7 +4,7 @@ import { buildAssetUrl } from "../../../../services/assetUrl";
 
 export type Metrics = NonNullable<PokemonEntry["metrics"]>;
 
-export const DEFAULT_METRICS: Metrics = { frontSpriteOffset: [0, 0], backSpriteOffset: [0, 0], shadowX: 0, shadowSize: 2 };
+export const DEFAULT_METRICS: Metrics = { frontSpriteOffset: [0, 0], backSpriteOffset: [0, 0], shadowX: 0, shadowSize: 2, frontSpriteAltitude: 0 };
 
 export function MetricsVisualEditor({
   pokemonId,
@@ -80,7 +80,8 @@ export function MetricsVisualEditor({
     // Sprite
     if (img) {
       const sx = baseX - img.width / 2 + offset[0];
-      const sy = baseY - img.height + offset[1];
+      const altitudeLift = side === "front" ? (metrics.frontSpriteAltitude ?? 0) * 2 : 0;
+      const sy = baseY - img.height + offset[1] - altitudeLift;
       ctx.drawImage(img, sx, sy);
     } else {
       ctx.fillStyle = "#bcc0cc";
@@ -168,6 +169,11 @@ export function MetricsVisualEditor({
           <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext0)" }}>Shadow X</label>
           <input type="number" value={metrics.shadowX ?? 0} style={inp}
             onChange={(e) => onChange({ ...metrics, shadowX: parseInt(e.target.value, 10) || 0 })} />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+          <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext0)" }}>Front Sprite Altitude</label>
+          <input type="number" value={metrics.frontSpriteAltitude ?? 0} style={inp}
+            onChange={(e) => onChange({ ...metrics, frontSpriteAltitude: parseInt(e.target.value, 10) || 0 })} />
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext0)" }}>Shadow Size</label>

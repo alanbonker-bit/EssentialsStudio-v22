@@ -199,3 +199,188 @@
 .palette-presets-empty p {
   margin: 0;
 }
+
+
+.event-preset-item {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.event-preset-details {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.event-preset-details strong {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.event-preset-thumbnail {
+  display: block;
+  width: 32px;
+  height: 48px;
+  flex: 0 0 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: var(--color-crust);
+  border: 1px solid var(--color-surface1);
+  border-radius: 3px;
+}
+.event-preset-context-menu {
+  position: fixed;
+  z-index: 10050;
+  min-width: 112px;
+  padding: 4px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 6px;
+  background: var(--color-mantle);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.event-preset-context-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+.event-preset-context-menu button:hover {
+  background: var(--color-surface0);
+}
+.event-preset-view-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10040;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.62);
+}
+.event-preset-view-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 90vw);
+  max-height: 82vh;
+  overflow: hidden;
+  border: 1px solid var(--color-surface1);
+  border-radius: 9px;
+  background: var(--color-base);
+  color: var(--color-text);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.4);
+}
+.event-preset-view-header,
+.event-preset-view-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--color-mantle);
+  border-bottom: 1px solid var(--color-surface0);
+}
+.event-preset-view-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.event-preset-view-header strong {
+  font-size: 14px;
+}
+.event-preset-view-header span,
+.event-preset-page-meta,
+.event-preset-summary {
+  color: var(--color-subtext0);
+  font-size: 11px;
+}
+.event-preset-view-header button {
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 22px;
+  cursor: pointer;
+}
+.event-preset-view-body {
+  padding: 12px 16px;
+  overflow: auto;
+}
+.event-preset-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.event-preset-page {
+  margin: 0 0 14px;
+  border: 1px solid var(--color-surface0);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.event-preset-page h4 {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--color-mantle);
+  font-size: 12px;
+}
+.event-preset-page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-surface0);
+}
+.event-preset-command {
+  display: flex;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-surface0);
+  font-size: 11px;
+}
+.event-preset-command:last-child {
+  border-bottom: 0;
+}
+.event-preset-command-code {
+  flex: 0 0 34px;
+  color: var(--color-overlay0);
+  font-family: monospace;
+}
+.event-preset-command-data {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.event-preset-command-data code {
+  color: var(--color-subtext1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+}
+.event-preset-view-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-surface0);
+  border-bottom: 0;
+}
+.event-preset-view-footer button {
+  padding: 6px 12px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 5px;
+  background: var(--color-surface0);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.event-preset-view-footer button:first-child {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-crust);
+}

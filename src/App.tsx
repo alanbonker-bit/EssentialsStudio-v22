@@ -82,6 +82,15 @@ function AppContent() {
   const [showMapGridByDefault, setShowMapGridByDefault] = useState(() => {
     try { return localStorage.getItem("essentials-studio-map-grid") !== "off"; } catch { return true; }
   });
+  const [defaultMapZoom, setDefaultMapZoom] = useState(() => {
+    try { return Number(localStorage.getItem("essentials-studio-default-map-zoom")) || 1; } catch { return 1; }
+  });
+  const [showEventPresetGraphics, setShowEventPresetGraphics] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-preset-graphics") !== "off"; } catch { return true; }
+  });
+  const [rememberAssetsTab, setRememberAssetsTab] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-remember-assets-tab") === "on"; } catch { return false; }
+  });
   const [confirmDeleteEvents, setConfirmDeleteEvents] = useState(() => {
     try { return localStorage.getItem("essentials-studio-confirm-delete-events") !== "off"; } catch { return true; }
   });
@@ -125,6 +134,15 @@ function AppContent() {
   useEffect(() => {
     try { localStorage.setItem("essentials-studio-map-grid", showMapGridByDefault ? "on" : "off"); } catch {}
   }, [showMapGridByDefault]);
+  useEffect(() => {
+    try { localStorage.setItem("essentials-studio-default-map-zoom", String(defaultMapZoom)); } catch {}
+  }, [defaultMapZoom]);
+  useEffect(() => {
+    try { localStorage.setItem("essentials-studio-preset-graphics", showEventPresetGraphics ? "on" : "off"); } catch {}
+  }, [showEventPresetGraphics]);
+  useEffect(() => {
+    try { localStorage.setItem("essentials-studio-remember-assets-tab", rememberAssetsTab ? "on" : "off"); } catch {}
+  }, [rememberAssetsTab]);
   useEffect(() => {
     try { localStorage.setItem("essentials-studio-confirm-delete-events", confirmDeleteEvents ? "on" : "off"); } catch {}
   }, [confirmDeleteEvents]);
@@ -229,6 +247,34 @@ function AppContent() {
             </div>
             <input type="checkbox" checked={showMapGridByDefault} onChange={(e) => setShowMapGridByDefault(e.target.checked)} />
           </label>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Show event graphics in Presets</strong>
+              <p>Show the saved event's character sprite on each preset card.</p>
+            </div>
+            <input type="checkbox" checked={showEventPresetGraphics} onChange={(e) => setShowEventPresetGraphics(e.target.checked)} />
+          </label>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Remember last Assets tab</strong>
+              <p>Reopen the Tiles, Auto, Props or Presets tab you used most recently.</p>
+            </div>
+            <input type="checkbox" checked={rememberAssetsTab} onChange={(e) => setRememberAssetsTab(e.target.checked)} />
+          </label>
+          <div className="app-settings-row app-settings-select-row">
+            <div>
+              <strong>Default map zoom</strong>
+              <p>Starting zoom used when opening a map. You can still zoom in and out while editing.</p>
+            </div>
+            <select value={String(defaultMapZoom)} onChange={(e) => setDefaultMapZoom(Number(e.target.value))}>
+              <option value="0.5">50%</option>
+              <option value="0.75">75%</option>
+              <option value="1">100%</option>
+              <option value="1.25">125%</option>
+              <option value="1.5">150%</option>
+              <option value="2">200%</option>
+            </select>
+          </div>
         </div>
 
         <div className="app-settings-section">
@@ -883,6 +929,7 @@ function AppContent() {
           autotileImages={autotileImages}
           animateAutotiles={animateAutotiles}
           showMapGridByDefault={showMapGridByDefault}
+          defaultZoom={defaultMapZoom}
           keybinds={keybinds}
           projectPath={project.path}
           selectedTileId={selectedTileId}
@@ -910,6 +957,8 @@ function AppContent() {
           onSelectTile={setSelectedTileId}
           keybinds={keybinds}
           projectPath={project.path}
+          showEventPresetGraphics={showEventPresetGraphics}
+          rememberAssetsTab={rememberAssetsTab}
           onSelectEventPreset={handleSelectEventPreset}
         />
       </div>

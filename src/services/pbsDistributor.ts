@@ -302,6 +302,7 @@ function serializeTrainerPokemon(team: TrainerPokemon[]): PbsField[] {
     if (poke.ball) result.push({ key: "Ball", value: poke.ball });
     if (poke.ivs) result.push({ key: "IV", value: serializeBaseStats(poke.ivs) });
     if (poke.evs) result.push({ key: "EV", value: serializeBaseStats(poke.evs) });
+    result.push(...(poke.extraFields ?? []));
   }
   return result;
 }

@@ -492,6 +492,7 @@ export function MapEditor({
       const pos = droppedOnMap ? screenToTile(event.clientX, event.clientY) : null;
       if (dropOnPresets) {
         void onSaveEventPreset?.(draggingEvent.id);
+        window.dispatchEvent(new CustomEvent("essentials-studio-show-presets"));
       } else if (draggingEvent.moved && pos && pos.x >= 0 && pos.x < mapData.width &&
                  pos.y >= 0 && pos.y < mapData.height) {
         void onMoveEvent?.(draggingEvent.id, pos.x, pos.y);

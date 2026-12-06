@@ -984,7 +984,14 @@ function AppContent() {
         </span>
         <div className="app-titlebar-right">
           <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>
-          <button className="app-titlebar-btn" onClick={() => setShowRecovery(true)}>↶ Recovery</button>
+          <button className="app-titlebar-btn" onClick={async () => {
+            if (dirtyCount > 0) {
+              const saveFirst = await confirm("There are unsaved changes. Save them before opening Project Recovery?");
+              if (!saveFirst) return;
+              try { await saveAll(); } catch (err) { setError(`Could not save pending changes: ${String(err)}`); return; }
+            }
+            setShowRecovery(true);
+          }}>↶ Recovery</button>
           <button className="app-titlebar-btn" onClick={() => setShowDatabase(true)}>
             Database
           </button>

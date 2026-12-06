@@ -107,7 +107,7 @@ export function MapEditor({
 
   // Force re-render trigger (the value is unused; setting it re-runs the
   // component so the render-params ref and derived UI refresh).
-  const [, setRenderTick] = useState(0);
+  const [renderTick, setRenderTick] = useState(0);
 
   // Tile context menu state (right-click on any tile)
   const [contextMenu, setContextMenu] = useState<{

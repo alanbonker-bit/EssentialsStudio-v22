@@ -456,3 +456,66 @@
   color: var(--color-overlay0);
   font-size: 10px;
 }
+
+
+/* ── Essentials Script Generator ─────────────────────────────── */
+
+.script-generator-panel {
+  width: 330px;
+  min-width: 290px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-base);
+  border-right: 1px solid var(--color-surface0);
+  overflow: hidden;
+}
+.script-generator-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.script-generator-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-surface0);
+}
+.script-generator-nav-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  padding: 7px 8px;
+  border: 1px solid var(--color-surface0);
+  border-radius: 5px;
+  background: var(--color-mantle);
+  color: var(--color-subtext1);
+  text-align: left;
+  cursor: pointer;
+}
+.script-generator-nav-item:hover { border-color: var(--color-surface1); background: var(--color-surface0); }
+.script-generator-nav-item.selected { border-color: var(--color-accent); background: var(--color-surface0); color: var(--color-text); }
+.script-generator-nav-item span { font-size: 11px; font-weight: 700; }
+.script-generator-nav-item small { color: var(--color-overlay0); font-size: 9px; line-height: 1.3; }
+.script-generator-form { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.generator-heading { color: var(--color-text); font-size: 14px; font-weight: 700; }
+.generator-description, .generator-footnote { margin: 0; color: var(--color-subtext0); font-size: 10px; line-height: 1.5; }
+.script-generator-form > label { display: flex; flex-direction: column; gap: 5px; color: var(--color-subtext1); font-size: 10px; font-weight: 600; }
+.script-generator-form input:not([type="checkbox"]), .script-generator-form select {
+  box-sizing: border-box; width: 100%; padding: 7px 8px; border: 1px solid var(--color-surface1);
+  border-radius: 4px; background: var(--color-mantle); color: var(--color-text); font-size: 11px; outline: none;
+}
+.script-generator-form input:focus, .script-generator-form select:focus { border-color: var(--color-accent); }
+.generator-field-group { display: flex; flex-direction: column; gap: 8px; padding: 9px; border: 1px solid var(--color-surface0); border-radius: 5px; background: var(--color-mantle); }
+.generator-field-title { color: var(--color-text); font-size: 10px; font-weight: 700; }
+.generator-check { display: flex; align-items: center; gap: 7px; color: var(--color-subtext1); font-size: 11px; }
+.generator-check input { accent-color: var(--color-accent); }
+.generator-error { margin: 0; color: var(--color-danger); font-size: 10px; }
+.generator-preview-block { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--color-surface0); border-radius: 5px; background: var(--color-mantle); }
+.generator-preview-title { color: var(--color-subtext1); font-size: 10px; font-weight: 700; }
+.generator-preview-block pre { margin: 0; padding: 8px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px; background: var(--color-base); color: var(--color-text); font: 10px/1.5 'JetBrains Mono', 'Fira Code', monospace; }
+.generator-preview-block button { align-self: flex-end; padding: 5px 9px; border: 1px solid var(--color-surface1); border-radius: 4px; background: var(--color-surface0); color: var(--color-text); font-size: 10px; cursor: pointer; }
+.generator-preview-block button:disabled { opacity: .4; cursor: not-allowed; }
+.generator-insert-btn { padding: 8px 10px; border: 1px solid var(--color-accent); border-radius: 4px; background: var(--color-accent); color: white; font-size: 11px; font-weight: 700; cursor: pointer; }
+.generator-insert-btn:disabled { opacity: .45; cursor: not-allowed; }
+.generator-copy-status, .generator-insert-hint { color: var(--color-subtext0); font-size: 10px; text-align: center; line-height: 1.4; }
+@media (max-width: 760px) { .script-generator-panel { width: 285px; min-width: 260px; } }

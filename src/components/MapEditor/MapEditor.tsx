@@ -86,6 +86,7 @@ export function MapEditor({
   ]);
   const [selectedLayer, setSelectedLayer] = useState(0);
   const [paintTool, setPaintTool] = useState<PaintTool>("pencil");
+  const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [cursorTile, setCursorTile] = useState<{
     x: number;
     y: number;
@@ -177,6 +178,7 @@ export function MapEditor({
   // map keeps currentMapId stable, so its sprites are preserved.)
   useEffect(() => {
     setCharacterImages(new Map());
+    setSelectedEventId(null);
   }, [currentMapId, _projectPath]);
 
   // Load character sprite images for events
@@ -311,6 +313,40 @@ export function MapEditor({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!mapData) return;
 
+      const target = e.target as HTMLElement | null;
+      const tagName = target?.tagName?.toLowerCase();
+      if (target?.isContentEditable || tagName === "input" || tagName === "textarea" || tagName === "select") return;
+
+      // Event shortcuts are active only while the Events layer is selected.
+      if (selectedLayer === 3) {
+        const selectedEvent = mapData.events.find((event) => event.id === selectedEventId);
+        if (e.key === "Delete" && selectedEvent) {
+          e.preventDefault();
+          onDeleteEvent?.(selectedEvent.id, selectedEvent.name);
+          setSelectedEventId(null);
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && selectedEvent) {
+          e.preventDefault();
+          void onCopyEvent?.(selectedEvent.id);
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "x" && selectedEvent) {
+          e.preventDefault();
+          void (async () => {
+            await onCopyEvent?.(selectedEvent.id);
+            onDeleteEvent?.(selectedEvent.id, selectedEvent.name);
+            setSelectedEventId(null);
+          })();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v" && cursorTile && hasClipboardEvent) {
+          e.preventDefault();
+          void onPasteEvent?.(cursorTile.x, cursorTile.y);
+          return;
+        }
+      }
+
       if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.shiftKey) {
         e.preventDefault();
         const action = undoStackRef.current.undo();
@@ -377,7 +413,7 @@ export function MapEditor({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapData, selectedLayer, onMapDirty]);
+  }, [mapData, selectedLayer, onMapDirty, selectedEventId, onDeleteEvent, onCopyEvent, onPasteEvent, cursorTile, hasClipboardEvent]);
 
   // Convert screen position to tile coordinates
   const screenToTile = useCallback(
@@ -466,8 +502,10 @@ export function MapEditor({
         const pos = screenToTile(e.clientX, e.clientY);
         if (!pos) return;
 
-        // On Events layer, clicking is for event selection, not tile painting
+        // On Events layer, clicking selects an event instead of painting tiles.
         if (selectedLayer === 3) {
+          const event = mapData.events.find((item) => item.x === pos.x && item.y === pos.y);
+          setSelectedEventId(event?.id ?? null);
           return;
         }
 
@@ -707,6 +745,7 @@ export function MapEditor({
             if (!pos) return;
             if (pos.x < 0 || pos.x >= mapData.width || pos.y < 0 || pos.y >= mapData.height) return;
             const evt = mapData.events.find(ev => ev.x === pos.x && ev.y === pos.y);
+            setSelectedEventId(evt?.id ?? null);
             setContextMenu({
               x: e.clientX,
               y: e.clientY,

@@ -719,6 +719,44 @@ function AppContent() {
     }
   }, [clipboardEvent]);
 
+  const handleMoveEvent = useCallback(async (eventId: number, x: number, y: number) => {
+    const proj = projectRef.current;
+    const md = mapDataRef.current;
+    const mapId = currentMapIdRef.current;
+    if (!proj || !md || mapId === null) return;
+    try {
+      const event = await loadEvent(proj.path, mapId, eventId);
+      event.x = x;
+      event.y = y;
+      await saveEvent(proj.path, mapId, event);
+      const updated = { ...md, events: md.events.map(item => item.id === eventId ? { ...item, x, y } : item) };
+      setMapData(updated);
+      mapDataRef.current = updated;
+    } catch (err) {
+      setError(`Move event failed: ${err}`);
+    }
+  }, []);
+
+  const handleSaveEventPreset = useCallback(async (eventId: number) => {
+    const proj = projectRef.current;
+    const mapId = currentMapIdRef.current;
+    if (!proj || mapId === null) return;
+    try {
+      const event = await loadEvent(proj.path, mapId, eventId);
+      const key = `essentials-studio-event-presets:${proj.path}`;
+      const existing = JSON.parse(localStorage.getItem(key) || "[]") as Array<{ id: string; name: string; event: RpgEvent }>;
+      const preset = { id: `${Date.now()}-${eventId}`, name: event.name || `Event ${eventId}`, event };
+      localStorage.setItem(key, JSON.stringify([...existing, preset]));
+      window.dispatchEvent(new CustomEvent("essentials-studio-event-presets-updated", { detail: { key } }));
+    } catch (err) {
+      setError(`Save event preset failed: ${err}`);
+    }
+  }, []);
+
+  const handleSelectEventPreset = useCallback((event: RpgEvent) => {
+    setClipboardEvent(event);
+  }, []);
+
   const handleLaunchGame = useCallback(async () => {
     const proj = projectRef.current;
     if (!proj) return;
@@ -856,6 +894,8 @@ function AppContent() {
           onSetStartPosition={handleSetStartPosition}
           onCopyEvent={handleCopyEvent}
           onPasteEvent={handlePasteEvent}
+          onMoveEvent={handleMoveEvent}
+          onSaveEventPreset={handleSaveEventPreset}
         />
 
         {/* Right: Tileset palette */}
@@ -866,6 +906,8 @@ function AppContent() {
           selectedTileId={selectedTileId}
           onSelectTile={setSelectedTileId}
           keybinds={keybinds}
+          projectPath={project.path}
+          onSelectEventPreset={handleSelectEventPreset}
         />
       </div>
 

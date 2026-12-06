@@ -68,6 +68,7 @@ function PokemonCard({
           const form = parseInt(e.target.value, 10);
           onChange({ form: Number.isNaN(form) || form === 0 ? undefined : form });
         }} style={{ ...cardInp, width: 60 }} />
+        <div style={{ fontSize: 9, color: "#8c8fa1", marginTop: 2 }}>0 = base form; use the form number from pokemon_forms.txt</div>
       </CardField>
       <CardField label="Held Item">
         <input list={iDl} value={poke.heldItem ?? ""} onChange={(e) => onChange({ heldItem: e.target.value || undefined })} style={cardInp} />

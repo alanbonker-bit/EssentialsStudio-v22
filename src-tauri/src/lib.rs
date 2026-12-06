@@ -12,6 +12,7 @@ pub fn run() {
         .manage(Mutex::new(AudioHandle::new()))
         .invoke_handler(tauri::generate_handler![
             open_project,
+            validate_project,
             load_map,
             load_tileset,
             get_asset_path,

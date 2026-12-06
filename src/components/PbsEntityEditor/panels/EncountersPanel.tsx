@@ -19,6 +19,17 @@ const ENCOUNTER_TYPE_COLORS: Record<string, string> = {
   SuperRod: "#3050d8", BugContest: "#A8B820", RockSmash: "#B8A038", Headbutt: "#A8A878",
 };
 
+// Defaults from Essentials' EncounterType registrations. Fishing and Headbutt
+// methods have no trigger chance on their PBS type line.
+const ENCOUNTER_TRIGGER_DEFAULTS: Record<string, number> = {
+  Land: 21, LandDay: 21, LandNight: 21, LandMorning: 21, LandAfternoon: 21, LandEvening: 21,
+  PokeRadar: 20,
+  Cave: 5, CaveDay: 5, CaveNight: 5, CaveMorning: 5, CaveAfternoon: 5, CaveEvening: 5,
+  Water: 2, WaterDay: 2, WaterNight: 2, WaterMorning: 2, WaterAfternoon: 2, WaterEvening: 2,
+  RockSmash: 50,
+  BugContest: 21,
+};
+
 function ProbabilityBar({ table, pokemonNames, onUpdate, onDensityChange }: {
   table: EncounterTable;
   pokemonNames: string[];
@@ -166,7 +177,7 @@ export function EncountersPanel() {
   const addTable = (type: string) => {
     if (!selected) return;
     if (selected.tables.some((t) => t.type === type)) return;
-    update(getId(selected), { tables: [...selected.tables, { type, slots: [] }] });
+    update(getId(selected), { tables: [...selected.tables, { type, density: ENCOUNTER_TRIGGER_DEFAULTS[type], slots: [] }] });
   };
 
   const updateTableSlots = (type: string, slots: EncounterSlot[]) => {
@@ -183,7 +194,12 @@ export function EncountersPanel() {
     });
   };
 
-  const AVAILABLE_TYPES = ["Land", "LandMorning", "LandDay", "LandNight", "Water", "Cave", "OldRod", "GoodRod", "SuperRod", "BugContest", "RockSmash", "Headbutt"];
+  const AVAILABLE_TYPES = [
+    "Land", "LandMorning", "LandDay", "LandAfternoon", "LandEvening", "LandNight",
+    "Cave", "CaveDay", "CaveNight", "CaveMorning", "CaveAfternoon", "CaveEvening",
+    "Water", "WaterDay", "WaterNight", "WaterMorning", "WaterAfternoon", "WaterEvening",
+    "OldRod", "GoodRod", "SuperRod", "RockSmash", "HeadbuttLow", "HeadbuttHigh", "BugContest", "PokeRadar",
+  ];
 
   return (
     <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>

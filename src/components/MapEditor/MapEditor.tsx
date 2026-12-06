@@ -16,7 +16,7 @@ import {
   type TileClipboard,
 } from "../../services/mapEditor";
 import { loadCharacterImage } from "../../services/imageLoader";
-import { matchesKeybind, formatKeybind } from "../../services/keybinds";
+import { matchesKeybind } from "../../services/keybinds";
 import { MapScrollbars } from "./MapScrollbars";
 import { MapToolbar } from "./MapToolbar";
 import { MapContextMenu } from "./MapContextMenu";
@@ -445,6 +445,24 @@ export function MapEditor({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapData, selectedLayer, onMapDirty, selectedEventId, onDeleteEvent, onCopyEvent, onPasteEvent, cursorTile, hasClipboardEvent, keybinds]);
 
+  // Convert screen position to tile coordinates
+  const screenToTile = useCallback(
+    (clientX: number, clientY: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas || !rendererRef.current) return null;
+
+      const rect = canvas.getBoundingClientRect();
+      return rendererRef.current.screenToTile(
+        clientX - rect.left,
+        clientY - rect.top,
+        viewportX,
+        viewportY,
+        zoom
+      );
+    },
+    [viewportX, viewportY, zoom]
+  );
+
   // Drag events with the pointer, including drops onto the Assets > Presets tab.
   useEffect(() => {
     if (!draggingEvent || !mapData) return;
@@ -487,24 +505,6 @@ export function MapEditor({
       window.removeEventListener("mouseup", handleWindowUp);
     };
   }, [draggingEvent, mapData, screenToTile, onMoveEvent, onSaveEventPreset]);
-
-  // Convert screen position to tile coordinates
-  const screenToTile = useCallback(
-    (clientX: number, clientY: number) => {
-      const canvas = canvasRef.current;
-      if (!canvas || !rendererRef.current) return null;
-
-      const rect = canvas.getBoundingClientRect();
-      return rendererRef.current.screenToTile(
-        clientX - rect.left,
-        clientY - rect.top,
-        viewportX,
-        viewportY,
-        zoom
-      );
-    },
-    [viewportX, viewportY, zoom]
-  );
 
   // Apply a paint operation at a position
   const doPaint = useCallback(

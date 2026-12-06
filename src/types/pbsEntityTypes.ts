@@ -34,6 +34,7 @@ export interface PokemonMetrics {
   backSpriteOffset: [number, number];
   shadowX: number;
   shadowSize: number; // 0=XS 1=S 2=M 3=L 4=XL
+  frontSpriteAltitude: number; // additional vertical lift for the front sprite
 }
 
 export interface PokemonForm {
@@ -48,6 +49,7 @@ export interface PokemonForm {
   moves?: LearnMove[];
   evolutions?: Evolution[];
   megaStone?: string;   // item ID for Mega Stone
+  unmegaForm?: number;  // form number to revert to after Mega Evolution
   pokedex?: string;     // form-specific Pokédex entry
   color?: string;
   generation?: number;

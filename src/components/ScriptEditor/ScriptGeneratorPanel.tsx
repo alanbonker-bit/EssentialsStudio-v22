@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 type Category = "text" | "rules" | "trainer" | "wild" | "conditions" | "pokemon" | "items" | "shops" | "player" | "world";
-type Output = { label: string; code: string; valid: boolean };
+type Output = { label: string; code: string; insertCode?: string; valid: boolean };
 type Rule = { key: string; label: string; group: string; value?: "text" | "number" | "symbol" };
 interface Props { onBack: () => void; onInsert: (code: string) => void; canInsert: boolean; }
 
@@ -112,7 +112,7 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
       return next;
     });
   };
-  const field = (label:string,key:string,placeholder="",type="text",min?:number,max?:number) => (
+  const field = (label:string,key:string,placeholder="",type: "text" | "number" = "text",min?:number,max?:number) => (
     <label className="generator-tool-field"><span>{label}</span><input type={type} value={values[key]??""} placeholder={placeholder} min={min} max={max} onChange={e=>set(key,e.target.value)}/></label>
   );
   const selectField = (label:string,key:string,options:{value:string;label:string}[]) => (
@@ -164,7 +164,7 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
       if(f.text_strike) formatted="<s>"+formatted+"</s>";
       const color=v.textColor??"";
       if(color) formatted="<c="+color.replace(/^#/,"").toUpperCase()+">"+formatted+"</c>";
-      outputs.push({label:"Formatted message text",code:formatted,valid:!!raw.trim() && (!color || /^[0-9A-F]{6}([0-9A-F]{2})?$/i.test(color.replace(/^#/,"")))});
+      outputs.push({label:"Formatted message text",code:formatted,insertCode:"pbMessage(_INTL("+rubyString(formatted)+"))",valid:!!raw.trim() && (!color || /^[0-9A-F]{6}([0-9A-F]{2})?$/i.test(color.replace(/^#/,"")))});
     } else if(category==="rules") {
       const lines=rulesOut("rules"); outputs.push({label:"Battle Rules entry",code:lines.join("\n")||"# Select one or more battle rules above.",valid:lines.length>0});
     } else if(category==="trainer") {
@@ -283,12 +283,12 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
       </div>
       <div className="script-generator-form">
         {renderCategoryForm()}
-        {outputs.map((output,index)=><div className="generator-preview-block" key={output.label}>
+        {outputs.map(output=><div className="generator-preview-block" key={output.label}>
           <div className="generator-preview-title">{output.label}</div>
           <pre>{output.code}</pre>
           <div className="generator-output-actions">
             <button onClick={()=>void copy(output.code,output.label)} disabled={!output.valid}>Copy</button>
-            <button onClick={()=>onInsert(output.code)} disabled={!canInsert||!output.valid}>Insert at cursor</button>
+            <button onClick={()=>onInsert(output.insertCode??output.code)} disabled={!canInsert||!output.valid}>Insert at cursor</button>
           </div>
           {!output.valid&&<p className="generator-error">Check the required fields before copying or inserting.</p>}
         </div>)}

@@ -12,6 +12,7 @@ import { useEditorRegistration } from "../../context/ProjectSaveContext";
 import { ScriptListPanel } from "./ScriptListPanel";
 import { CodeEditorPanel, type JumpTarget } from "./CodeEditorPanel";
 import { GlobalSearchPanel, type SearchResult } from "./GlobalSearchPanel";
+import { ScriptSnippetLibrary } from "./ScriptSnippetLibrary";
 import "./ScriptEditor.css";
 
 interface Props {
@@ -38,6 +39,9 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
 
   // ── Global search state ────────────────────────────────────────
   const [searchActive, setSearchActive] = useState(false);
+  const [snippetLibraryOpen, setSnippetLibraryOpen] = useState(false);
+  const [insertRequest, setInsertRequest] = useState<{ key: number; text: string } | null>(null);
+  const insertKeyRef = useRef(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -325,6 +329,12 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
     setJumpTo({ line, ch, length: matchLength, key: ++jumpKeyRef.current });
   }, [handleSelect]);
 
+  const handleInsertSnippet = useCallback((code: string) => {
+    if (selectedId === null || currentSource === null) return;
+    setInsertRequest({ key: ++insertKeyRef.current, text: code });
+    setSnippetLibraryOpen(false);
+  }, [selectedId, currentSource]);
+
   // ── Keyboard shortcuts ─────────────────────────────────────────
 
   // Keyboard shortcut: Ctrl+S
@@ -379,6 +389,12 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
             onClose={() => setSearchActive(false)}
             onNavigate={handleNavigate}
           />
+        ) : snippetLibraryOpen ? (
+          <ScriptSnippetLibrary
+            onBack={() => setSnippetLibraryOpen(false)}
+            onInsert={handleInsertSnippet}
+            canInsert={selectedId !== null && currentSource !== null && !loadingSource}
+          />
         ) : (
           <ScriptListPanel
             scripts={scripts}
@@ -389,6 +405,7 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
             onDelete={handleDelete}
             onRename={handleRename}
             onSearchOpen={() => setSearchActive(true)}
+            onSnippetsOpen={() => setSnippetLibraryOpen(true)}
           />
         )}
         <CodeEditorPanel
@@ -396,6 +413,7 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
           loading={loadingSource}
           onSourceChange={handleSourceChange}
           jumpTo={jumpTo}
+          insertRequest={insertRequest}
           darkMode={darkMode}
         />
         {saving && <div className="script-saving-indicator">Saving...</div>}

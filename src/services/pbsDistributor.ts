@@ -317,6 +317,7 @@ export async function saveTrainers(
     fields: fields(
       f("LoseText", t.loseText),
       t.items.length ? f("Items", t.items.join(",")) : null,
+      ...(t.extraFields ?? []),
       ...serializeTrainerPokemon(t.team),
     ),
   }));

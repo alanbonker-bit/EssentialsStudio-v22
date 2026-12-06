@@ -250,7 +250,8 @@ export function parseEncountersRaw(text: string): EncounterEntry[] {
 
   const ENCOUNTER_TYPES = new Set([
     "Land", "LandMorning", "LandDay", "LandAfternoon", "LandEvening", "LandNight", "LandDusk",
-    "Water", "Cave", "CaveNight",
+    "Water", "WaterDay", "WaterNight", "WaterMorning", "WaterAfternoon", "WaterEvening",
+    "Cave", "CaveDay", "CaveNight", "CaveMorning", "CaveAfternoon", "CaveEvening",
     "OldRod", "GoodRod", "SuperRod",
     "BugContest", "RockSmash",
     "Headbutt", "HeadbuttLow", "HeadbuttHigh",

@@ -55,12 +55,12 @@ function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
   const LABEL_H = 72;
 
   return (
-    <div style={{ overflow: "auto", marginTop: 12 }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77", marginBottom: 6 }}>
+    <div style={{ overflow: "auto", marginTop: 12, padding: 10, background: "var(--color-mantle)", border: "1px solid var(--color-surface1)", borderRadius: 6 }}>
+      <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext1)", marginBottom: 6 }}>
         Effectiveness Matrix — Attacker (row) → Defender (column)
       </div>
       <div style={{ overflow: "auto", maxHeight: 560 }}>
-        <table style={{ borderCollapse: "collapse", tableLayout: "fixed", fontSize: 9 }}>
+        <table style={{ borderCollapse: "collapse", tableLayout: "fixed", fontSize: 9, background: "var(--color-base)", border: "1px solid var(--color-surface1)" }}>
           <thead>
             <tr>
               <th style={{ width: LABEL_W, minWidth: LABEL_W }} />
@@ -70,7 +70,7 @@ function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
                     transform: "rotate(-60deg) translateX(-4px)",
                     transformOrigin: "bottom left",
                     whiteSpace: "nowrap",
-                    fontSize: 9, fontWeight: 700, color: "#4c4f69",
+                    fontSize: 9, fontWeight: 700, color: "var(--color-text)",
                     width: 60,
                   }}>
                     {t.name}
@@ -84,7 +84,7 @@ function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
               const row = getEffectiveness(atk, types);
               return (
                 <tr key={atk.id}>
-                  <td style={{ padding: "1px 4px", textAlign: "right", fontSize: 9, fontWeight: 700, color: "#4c4f69", whiteSpace: "nowrap" }}>
+                  <td style={{ padding: "1px 4px", textAlign: "right", fontSize: 9, fontWeight: 700, color: "var(--color-text)", whiteSpace: "nowrap", border: "1px solid var(--color-surface1)" }}>
                     {atk.name}
                   </td>
                   {types.map((def) => {
@@ -99,7 +99,7 @@ function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
                           textAlign: "center", verticalAlign: "middle",
                           color: mult === 1 ? "transparent" : "#fff",
                           fontSize: 9, fontWeight: 700,
-                          border: "1px solid rgba(0,0,0,0.08)",
+                          border: "1px solid var(--color-surface1)",
                         }}
                       >
                         {label}
@@ -142,7 +142,7 @@ export function TypesPanel() {
       <div style={{
         width: 160, flexShrink: 0,
         display: "flex", flexDirection: "column",
-        borderRight: "1px solid #ccd0da", background: "#e6e9ef",
+        borderRight: "1px solid var(--color-surface0)", background: "var(--color-mantle)",
       }}>
         <div style={{ flex: 1, overflowY: "auto" }}>
           {loading && <div style={{ padding: 12, fontSize: 11, color: "#8c8fa1" }}>Loading...</div>}
@@ -181,9 +181,9 @@ export function TypesPanel() {
         {!selected && !loading && <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select a type.</div>}
         {selected && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 520 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid #ccd0da", paddingBottom: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8 }}>
               <TypeChip typeId={selected.id} />
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69" }}>{selected.name}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)" }}>{selected.name}</span>
             </div>
 
             <Row2>
@@ -257,9 +257,9 @@ function MultiTypeSelect({ selected: sel, all, onChange }: {
             onClick={() => toggle(id)}
             style={{
               padding: "2px 7px", fontSize: 11, borderRadius: 3, cursor: "pointer",
-              border: active ? "2px solid #1e66f5" : "2px solid transparent",
-              background: active ? "#1e66f5" : "#dce0e8",
-              color: active ? "#fff" : "#4c4f69",
+              border: active ? "2px solid var(--color-accent)" : "2px solid var(--color-surface1)",
+              background: active ? "var(--color-accent)" : "var(--color-surface0)",
+              color: active ? "#fff" : "var(--color-text)",
               fontWeight: active ? 700 : 400,
             }}
           >
@@ -274,7 +274,7 @@ function MultiTypeSelect({ selected: sel, all, onChange }: {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77" }}>{label}</label>
+      <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext1)" }}>{label}</label>
       {children}
     </div>
   );
@@ -283,6 +283,6 @@ function Row2({ children }: { children: React.ReactNode }) {
   return <div style={{ display: "flex", gap: 12 }}>{children}</div>;
 }
 const inp: React.CSSProperties = {
-  padding: "4px 8px", fontSize: 12, border: "1px solid #ccd0da", borderRadius: 4,
-  background: "#fff", color: "#4c4f69", width: "100%", boxSizing: "border-box",
+  padding: "4px 8px", fontSize: 12, border: "1px solid var(--color-surface1)", borderRadius: 4,
+  background: "var(--color-mantle)", color: "var(--color-text)", width: "100%", boxSizing: "border-box",
 };

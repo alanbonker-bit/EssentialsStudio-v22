@@ -51,8 +51,7 @@
 
 .palette-scroll {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: auto;
 }
 
 .palette-empty {
@@ -65,9 +64,12 @@
 /* Tileset canvas grid */
 .tileset-canvas {
   display: block;
-  width: 100%;
+  width: 512px;
+  max-width: none;
+  height: auto;
   cursor: pointer;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 /* Autotile list */

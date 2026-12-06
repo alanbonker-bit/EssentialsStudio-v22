@@ -101,6 +101,9 @@ function AppContent() {
   const [warnOnCloseUnsaved, setWarnOnCloseUnsaved] = useState(() => {
     try { return localStorage.getItem("essentials-studio-warn-close-unsaved") !== "off"; } catch { return true; }
   });
+  const [automaticBackups, setAutomaticBackups] = useState(() => {
+    try { return localStorage.getItem("auboes-automatic-backups") !== "off"; } catch { return true; }
+  });
   const [keybinds, setKeybinds] = useState<Record<string, string>>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("essentials-studio-keybinds") || "{}");
@@ -154,6 +157,9 @@ function AppContent() {
     try { localStorage.setItem("essentials-studio-warn-close-unsaved", warnOnCloseUnsaved ? "on" : "off"); } catch {}
   }, [warnOnCloseUnsaved]);
   useEffect(() => {
+    try { localStorage.setItem("auboes-automatic-backups", automaticBackups ? "on" : "off"); } catch {}
+  }, [automaticBackups]);
+  useEffect(() => {
     try { localStorage.setItem("essentials-studio-keybinds", JSON.stringify(keybinds)); } catch {}
   }, [keybinds]);
 
@@ -199,6 +205,7 @@ function AppContent() {
     setConfirmDeleteEvents(true);
     setConfirmDeleteMaps(true);
     setWarnOnCloseUnsaved(true);
+    setAutomaticBackups(true);
     setKeybinds({ ...DEFAULT_KEYBINDS });
     setKeybindNotice("All preferences restored to their defaults.");
   };
@@ -327,6 +334,17 @@ function AppContent() {
             <span>{keybindNotice || "Shortcuts are saved automatically."}</span>
             <button onClick={() => { setKeybinds({ ...DEFAULT_KEYBINDS }); setKeybindNotice("Default shortcuts restored."); }}>Reset defaults</button>
           </div>
+        </div>
+
+        <div className="app-settings-section">
+          <h3>Project management</h3>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Automatic backups</strong>
+              <p>Create recovery points before AUBOES changes project files. Keeps the latest 20 recovery points for each project.</p>
+            </div>
+            <input type="checkbox" checked={automaticBackups} onChange={(e) => setAutomaticBackups(e.target.checked)} />
+          </label>
         </div>
 
         <div className="app-settings-section app-settings-danger-section">

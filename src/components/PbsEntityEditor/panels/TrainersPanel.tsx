@@ -45,7 +45,7 @@ function PokemonCard({
       <datalist id={pDl}>{pokemonNames.map((n) => <option key={n} value={n} />)}</datalist>
       <datalist id={mDl}>{moveNames.map((n) => <option key={n} value={n} />)}</datalist>
       <datalist id={iDl}>{itemNames.map((n) => <option key={n} value={n} />)}</datalist>
-      <datalist id={fDl}>{formOptions.map((form) => <option key={form.id} value={form.id} label={form.name} />)}</datalist>
+
 
       <button onClick={onRemove} style={{
         position: "absolute", top: 4, right: 4, background: "none", border: "none",
@@ -66,10 +66,20 @@ function PokemonCard({
         <input type="number" value={poke.level} onChange={(e) => onChange({ level: parseInt(e.target.value, 10) || 1 })} style={{ ...cardInp, width: 60 }} />
       </CardField>
       <CardField label="Form (v22)">
-        <input type="number" list={fDl} min={0} step={1} value={poke.form ?? 0} onChange={(e) => {
-          const form = parseInt(e.target.value, 10);
-          onChange({ form: Number.isNaN(form) || form === 0 ? undefined : form });
-        }} style={{ ...cardInp, width: 60 }} />
+        {formOptions.length > 0 ? (
+          <select value={poke.form ?? 0} onChange={(e) => {
+            const form = parseInt(e.target.value, 10);
+            onChange({ form: Number.isNaN(form) || form === 0 ? undefined : form });
+          }} style={{ ...cardInp, width: "100%" }}>
+            <option value={0}>0 — Base form</option>
+            {formOptions.map((form) => <option key={form.id} value={form.id}>{form.id} — {form.name}</option>)}
+          </select>
+        ) : (
+          <input type="number" min={0} step={1} value={poke.form ?? 0} onChange={(e) => {
+            const form = parseInt(e.target.value, 10);
+            onChange({ form: Number.isNaN(form) || form === 0 ? undefined : form });
+          }} style={{ ...cardInp, width: 60 }} />
+        )}
         <div style={{ fontSize: 9, color: "#8c8fa1", marginTop: 2 }}>
           0 = base form{formOptions.length ? " · Available: " + formOptions.map((form) => form.id + " " + form.name).join(", ") : " · No alternate forms found"}
         </div>

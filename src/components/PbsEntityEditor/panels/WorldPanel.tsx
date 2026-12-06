@@ -185,14 +185,14 @@ export function WorldPanel() {
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* Tab bar */}
-        <div style={{ display: "flex", borderBottom: "1px solid #ccd0da", padding: "4px 12px 0", background: "#dce0e8", flexShrink: 0 }}>
+        <div style={{ display: "flex", borderBottom: "1px solid var(--color-surface0)", padding: "4px 12px 0", background: "var(--color-mantle)", flexShrink: 0 }}>
           {(["props", "pins", "connections"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} style={{
-              padding: "4px 12px", fontSize: 11, background: tab === t ? "#eff1f5" : "transparent",
-              border: "1px solid", borderColor: tab === t ? "#ccd0da" : "transparent",
-              borderBottom: tab === t ? "1px solid #eff1f5" : "1px solid transparent",
+              padding: "4px 12px", fontSize: 11, background: tab === t ? "var(--color-base)" : "transparent",
+              border: "1px solid", borderColor: tab === t ? "var(--color-surface0)" : "transparent",
+              borderBottom: tab === t ? "1px solid var(--color-base)" : "1px solid transparent",
               borderRadius: "4px 4px 0 0", cursor: "pointer",
-              color: tab === t ? "#4c4f69" : "#8c8fa1", fontWeight: tab === t ? 600 : 400,
+              color: tab === t ? "var(--color-text)" : "var(--color-overlay0)", fontWeight: tab === t ? 600 : 400,
             }}>
               {t === "props" ? "Properties" : t === "pins" ? "Region Map" : "Connections"}
             </button>

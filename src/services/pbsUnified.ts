@@ -99,12 +99,29 @@ export function serializeMoves(moves: LearnMove[]): string {
 
 /** Parse "SPECIES,Method,Param,..." evolution string */
 export function parseEvolutions(raw: string): Evolution[] {
-  const parts = raw.split(",").map((p) => p.trim()).filter(Boolean);
+  // Keep empty CSV columns: some methods (e.g. HappinessDay) have no parameter,
+  // and dropping that empty slot would shift every evolution that follows it.
+  const parts = raw.split(",").map((p) => p.trim());
   const evolutions: Evolution[] = [];
-  for (let i = 0; i + 2 < parts.length; i += 3) {
-    evolutions.push({ species: parts[i], method: parts[i + 1], parameter: parts[i + 2] });
+  for (let i = 0; i + 1 < parts.length; i += 3) {
+    if (!parts[i] || !parts[i + 1]) continue;
+    evolutions.push({
+      species: parts[i],
+      method: parts[i + 1],
+      parameter: parts[i + 2] ?? "",
+    });
   }
   return evolutions;
+}
+
+function parseEvolutionEntry(raw: string): Evolution | undefined {
+  const parts = raw.split(",").map((p) => p.trim());
+  if (!parts[0] || !parts[1]) return undefined;
+  return {
+    species: parts[0],
+    method: parts[1],
+    parameter: parts[2] ?? "",
+  };
 }
 
 export function serializeEvolutions(evolutions: Evolution[]): string {
@@ -120,7 +137,11 @@ export function serializeEvolutions(evolutions: Evolution[]): string {
  */
 export function parseEvolutionFields(fields: PbsField[]): Evolution[] {
   const repeated = fieldValues(fields, "Evolution");
-  if (repeated.length) return repeated.flatMap((value) => parseEvolutions(value));
+  if (repeated.length) {
+    return repeated
+      .map((value) => parseEvolutionEntry(value))
+      .filter((evolution): evolution is Evolution => evolution !== undefined);
+  }
   return parseEvolutions(field(fields, "Evolutions"));
 }
 

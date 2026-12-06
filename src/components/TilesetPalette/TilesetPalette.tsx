@@ -366,7 +366,7 @@ export function TilesetPalette({
         <div className="palette-scroll palette-presets-dropzone" data-event-preset-dropzone="true">
           <div className="palette-empty palette-presets-empty">
             <strong>Event Presets</strong>
-            <p>Drag an event here to save a reusable copy.</p>
+            <p>Drag an event here to save a reusable copy. Search by name or right-click a preset for options.</p>
             <input
               className="event-preset-search"
               type="search"

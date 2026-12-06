@@ -304,6 +304,9 @@ export function TrainersPanel() {
                 <input type="number" min={0} max={5} value={selectedType.skillLevel} onChange={(e) => typesEditor.update(selectedType.id, { skillLevel: parseInt(e.target.value, 10) || 0 })} style={{ ...inp, width: 60 }} />
               </Field>
             </div>
+            <Field label="Default Poké Ball (v22)">
+              <input list={useId()} value={selectedType.pokeBall ?? ""} onChange={(e) => typesEditor.update(selectedType.id, { pokeBall: e.target.value || undefined })} style={inp} placeholder="e.g. POKEBALL" />
+            </Field>
             {(["battleBGM", "victoryBGM", "introBGM"] as const).map((key) => {
               const labels: Record<string, string> = { battleBGM: "Battle BGM", victoryBGM: "Victory BGM", introBGM: "Intro BGM" };
               return (

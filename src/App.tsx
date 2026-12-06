@@ -60,6 +60,7 @@ async function showFolderPicker(): Promise<string | null> {
  */
 function AppContent() {
   const { saveAll, dirtyCount } = useProjectSave();
+  const closeApprovedRef = useRef(false);
 
   const [darkMode, setDarkMode] = useState(() => {
     try { return localStorage.getItem("essentials-studio-theme") === "dark"; }
@@ -118,16 +119,22 @@ function AppContent() {
   useEffect(() => {
     const appWindow = getCurrentWindow();
     let unlisten: (() => void) | undefined;
+    let cancelled = false;
     void appWindow.onCloseRequested(async (event) => {
-      if (dirtyCount === 0 || !confirmDestructiveActions) return;
+      if (closeApprovedRef.current || dirtyCount === 0 || !confirmDestructiveActions) return;
       event.preventDefault();
       if (await confirm("There are unsaved changes. Close Essentials Studio without saving?")) {
+        closeApprovedRef.current = true;
         await appWindow.destroy();
       }
     }).then((stopListening) => {
-      unlisten = stopListening;
+      if (cancelled) stopListening();
+      else unlisten = stopListening;
     });
-    return () => unlisten?.();
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, [dirtyCount, confirmDestructiveActions]);
 
   const settingsModal = showSettings && (

@@ -26,6 +26,8 @@ interface Props {
   tilesetInfo: TilesetRenderInfo | null;
   tilesetImage: HTMLImageElement | null;
   autotileImages: (HTMLImageElement | null)[];
+  animateAutotiles?: boolean;
+  showMapGridByDefault?: boolean;
   projectPath?: string;
   selectedTileId: number;
   currentMapId?: number;
@@ -45,6 +47,8 @@ export function MapEditor({
   tilesetInfo,
   tilesetImage,
   autotileImages,
+  animateAutotiles = true,
+  showMapGridByDefault = true,
   projectPath: _projectPath,
   selectedTileId,
   currentMapId,
@@ -69,7 +73,7 @@ export function MapEditor({
   const [zoom, setZoom] = useState(1.0);
 
   // Editor state
-  const [showGrid, setShowGrid] = useState(true);
+  const [showGrid, setShowGrid] = useState(showMapGridByDefault);
   const [showLayers, _setShowLayers] = useState<[boolean, boolean, boolean]>([
     true,
     true,
@@ -240,6 +244,7 @@ export function MapEditor({
   renderStateRef.current = {
     options: {
       showGrid,
+      animateAutotiles,
       showEvents: true,
       showLayer: showLayers,
       activeLayer: selectedLayer,
@@ -252,9 +257,19 @@ export function MapEditor({
     events,
   };
 
-  // Animation loop — started once per map; reads live params from the ref above.
+  // Only keep a continuous render loop when animated autotiles are enabled.
+  // With animations disabled, render once per editor-state change to avoid a
+  // needless 60fps canvas redraw loop.
   useEffect(() => {
     if (!rendererRef.current || !mapData) return;
+    const renderOnce = () => {
+      const st = renderStateRef.current;
+      if (st) rendererRef.current?.render(performance.now(), st.options, st.events);
+    };
+    if (!animateAutotiles) {
+      renderOnce();
+      return;
+    }
     const animate = (time: number) => {
       const st = renderStateRef.current;
       if (st) rendererRef.current?.render(time, st.options, st.events);
@@ -262,7 +277,7 @@ export function MapEditor({
     };
     animFrameRef.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animFrameRef.current);
-  }, [mapData]);
+  }, [mapData, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2]);
 
   // Resize canvas to fill container
   useEffect(() => {

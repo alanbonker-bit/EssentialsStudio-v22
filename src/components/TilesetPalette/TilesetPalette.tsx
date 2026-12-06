@@ -52,6 +52,12 @@ export function TilesetPalette({
     return () => window.removeEventListener("essentials-studio-event-presets-updated", reload);
   }, [projectPath]);
 
+  useEffect(() => {
+    const openPresets = () => setActiveTab("presets");
+    window.addEventListener("essentials-studio-show-presets", openPresets);
+    return () => window.removeEventListener("essentials-studio-show-presets", openPresets);
+  }, []);
+
   // Alt+1..4 switches the Assets tabs without interfering with text entry.
   useEffect(() => {
     const handleAssetTabShortcut = (event: KeyboardEvent) => {

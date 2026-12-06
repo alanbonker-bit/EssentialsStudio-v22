@@ -137,7 +137,9 @@ function AppContent() {
       event.preventDefault();
       if (await confirm("There are unsaved changes. Close Essentials Studio without saving?")) {
         closeApprovedRef.current = true;
-        await appWindow.destroy();
+        // Close through Tauri's normal lifecycle. The next close-request event
+        // is allowed by closeApprovedRef, so the native window can shut down.
+        await appWindow.close();
       }
     }).then((stopListening) => {
       if (cancelled) stopListening();

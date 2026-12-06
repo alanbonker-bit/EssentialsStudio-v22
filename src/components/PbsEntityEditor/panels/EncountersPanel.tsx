@@ -62,7 +62,7 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
 
       {/* Probability stacked bar */}
       {table.slots.length > 0 && (
-        <div style={{ display: "flex", height: 16, borderRadius: 0, overflow: "hidden", border: "1px solid #ccd0da", borderTop: "none" }}>
+        <div style={{ display: "flex", height: 16, borderRadius: 0, overflow: "hidden", border: "1px solid var(--color-surface0)", borderTop: "none" }}>
           {table.slots.map((sl, i) => (
             <div
               key={i}
@@ -77,11 +77,11 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
       )}
 
       {/* Slot rows */}
-      <div style={{ border: "1px solid #ccd0da", borderTop: "none", borderRadius: "0 0 4px 4px", overflow: "hidden" }}>
+      <div style={{ border: "1px solid var(--color-surface0)", borderTop: "none", borderRadius: "0 0 4px 4px", overflow: "hidden", background: "var(--color-base)" }}>
         {table.slots.map((sl, i) => (
           <div key={i} style={{
             display: "flex", alignItems: "center", gap: 6, padding: "4px 8px",
-            background: i % 2 ? "#f0f2f5" : "#fff", borderTop: i > 0 ? "1px solid #e6e9ef" : "none",
+            background: i % 2 ? "var(--color-mantle)" : "var(--color-base)", borderTop: i > 0 ? "1px solid var(--color-surface0)" : "none",
             fontSize: 11,
           }}>
             <div style={{
@@ -122,7 +122,7 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
             <button onClick={() => removeSlot(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 13 }}>×</button>
           </div>
         ))}
-        <div style={{ padding: "4px 8px", background: "#f8f9fb" }}>
+        <div style={{ padding: "4px 8px", background: "var(--color-mantle)", borderTop: "1px solid var(--color-surface0)" }}>
           <button onClick={addSlot} style={{ fontSize: 10, padding: "2px 8px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
             + Add slot
           </button>
@@ -189,8 +189,8 @@ export function EncountersPanel() {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 12 }}>
               {AVAILABLE_TYPES.filter((t) => !selected.tables.some((tb) => tb.type === t)).map((t) => (
                 <button key={t} onClick={() => addTable(t)} style={{
-                  fontSize: 10, padding: "2px 8px", background: "#e6e9ef",
-                  color: "#4c4f69", border: "1px solid #ccd0da", borderRadius: 3, cursor: "pointer",
+                  fontSize: 10, padding: "2px 8px", background: "var(--color-surface0)",
+                  color: "var(--color-text)", border: "1px solid var(--color-surface1)", borderRadius: 3, cursor: "pointer",
                 }}>
                   + {t}
                 </button>
@@ -213,6 +213,6 @@ export function EncountersPanel() {
 }
 
 const slotInp: React.CSSProperties = {
-  padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3,
-  background: "#fff", color: "#4c4f69", boxSizing: "border-box",
+  padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface1)", borderRadius: 3,
+  background: "var(--color-mantle)", color: "var(--color-text)", boxSizing: "border-box",
 };

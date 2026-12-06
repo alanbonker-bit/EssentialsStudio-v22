@@ -175,7 +175,7 @@ export function parseTrainerTeam(fields: PbsField[]): TrainerPokemon[] {
     if (f.key === "Pokemon") {
       if (current) team.push(current);
       const [species, levelStr] = f.value.split(",").map((s) => s.trim());
-      current = { species: species ?? "", level: parseInt(levelStr ?? "1", 10), moves: [] };
+      current = { species: species ?? "", level: parseInt(levelStr ?? "1", 10), moves: [], extraFields: [] };
     } else if (current && !TRAINER_KEYS.has(f.key)) {
       switch (f.key) {
         case "Moves":

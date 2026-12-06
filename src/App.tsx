@@ -31,6 +31,7 @@ import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
 import { buildPbsIndex, type PbsIndex } from "./services/pbsIndex";
+import { DEFAULT_KEYBINDS, KEYBIND_LABELS, formatKeybind, keybindFromKeyboardEvent, matchesKeybind } from "./services/keybinds";
 import {
   ProjectSaveProvider,
   useProjectSave,
@@ -90,6 +91,13 @@ function AppContent() {
   const [warnOnCloseUnsaved, setWarnOnCloseUnsaved] = useState(() => {
     try { return localStorage.getItem("essentials-studio-warn-close-unsaved") !== "off"; } catch { return true; }
   });
+  const [keybinds, setKeybinds] = useState<Record<string, string>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("essentials-studio-keybinds") || "{}");
+      return { ...DEFAULT_KEYBINDS, ...saved };
+    } catch { return { ...DEFAULT_KEYBINDS }; }
+  });
+  const [keybindNotice, setKeybindNotice] = useState("");
 
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? "dark" : "light";
@@ -126,6 +134,9 @@ function AppContent() {
   useEffect(() => {
     try { localStorage.setItem("essentials-studio-warn-close-unsaved", warnOnCloseUnsaved ? "on" : "off"); } catch {}
   }, [warnOnCloseUnsaved]);
+  useEffect(() => {
+    try { localStorage.setItem("essentials-studio-keybinds", JSON.stringify(keybinds)); } catch {}
+  }, [keybinds]);
 
   // Warn before the native window closes while editors contain unsaved changes.
   useEffect(() => {
@@ -218,6 +229,41 @@ function AppContent() {
             </div>
             <input type="checkbox" checked={showMapGridByDefault} onChange={(e) => setShowMapGridByDefault(e.target.checked)} />
           </label>
+        </div>
+
+        <div className="app-settings-section">
+          <h3>Keyboard shortcuts</h3>
+          <p>Click a shortcut field and press the new key combination. Conflicting shortcuts are rejected.</p>
+          <div className="app-settings-keybind-list">
+            {Object.entries(KEYBIND_LABELS).map(([action, label]) => (
+              <label className="app-settings-row app-settings-keybind-row" key={action}>
+                <strong>{label}</strong>
+                <input
+                  type="text"
+                  value={formatKeybind(keybinds[action])}
+                  readOnly
+                  aria-label={`Shortcut for ${label}`}
+                  onFocus={() => setKeybindNotice(`Press a new shortcut for ${label}.`)}
+                  onKeyDown={(event) => {
+                    event.preventDefault();
+                    const next = keybindFromKeyboardEvent(event.nativeEvent);
+                    if (!next) return;
+                    const conflict = Object.entries(keybinds).find(([other, value]) => other !== action && value.toLowerCase() === next);
+                    if (conflict) {
+                      setKeybindNotice(`${formatKeybind(next)} is already assigned to ${KEYBIND_LABELS[conflict[0]]}.`);
+                      return;
+                    }
+                    setKeybinds((current) => ({ ...current, [action]: next }));
+                    setKeybindNotice(`${label} is now ${formatKeybind(next)}.`);
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="app-settings-keybind-footer">
+            <span>{keybindNotice || "Shortcuts are saved automatically."}</span>
+            <button onClick={() => { setKeybinds({ ...DEFAULT_KEYBINDS }); setKeybindNotice("Default shortcuts restored."); }}>Reset defaults</button>
+          </div>
         </div>
 
         <div className="app-settings-section app-settings-danger-section">
@@ -688,18 +734,18 @@ function AppContent() {
   // Ctrl+S saves ALL dirty editors (map tiles + database + scripts).
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+      if (matchesKeybind(e, keybinds.save)) {
         e.preventDefault();
         saveAll();
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === "o") {
+      if (matchesKeybind(e, keybinds.openProject)) {
         e.preventDefault();
         handleBrowseProject();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [saveAll, handleBrowseProject]);
+  }, [saveAll, handleBrowseProject, keybinds]);
 
   // ── Welcome screen ─────────────────────────────────────────────────────────
 
@@ -796,6 +842,7 @@ function AppContent() {
           autotileImages={autotileImages}
           animateAutotiles={animateAutotiles}
           showMapGridByDefault={showMapGridByDefault}
+          keybinds={keybinds}
           projectPath={project.path}
           selectedTileId={selectedTileId}
           onSelectTile={setSelectedTileId}
@@ -818,6 +865,7 @@ function AppContent() {
           autotileImages={autotileImages}
           selectedTileId={selectedTileId}
           onSelectTile={setSelectedTileId}
+          keybinds={keybinds}
         />
       </div>
 

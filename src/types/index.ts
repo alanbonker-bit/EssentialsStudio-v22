@@ -15,6 +15,13 @@ export type {
 
 // --- Project types ---
 
+export interface ProjectValidation {
+  path: string;
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
 export interface ProjectInfo {
   name: string;
   path: string;

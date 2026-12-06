@@ -94,6 +94,7 @@
   position: relative;
   overflow: hidden;
   min-height: 0;
+  background: #252536;
 }
 
 :root[data-theme="dark"] .map-editor-canvas-container {

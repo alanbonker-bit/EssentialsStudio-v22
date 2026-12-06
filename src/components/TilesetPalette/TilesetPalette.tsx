@@ -482,7 +482,7 @@ const EVENT_COMMAND_NAMES: Record<number, string> = {
 
 function EventPresetThumbnail({ projectPath, event }: { projectPath?: string; event: RpgEvent }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const graphic = event.pages?.[0]?.graphic;
+  const graphic = event.pages?.find(page => !!page.graphic.character_name)?.graphic;
   useEffect(() => {
     let cancelled = false;
     const canvas = canvasRef.current;

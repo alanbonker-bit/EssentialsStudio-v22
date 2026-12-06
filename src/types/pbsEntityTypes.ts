@@ -38,6 +38,8 @@ export interface PokemonMetrics {
 }
 
 export interface PokemonForm {
+  /** Original numeric PBS form ID; kept stable if forms are reordered or removed. */
+  formId?: number;
   formName: string;
   type1: string;
   type2?: string;

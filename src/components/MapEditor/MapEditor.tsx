@@ -16,6 +16,7 @@ import {
   type TileClipboard,
 } from "../../services/mapEditor";
 import { loadCharacterImage } from "../../services/imageLoader";
+import { matchesKeybind, formatKeybind } from "../../services/keybinds";
 import { MapScrollbars } from "./MapScrollbars";
 import { MapToolbar } from "./MapToolbar";
 import { MapContextMenu } from "./MapContextMenu";
@@ -28,6 +29,7 @@ interface Props {
   autotileImages: (HTMLImageElement | null)[];
   animateAutotiles?: boolean;
   showMapGridByDefault?: boolean;
+  keybinds?: Record<string, string>;
   projectPath?: string;
   selectedTileId: number;
   onSelectTile: (tileId: number) => void;
@@ -50,6 +52,7 @@ export function MapEditor({
   autotileImages,
   animateAutotiles = true,
   showMapGridByDefault = true,
+  keybinds = {},
   projectPath: _projectPath,
   selectedTileId,
   onSelectTile,
@@ -317,25 +320,24 @@ export function MapEditor({
       const tagName = target?.tagName?.toLowerCase();
       if (target?.isContentEditable || tagName === "input" || tagName === "textarea" || tagName === "select") return;
 
-      // Quick layer switching: 1–3 are tile layers, 4 is Events, 0 is All.
-      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-        const layerKeys: Record<string, number> = { "1": 0, "2": 1, "3": 2, "4": 3, "0": -1 };
-        if (Object.prototype.hasOwnProperty.call(layerKeys, e.key)) {
+      const layerBindings: Array<[string, number]> = [
+        ["layer1", 0], ["layer2", 1], ["layer3", 2], ["eventsLayer", 3], ["allLayers", -1],
+      ];
+      for (const [action, layer] of layerBindings) {
+        if (matchesKeybind(e, keybinds[action])) {
           e.preventDefault();
-          setSelectedLayer(layerKeys[e.key]);
+          setSelectedLayer(layer);
           return;
         }
-
-        // Tool shortcuts: P=Pen, R=Rectangle, B=Fill, E=Eraser,
-        // M=Marquee selection, I=Eyedropper.
-        const toolKeys: Record<string, PaintTool> = {
-          p: "pencil", r: "rectangle", b: "bucket",
-          e: "eraser", m: "select", i: "eyedropper",
-        };
-        const nextTool = toolKeys[e.key.toLowerCase()];
-        if (nextTool) {
+      }
+      const toolBindings: Array<[string, PaintTool]> = [
+        ["pen", "pencil"], ["rectangle", "rectangle"], ["fill", "bucket"],
+        ["eraser", "eraser"], ["select", "select"], ["eyedropper", "eyedropper"],
+      ];
+      for (const [action, tool] of toolBindings) {
+        if (matchesKeybind(e, keybinds[action])) {
           e.preventDefault();
-          setPaintTool(nextTool);
+          setPaintTool(tool);
           return;
         }
       }
@@ -343,18 +345,18 @@ export function MapEditor({
       // Event shortcuts are active only while the Events layer is selected.
       if (selectedLayer === 3) {
         const selectedEvent = mapData.events.find((event) => event.id === selectedEventId);
-        if (e.key === "Delete" && selectedEvent) {
+        if (matchesKeybind(e, keybinds.deleteEvent) && selectedEvent) {
           e.preventDefault();
           onDeleteEvent?.(selectedEvent.id, selectedEvent.name);
           setSelectedEventId(null);
           return;
         }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && selectedEvent) {
+        if (matchesKeybind(e, keybinds.copyEvent) && selectedEvent) {
           e.preventDefault();
           void onCopyEvent?.(selectedEvent.id);
           return;
         }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "x" && selectedEvent) {
+        if (matchesKeybind(e, keybinds.cutEvent) && selectedEvent) {
           e.preventDefault();
           void (async () => {
             await onCopyEvent?.(selectedEvent.id);
@@ -363,7 +365,7 @@ export function MapEditor({
           })();
           return;
         }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v" && cursorTile && hasClipboardEvent) {
+        if (matchesKeybind(e, keybinds.pasteEvent) && cursorTile && hasClipboardEvent) {
           e.preventDefault();
           void onPasteEvent?.(cursorTile.x, cursorTile.y);
           return;
@@ -436,7 +438,7 @@ export function MapEditor({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapData, selectedLayer, onMapDirty, selectedEventId, onDeleteEvent, onCopyEvent, onPasteEvent, cursorTile, hasClipboardEvent]);
+  }, [mapData, selectedLayer, onMapDirty, selectedEventId, onDeleteEvent, onCopyEvent, onPasteEvent, cursorTile, hasClipboardEvent, keybinds]);
 
   // Convert screen position to tile coordinates
   const screenToTile = useCallback(

@@ -545,6 +545,17 @@ export async function loadTrainers(projectPath: string): Promise<{
       loseText: fieldOr(sec.fields, "LoseText", "..."),
       items: fieldList(sec.fields, "Items"),
       team: parseTrainerTeam(sec.fields),
+      extraFields: (() => {
+        const trainerKeys = new Set(["LoseText", "Items", "DoubleBattle", "AILevel", "BattlerAlly"]);
+        const extras: PbsField[] = [];
+        let hasStartedTeam = false;
+        for (const field of sec.fields) {
+          if (field.key === "Pokemon") { hasStartedTeam = true; continue; }
+          if (field.key === "LoseText" || field.key === "Items") continue;
+          if (trainerKeys.has(field.key) || !hasStartedTeam) extras.push({ key: field.key, value: field.value });
+        }
+        return extras.length ? extras : undefined;
+      })(),
     };
   });
 

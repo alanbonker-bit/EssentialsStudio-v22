@@ -463,12 +463,7 @@ body,
   cursor: pointer;
 }
 
-/* Event preset drop area and saved templates */
-.palette-tabs button[data-event-preset-dropzone]:hover,
-.palette-presets-dropzone:hover {
-  outline: 2px dashed var(--color-accent);
-  outline-offset: -3px;
-}
+/* Saved event preset templates */
 .event-preset-list {
   display: flex;
   flex-direction: column;

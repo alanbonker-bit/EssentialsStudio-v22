@@ -360,9 +360,9 @@ export async function saveEncounters(projectPath: string, entries: EncounterEntr
     lines.push(`${header} # ${e.mapName}`);
     for (const table of e.tables) {
       if (!table.slots.length) continue;
-      const total = table.slots.reduce((s, sl) => s + sl.probability, 0);
-      // Some table types (OldRod etc.) may not have a density
-      const typeLine = table.density != null ? `${table.type},${total}` : table.type;
+      // Preserve the encounter trigger chance from the type line (e.g. Land,21).
+      // Slot probabilities are relative weights and must not be summed into this value.
+      const typeLine = table.density != null ? `${table.type},${table.density}` : table.type;
       lines.push(typeLine);
       for (const slot of table.slots) {
         const lvl = slot.minLevel === slot.maxLevel

@@ -944,6 +944,7 @@ function AppContent() {
           tilesetImage={tilesetImage}
           autotileImages={autotileImages}
           animateAutotiles={animateAutotiles}
+          darkMode={darkMode}
           showMapGridByDefault={showMapGridByDefault}
           defaultZoom={defaultMapZoom}
           keybinds={keybinds}

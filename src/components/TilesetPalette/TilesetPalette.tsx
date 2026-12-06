@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TilesetRenderInfo } from "../../types";
 import { TILE_SIZE, FIRST_REGULAR_TILE } from "../../types";
 import { renderAutotilePattern } from "../../services/autotileData";
+import { matchesKeybind, formatKeybind } from "../../services/keybinds";
 import "./TilesetPalette.css";
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
   autotileImages: (HTMLImageElement | null)[];
   selectedTileId: number;
   onSelectTile: (tileId: number) => void;
+  keybinds?: Record<string, string>;
 }
 
 type PaletteTab = "tiles" | "autotiles" | "properties" | "presets";
@@ -27,6 +29,7 @@ export function TilesetPalette({
   autotileImages,
   selectedTileId,
   onSelectTile,
+  keybinds = {},
 }: Props) {
   const [activeTab, setActiveTab] = useState<PaletteTab>("tiles");
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -38,18 +41,21 @@ export function TilesetPalette({
       const target = event.target as HTMLElement | null;
       const tagName = target?.tagName?.toLowerCase();
       if (target?.isContentEditable || tagName === "input" || tagName === "textarea" || tagName === "select") return;
-      if (!event.altKey || event.ctrlKey || event.metaKey) return;
-      const tabs: Record<string, PaletteTab> = {
-        "1": "tiles", "2": "autotiles", "3": "properties", "4": "presets",
-      };
-      const tab = tabs[event.key];
-      if (!tab) return;
-      event.preventDefault();
-      setActiveTab(tab);
+      const tabBindings: Array<[string, PaletteTab]> = [
+        ["tilesTab", "tiles"], ["autotilesTab", "autotiles"],
+        ["propertiesTab", "properties"], ["presetsTab", "presets"],
+      ];
+      for (const [action, tab] of tabBindings) {
+        if (matchesKeybind(event, keybinds[action])) {
+          event.preventDefault();
+          setActiveTab(tab);
+          return;
+        }
+      }
     };
     window.addEventListener("keydown", handleAssetTabShortcut);
     return () => window.removeEventListener("keydown", handleAssetTabShortcut);
-  }, []);
+  }, [keybinds]);
 
   // Render the tileset grid onto canvas
   useEffect(() => {
@@ -189,24 +195,28 @@ export function TilesetPalette({
         <button
           className={activeTab === "tiles" ? "active" : ""}
           onClick={() => setActiveTab("tiles")}
+          title={`Tiles (${formatKeybind(keybinds.tilesTab)})`}
         >
           Tiles
         </button>
         <button
           className={activeTab === "autotiles" ? "active" : ""}
           onClick={() => setActiveTab("autotiles")}
+          title={`Autotiles (${formatKeybind(keybinds.autotilesTab)})`}
         >
           Auto
         </button>
         <button
           className={activeTab === "properties" ? "active" : ""}
           onClick={() => setActiveTab("properties")}
+          title={`Properties (${formatKeybind(keybinds.propertiesTab)})`}
         >
           Props
         </button>
         <button
           className={activeTab === "presets" ? "active" : ""}
           onClick={() => setActiveTab("presets")}
+          title={`Presets (${formatKeybind(keybinds.presetsTab)})`}
         >
           Presets
         </button>

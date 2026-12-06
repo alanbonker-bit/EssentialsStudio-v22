@@ -96,6 +96,11 @@
   min-height: 0;
 }
 
+:root[data-theme="dark"] .map-editor-canvas-container {
+  /* Neutral charcoal around the map, distinct from the near-black editor frame. */
+  background: #252536;
+}
+
 .map-editor-canvas {
   position: absolute;
   top: 0;

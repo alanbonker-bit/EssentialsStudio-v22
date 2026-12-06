@@ -70,6 +70,15 @@ function AppContent() {
     catch { return true; }
   });
   const [showSettings, setShowSettings] = useState(false);
+  const [animateAutotiles, setAnimateAutotiles] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-autotiles") !== "off"; } catch { return true; }
+  });
+  const [animatePokemonIcons, setAnimatePokemonIcons] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-pokemon-icons") !== "off"; } catch { return true; }
+  });
+  const [showMapGridByDefault, setShowMapGridByDefault] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-map-grid") !== "off"; } catch { return true; }
+  });
 
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? "dark" : "light";
@@ -83,6 +92,20 @@ function AppContent() {
     try { localStorage.setItem("essentials-studio-animations", showAnimations ? "on" : "off"); }
     catch { /* Animation preference still works for this session. */ }
   }, [showAnimations]);
+
+  useEffect(() => {
+    document.documentElement.dataset.animatePokemonIcons = animatePokemonIcons ? "on" : "off";
+    window.dispatchEvent(new CustomEvent("essentials-studio-settings-change", { detail: { animatePokemonIcons } }));
+    try { localStorage.setItem("essentials-studio-pokemon-icons", animatePokemonIcons ? "on" : "off"); } catch {}
+  }, [animatePokemonIcons]);
+
+  useEffect(() => {
+    try { localStorage.setItem("essentials-studio-autotiles", animateAutotiles ? "on" : "off"); } catch {}
+  }, [animateAutotiles]);
+
+  useEffect(() => {
+    try { localStorage.setItem("essentials-studio-map-grid", showMapGridByDefault ? "on" : "off"); } catch {}
+  }, [showMapGridByDefault]);
 
   const settingsModal = showSettings && (
     <div className="editor-modal-overlay app-settings-overlay" onMouseDown={(e) => {
@@ -115,10 +138,35 @@ function AppContent() {
           <h3>Performance</h3>
           <label className="app-settings-row app-settings-toggle-row">
             <div>
-              <strong>Show animations</strong>
-              <p>Enable interface animations and transitions. Turn this off if the editor feels sluggish.</p>
+              <strong>Interface animations</strong>
+              <p>Enable menu transitions and other interface effects.</p>
             </div>
             <input type="checkbox" checked={showAnimations} onChange={(e) => setShowAnimations(e.target.checked)} />
+          </label>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Autotile animations</strong>
+              <p>Animate moving water, waterfalls and other animated map tiles.</p>
+            </div>
+            <input type="checkbox" checked={animateAutotiles} onChange={(e) => setAnimateAutotiles(e.target.checked)} />
+          </label>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Pokémon icon animations</strong>
+              <p>Animate multi-frame Pokémon icons in the PBS editor.</p>
+            </div>
+            <input type="checkbox" checked={animatePokemonIcons} onChange={(e) => setAnimatePokemonIcons(e.target.checked)} />
+          </label>
+        </div>
+
+        <div className="app-settings-section">
+          <h3>Editor</h3>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Show map grid by default</strong>
+              <p>Start each map view with tile grid lines visible. You can still change this from the map toolbar.</p>
+            </div>
+            <input type="checkbox" checked={showMapGridByDefault} onChange={(e) => setShowMapGridByDefault(e.target.checked)} />
           </label>
         </div>
 
@@ -671,6 +719,8 @@ function AppContent() {
           tilesetInfo={tilesetInfo}
           tilesetImage={tilesetImage}
           autotileImages={autotileImages}
+          animateAutotiles={animateAutotiles}
+          showMapGridByDefault={showMapGridByDefault}
           projectPath={project.path}
           selectedTileId={selectedTileId}
           currentMapId={currentMapId ?? undefined}

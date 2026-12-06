@@ -359,7 +359,8 @@ export async function saveEncounters(projectPath: string, entries: EncounterEntr
     const header = e.mapVersion != null ? `[${e.mapId},${e.mapVersion}]` : `[${e.mapId}]`;
     lines.push(`${header} # ${e.mapName}`);
     for (const table of e.tables) {
-      if (!table.slots.length) continue;
+      // Keep empty tables too: users may be building them incrementally, and
+      // an empty registered table is still meaningful PBS data.
       // Preserve the encounter trigger chance from the type line (e.g. Land,21).
       // Slot probabilities are relative weights and must not be summed into this value.
       const typeLine = table.density != null ? `${table.type},${table.density}` : table.type;

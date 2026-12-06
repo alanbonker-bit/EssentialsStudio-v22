@@ -31,6 +31,7 @@ import { CreateMapDialog } from "./components/MapProperties/CreateMapDialog";
 import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
+import { ProjectRecoveryDialog } from "./components/ProjectRecovery/ProjectRecoveryDialog";
 import { buildPbsIndex, type PbsIndex } from "./services/pbsIndex";
 import { DEFAULT_KEYBINDS, KEYBIND_LABELS, formatKeybind, keybindFromKeyboardEvent, matchesKeybind } from "./services/keybinds";
 import {
@@ -74,6 +75,7 @@ function AppContent() {
     catch { return true; }
   });
   const [showSettings, setShowSettings] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
   const [animateAutotiles, setAnimateAutotiles] = useState(() => {
     try { return localStorage.getItem("essentials-studio-autotiles") !== "off"; } catch { return true; }
   });
@@ -982,6 +984,7 @@ function AppContent() {
         </span>
         <div className="app-titlebar-right">
           <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>
+          <button className="app-titlebar-btn" onClick={() => setShowRecovery(true)}>↶ Recovery</button>
           <button className="app-titlebar-btn" onClick={() => setShowDatabase(true)}>
             Database
           </button>
@@ -1059,6 +1062,21 @@ function AppContent() {
           onSelectEventPreset={handleSelectEventPreset}
         />
       </div>
+
+      {showRecovery && (
+        <ProjectRecoveryDialog
+          projectPath={project.path}
+          onClose={() => setShowRecovery(false)}
+          onRestored={async () => {
+            const mapId = currentMapIdRef.current;
+            if (mapId !== null) await handleSelectMap(mapId, true);
+            await buildPbsIndex(project.path).then(setPbsIndex);
+            setShowDatabase(false);
+            setShowScripts(false);
+            setShowPbs(false);
+          }}
+        />
+      )}
 
       {/* Database editor modal */}
       {showDatabase && (

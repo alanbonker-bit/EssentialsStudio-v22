@@ -454,7 +454,7 @@ export async function saveSystemData(
   await invoke("save_system", { projectPath, data });
 }
 
-/** Launch the game process (stub — custom player TBD). */
+/** Launch the current RMXP project's Game.exe. */
 export async function launchGame(projectPath: string): Promise<void> {
   await invoke("launch_game", { projectPath });
 }

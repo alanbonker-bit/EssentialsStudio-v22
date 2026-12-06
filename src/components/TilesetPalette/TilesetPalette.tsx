@@ -140,7 +140,7 @@ export function TilesetPalette({
   if (!tilesetInfo) {
     return (
       <div className="tileset-palette">
-        <div className="palette-header">Tileset</div>
+        <div className="palette-header">Assets</div>
         <div className="palette-empty">No tileset loaded</div>
       </div>
     );
@@ -163,9 +163,7 @@ export function TilesetPalette({
 
   return (
     <div className="tileset-palette">
-      <div className="palette-header">
-        {tilesetInfo.name || "Tileset"}
-      </div>
+      <div className="palette-header">Assets</div>
 
       {/* Tab bar */}
       <div className="palette-tabs">

@@ -19,10 +19,11 @@ const ENCOUNTER_TYPE_COLORS: Record<string, string> = {
   SuperRod: "#3050d8", BugContest: "#A8B820", RockSmash: "#B8A038", Headbutt: "#A8A878",
 };
 
-function ProbabilityBar({ table, pokemonNames, onUpdate }: {
+function ProbabilityBar({ table, pokemonNames, onUpdate, onDensityChange }: {
   table: EncounterTable;
   pokemonNames: string[];
   onUpdate: (slots: EncounterSlot[]) => void;
+  onDensityChange: (density: number | undefined) => void;
 }) {
   const datalistId = useId();
   const total = table.slots.reduce((s, sl) => s + sl.probability, 0) || 1;
@@ -56,7 +57,22 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
         color: "#fff", fontSize: 12, fontWeight: 700,
         borderRadius: "4px 4px 0 0",
       }}>
-        {table.type}
+        <span>{table.type}</span>
+        {["Land", "LandMorning", "LandDay", "LandAfternoon", "LandEvening", "LandNight", "LandDusk", "Water", "WaterDay", "WaterNight", "WaterMorning", "WaterAfternoon", "WaterEvening", "Cave", "CaveNight", "CaveDay", "CaveMorning", "CaveAfternoon", "CaveEvening", "BugContest", "RockSmash"].includes(table.type) && (
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: "auto", fontSize: 10, fontWeight: 400 }}>
+            Trigger %
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={table.density ?? ""}
+              onChange={(event) => onDensityChange(event.target.value === "" ? undefined : Math.max(0, Math.min(100, Number(event.target.value))))}
+              title="Chance of triggering an encounter for this method"
+              aria-label={`${table.type} encounter trigger chance percentage`}
+              style={{ width: 48, padding: "2px 4px", border: "1px solid rgba(255,255,255,0.4)", borderRadius: 3, background: "rgba(0,0,0,0.15)", color: "#fff", fontSize: 11 }}
+            />
+          </label>
+        )}
         <span style={{ fontSize: 10, fontWeight: 400 }}>({table.slots.length} slots)</span>
       </div>
 
@@ -160,6 +176,13 @@ export function EncountersPanel() {
     });
   };
 
+  const updateTableDensity = (type: string, density: number | undefined) => {
+    if (!selected) return;
+    update(getId(selected), {
+      tables: selected.tables.map((t) => t.type === type ? { ...t, density } : t),
+    });
+  };
+
   const AVAILABLE_TYPES = ["Land", "LandMorning", "LandDay", "LandNight", "Water", "Cave", "OldRod", "GoodRod", "SuperRod", "BugContest", "RockSmash", "Headbutt"];
 
   return (
@@ -203,6 +226,7 @@ export function EncountersPanel() {
                 table={table}
                 pokemonNames={pokemonNames}
                 onUpdate={(slots) => updateTableSlots(table.type, slots)}
+                onDensityChange={(density) => updateTableDensity(table.type, density)}
               />
             ))}
           </div>

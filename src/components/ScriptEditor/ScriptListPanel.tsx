@@ -24,6 +24,7 @@ export function ScriptListPanel({
   onRename,
   onSearchOpen,
   onSnippetsOpen,
+  onGeneratorOpen,
 }: Props) {
   const [contextMenu, setContextMenu] = useState<{
     x: number;

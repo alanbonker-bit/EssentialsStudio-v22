@@ -94,12 +94,7 @@
   position: relative;
   overflow: hidden;
   min-height: 0;
-  background: #252536;
-}
-
-:root[data-theme="dark"] .map-editor-canvas-container {
-  /* Neutral charcoal around the map, distinct from the near-black editor frame. */
-  background: #252536;
+  background: var(--map-canvas-background);
 }
 
 .map-editor-canvas {

@@ -9,6 +9,7 @@ pub struct BackupInfo {
     pub id: String,
     pub created_at: String,
     pub file_count: usize,
+    pub files: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -99,7 +100,7 @@ fn make_snapshot(project_path: &str, relative_files: &[String]) -> Result<Option
         .map_err(|e| format!("Could not save backup manifest: {e}"))?;
 
     prune_old_backups(&root);
-    Ok(Some(BackupInfo { id, created_at, file_count: backed_up.len() }))
+    Ok(Some(BackupInfo { id, created_at, file_count: backed_up.len(), files: backed_up }))
 }
 
 fn prune_old_backups(root: &Path) {
@@ -141,6 +142,7 @@ pub async fn list_project_backups(project_path: String) -> Result<Vec<BackupInfo
             id: manifest.id,
             created_at: manifest.created_at,
             file_count: manifest.files.len(),
+            files: manifest.files,
         });
     }
     backups.sort_by(|a, b| b.id.cmp(&a.id));
@@ -186,5 +188,6 @@ pub async fn restore_project_backup(project_path: String, backup_id: String) -> 
         id: manifest.id,
         created_at: manifest.created_at,
         file_count: manifest.files.len(),
+        files: manifest.files,
     })
 }

@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+#[cfg(target_os = "windows")]
 use std::process::Command;
 
 #[tauri::command]
@@ -46,7 +47,7 @@ pub async fn launch_game(project_path: String) -> Result<(), String> {
 
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = Command::new(&executable);
+        let _ = executable;
         Err("Playtesting RMXP projects is currently supported on Windows only.".to_string())
     }
 }

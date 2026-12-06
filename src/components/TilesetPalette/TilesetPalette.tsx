@@ -14,6 +14,8 @@ interface Props {
   onSelectTile: (tileId: number) => void;
   keybinds?: Record<string, string>;
   projectPath?: string;
+  showEventPresetGraphics?: boolean;
+  rememberAssetsTab?: boolean;
   onSelectEventPreset?: (event: RpgEvent) => void;
 }
 
@@ -34,14 +36,27 @@ export function TilesetPalette({
   onSelectTile,
   keybinds = {},
   projectPath,
+  showEventPresetGraphics = true,
+  rememberAssetsTab = false,
   onSelectEventPreset,
 }: Props) {
-  const [activeTab, setActiveTab] = useState<PaletteTab>("tiles");
+  const [activeTab, setActiveTab] = useState<PaletteTab>(() => {
+    if (!rememberAssetsTab) return "tiles";
+    try {
+      const saved = localStorage.getItem("essentials-studio-last-assets-tab");
+      return saved === "tiles" || saved === "autotiles" || saved === "properties" || saved === "presets" ? saved : "tiles";
+    } catch { return "tiles"; }
+  });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverTileId, setHoverTileId] = useState<number | null>(null);
   const [eventPresets, setEventPresets] = useState<Array<{ id: string; name: string; event: RpgEvent }>>([]);
   const [viewingPreset, setViewingPreset] = useState<{ id: string; name: string; event: RpgEvent } | null>(null);
   const [presetContextMenu, setPresetContextMenu] = useState<{ x: number; y: number; preset: { id: string; name: string; event: RpgEvent } } | null>(null);
+
+  useEffect(() => {
+    if (!rememberAssetsTab) return;
+    try { localStorage.setItem("essentials-studio-last-assets-tab", activeTab); } catch {}
+  }, [activeTab, rememberAssetsTab]);
 
   useEffect(() => {
     if (!projectPath) { setEventPresets([]); return; }
@@ -369,7 +384,7 @@ export function TilesetPalette({
                       <strong>{preset.name}</strong>
                       <span>{preset.event.pages?.length ?? 0} page(s) · Click to copy</span>
                     </span>
-                    <EventPresetThumbnail projectPath={projectPath} event={preset.event} />
+                    {showEventPresetGraphics && <EventPresetThumbnail projectPath={projectPath} event={preset.event} />}
                   </button>
                 ))}
               </div>

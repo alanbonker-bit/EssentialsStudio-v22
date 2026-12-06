@@ -97,7 +97,7 @@ export function serializePokemon(
     e.forms.forEach((form, idx) => {
       const formTypes = form.type2 ? `${form.type1},${form.type2}` : form.type1;
       const formSec: PbsSection = {
-        header: `${e.id},${idx + 1}`,
+        header: `${e.id},${form.formId ?? idx + 1}`, 
         fields: fields(
           f("FormName", form.formName),
           f("Types", formTypes),

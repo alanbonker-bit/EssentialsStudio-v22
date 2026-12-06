@@ -17,9 +17,10 @@ import "./ScriptEditor.css";
 interface Props {
   projectPath: string;
   onClose?: () => void;
+  darkMode?: boolean;
 }
 
-export function ScriptEditor({ projectPath, onClose }: Props) {
+export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) {
   const [scripts, setScripts] = useState<ScriptEntry[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [currentSource, setCurrentSource] = useState<string | null>(null);
@@ -395,6 +396,7 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
           loading={loadingSource}
           onSourceChange={handleSourceChange}
           jumpTo={jumpTo}
+          darkMode={darkMode}
         />
         {saving && <div className="script-saving-indicator">Saving...</div>}
       </div>

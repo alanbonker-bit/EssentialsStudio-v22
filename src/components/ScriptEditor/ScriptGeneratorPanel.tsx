@@ -89,7 +89,7 @@ const INITIAL: Record<string,string> = {
 const VALID_ID = /^[A-Z][A-Z0-9_]*$/;
 const rubyString = (v:string) => JSON.stringify(v);
 const cleanId = (v:string) => v.trim().toUpperCase();
-const intValue = (v:string,min:number,max?:number) => /^\d+$/.test(v.trim()) && Number.isSafeInteger(Number(v)) && Number(v)>=min && (max===undefined || Number(v)<=max) ? Number(v) : null;
+const intValue = (v:string,min:number,max?:number) => (min < 0 ? /^-?\d+$/.test(v.trim()) : /^\d+$/.test(v.trim())) && Number.isSafeInteger(Number(v)) && Number(v)>=min && (max===undefined || Number(v)<=max) ? Number(v) : null;
 const ruleValueKeys = new Set(["backdrop","battleback","base","environment","weather","terrain","outcome"]);
 
 export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {

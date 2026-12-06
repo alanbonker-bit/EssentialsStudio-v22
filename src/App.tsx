@@ -5,6 +5,7 @@ import { confirm } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   openProject,
+  validateProject,
   loadMap,
   loadTileset,
   saveMap,
@@ -452,6 +453,21 @@ function AppContent() {
     try {
       setLoading(true);
       setError(null);
+
+      // Run a read-only preflight before loading any project data.
+      const validation = await validateProject(path);
+      if (!validation.valid) {
+        setError(`This folder cannot be opened as an RMXP project:\n\n${validation.errors.map((item) => `• ${item}`).join("\n")}`);
+        return;
+      }
+
+      if (validation.warnings.length > 0) {
+        const proceed = await confirm(
+          `The project has some missing or unusual files:\n\n${validation.warnings.map((item) => `• ${item}`).join("\n")}\n\nYou can continue, but some features may be unavailable. Open it anyway?`
+        );
+        if (!proceed) return;
+      }
+
       const proj = await openProject(path);
 
       // Update ref immediately so handleSelectMap sees the new project path.

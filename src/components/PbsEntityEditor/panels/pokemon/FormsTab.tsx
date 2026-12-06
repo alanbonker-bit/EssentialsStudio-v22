@@ -115,6 +115,11 @@ export function FormsTab({
           )}
 
           <div style={{ display: "flex", gap: 8 }}>
+            <Field label="Unmega Form">
+              <input type="number" min={0} step={1} value={selected.unmegaForm ?? 0}
+                onChange={(e) => updateForm({ unmegaForm: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                style={{ ...evInp, width: 80 }} />
+            </Field>
             <Field label="Height (m)">
               <input type="number" step="0.1" value={selected.height ?? ""} onChange={(e) => updateForm({ height: parseFloat(e.target.value) || undefined })} style={{ ...evInp, width: 70 }} />
             </Field>

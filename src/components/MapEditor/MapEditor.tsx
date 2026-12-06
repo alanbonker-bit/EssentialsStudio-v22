@@ -690,7 +690,9 @@ export function MapEditor({
           }}
           onContextMenu={(e) => {
             e.preventDefault();
-            if (!mapData) return;
+            // Event actions (including setting the player start point) are only
+            // available while the Events layer is selected.
+            if (!mapData || selectedLayer !== 3) return;
             const pos = screenToTile(e.clientX, e.clientY);
             if (!pos) return;
             if (pos.x < 0 || pos.x >= mapData.width || pos.y < 0 || pos.y >= mapData.height) return;

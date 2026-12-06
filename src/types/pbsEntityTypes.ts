@@ -185,6 +185,8 @@ export interface TrainerEntry {
   loseText: string;
   items: string[];
   team: TrainerPokemon[];
+  /** Trainer-level PBS properties not yet exposed in the editor. */
+  extraFields?: { key: string; value: string }[];
 }
 
 export interface TrainerTypeEntry {

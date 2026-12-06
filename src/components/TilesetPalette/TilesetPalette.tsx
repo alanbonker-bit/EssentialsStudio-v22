@@ -413,7 +413,12 @@ export function TilesetPalette({
                   <div className="event-preset-page-meta">
                     <span>Trigger: {["Action Button", "Player Touch", "Event Touch", "Autorun", "Parallel Process"][page.trigger] ?? page.trigger}</span>
                     <span>Movement: {["Fixed", "Random", "Approach", "Custom"][page.move_type] ?? page.move_type}</span>
+                    <span>Speed: {page.move_speed}</span>
                     {page.graphic.character_name && <span>Graphic: {page.graphic.character_name}</span>}
+                    {page.condition.switch1_valid && <span>Switch {page.condition.switch1_id} ON</span>}
+                    {page.condition.switch2_valid && <span>Switch {page.condition.switch2_id} ON</span>}
+                    {page.condition.variable_valid && <span>Variable {page.condition.variable_id} ≥ {page.condition.variable_value}</span>}
+                    {page.condition.self_switch_valid && <span>Self Switch {page.condition.self_switch_ch} ON</span>}
                   </div>
                   <div className="event-preset-commands">
                     {page.list.map((command, commandIndex) => (
@@ -486,7 +491,7 @@ function EventPresetThumbnail({ projectPath, event }: { projectPath?: string; ev
       if (cancelled || !image || !canvasRef.current) return;
       const ctx = canvasRef.current.getContext("2d");
       if (!ctx) return;
-      const single = graphic.character_name.startsWith("$");
+      const single = graphic.character_name.replace(/^!/, "").startsWith("$");
       const frameWidth = image.width / (single ? 3 : 12);
       const frameHeight = image.height / (single ? 4 : 8);
       const directionRow = ({ 2: 0, 4: 1, 6: 2, 8: 3 } as Record<number, number>)[graphic.direction] ?? 0;

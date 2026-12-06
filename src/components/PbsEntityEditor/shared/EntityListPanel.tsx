@@ -33,19 +33,19 @@ export function EntityListPanel<T>({
     <div style={{
       width: 220, flexShrink: 0,
       display: "flex", flexDirection: "column",
-      borderRight: "1px solid #ccd0da",
-      background: "#e6e9ef",
+      borderRight: "1px solid var(--color-surface1)",
+      background: "var(--color-mantle)",
     }}>
       {/* Search */}
-      <div style={{ padding: "6px 8px", borderBottom: "1px solid #ccd0da" }}>
+      <div style={{ padding: "6px 8px", borderBottom: "1px solid var(--color-surface0)" }}>
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search..."
           style={{
             width: "100%", padding: "3px 6px", fontSize: 11,
-            border: "1px solid #ccd0da", borderRadius: 3,
-            background: "#fff", color: "#4c4f69", boxSizing: "border-box",
+            border: "1px solid var(--color-surface1)", borderRadius: 3,
+            background: "var(--color-base)", color: "var(--color-text)", boxSizing: "border-box",
           }}
         />
       </div>
@@ -76,8 +76,8 @@ export function EntityListPanel<T>({
               style={{
                 display: "flex", alignItems: "center", gap: 6,
                 padding: "5px 8px", cursor: "pointer",
-                background: isSelected ? "#1e66f5" : "transparent",
-                color: isSelected ? "#fff" : "#4c4f69",
+                background: isSelected ? "var(--color-accent)" : "transparent",
+                color: isSelected ? "#fff" : "var(--color-text)",
                 fontSize: 11,
               }}
             >
@@ -105,7 +105,7 @@ export function EntityListPanel<T>({
       </div>
 
       {/* Add button */}
-      <div style={{ padding: "6px 8px", borderTop: "1px solid #ccd0da" }}>
+      <div style={{ padding: "6px 8px", borderTop: "1px solid var(--color-surface0)" }}>
         <button
           onClick={onAdd}
           style={{

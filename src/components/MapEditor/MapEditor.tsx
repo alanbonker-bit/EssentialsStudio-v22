@@ -74,6 +74,9 @@ export function MapEditor({
 
   // Editor state
   const [showGrid, setShowGrid] = useState(showMapGridByDefault);
+  useEffect(() => {
+    setShowGrid(showMapGridByDefault);
+  }, [currentMapId, showMapGridByDefault]);
   const [showLayers, _setShowLayers] = useState<[boolean, boolean, boolean]>([
     true,
     true,
@@ -277,7 +280,7 @@ export function MapEditor({
     };
     animFrameRef.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animFrameRef.current);
-  }, [mapData, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2]);
+  }, [mapData, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2, renderTick]);
 
   // Resize canvas to fill container
   useEffect(() => {
@@ -292,6 +295,7 @@ export function MapEditor({
           canvas.height = height * window.devicePixelRatio;
           canvas.style.width = `${width}px`;
           canvas.style.height = `${height}px`;
+          setRenderTick((tick) => tick + 1);
         }
       }
     });

@@ -28,7 +28,7 @@ export function MapToolbar({
     <div className="map-editor-toolbar">
       <div className="toolbar-group">
         <span className="toolbar-label">Tool:</span>
-        {(["pencil", "rectangle", "bucket", "eraser", "select"] as PaintTool[]).map(
+        {(["pencil", "rectangle", "bucket", "eraser", "select", "eyedropper"] as PaintTool[]).map(
           (tool) => (
             <button
               key={tool}

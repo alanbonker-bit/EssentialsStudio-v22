@@ -1068,7 +1068,7 @@ function AppContent() {
       {showScripts && (
         <div className="editor-modal-overlay">
           <div className="editor-modal">
-            <ScriptEditor projectPath={project.path} onClose={() => setShowScripts(false)} />
+            <ScriptEditor projectPath={project.path} darkMode={darkMode} onClose={() => setShowScripts(false)} />
           </div>
         </div>
       )}

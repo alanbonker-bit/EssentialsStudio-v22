@@ -145,10 +145,19 @@ export class MapRenderer {
     const endX = Math.min(this.mapWidth, Math.ceil(viewportX + canvasW / tileSize));
     const endY = Math.min(this.mapHeight, Math.ceil(viewportY + canvasH / tileSize));
 
-    // Keep the map canvas white in both themes. Dark mode applies to the
-    // surrounding workspace, not the actual RMXP map editing surface.
-    this.ctx.fillStyle = "#ffffff";
+    // The editable map is a light RMXP-style surface; the non-editable
+    // workspace around its bounds stays dark in both app themes.
+    this.ctx.fillStyle = "#252536";
     this.ctx.fillRect(0, 0, canvasW, canvasH);
+    const mapScreenX = -viewportX * tileSize;
+    const mapScreenY = -viewportY * tileSize;
+    this.ctx.fillStyle = "#ffffff";
+    this.ctx.fillRect(
+      mapScreenX,
+      mapScreenY,
+      this.mapWidth * tileSize,
+      this.mapHeight * tileSize
+    );
 
     // Render tiles — non-active layers are dimmed so the active layer stands out
     // activeLayer: 0-2 = tile layers, 3 = events layer, -1 = All
@@ -497,24 +506,35 @@ export class MapRenderer {
   }
 
   private renderGrid(startX: number, startY: number, endX: number, endY: number, viewportX: number, viewportY: number, tileSize: number) {
-    this.ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+    const mapLeft = -viewportX * tileSize;
+    const mapTop = -viewportY * tileSize;
+    const mapRight = mapLeft + this.mapWidth * tileSize;
+    const mapBottom = mapTop + this.mapHeight * tileSize;
+
+    // Grid lines belong only to the editable map, never the dark workspace.
+    this.ctx.save();
+    this.ctx.beginPath();
+    this.ctx.rect(mapLeft, mapTop, this.mapWidth * tileSize, this.mapHeight * tileSize);
+    this.ctx.clip();
+    this.ctx.strokeStyle = "rgba(0, 0, 0, 0.14)";
     this.ctx.lineWidth = 1;
 
     for (let x = startX; x <= endX; x++) {
       const screenX = Math.round((x - viewportX) * tileSize);
       this.ctx.beginPath();
-      this.ctx.moveTo(screenX, 0);
-      this.ctx.lineTo(screenX, this.canvas.height);
+      this.ctx.moveTo(screenX, Math.max(0, mapTop));
+      this.ctx.lineTo(screenX, Math.min(this.canvas.height, mapBottom));
       this.ctx.stroke();
     }
 
     for (let y = startY; y <= endY; y++) {
       const screenY = Math.round((y - viewportY) * tileSize);
       this.ctx.beginPath();
-      this.ctx.moveTo(0, screenY);
-      this.ctx.lineTo(this.canvas.width, screenY);
+      this.ctx.moveTo(Math.max(0, mapLeft), screenY);
+      this.ctx.lineTo(Math.min(this.canvas.width, mapRight), screenY);
       this.ctx.stroke();
     }
+    this.ctx.restore();
   }
 
   screenToTile(screenX: number, screenY: number, viewportX: number, viewportY: number, zoom: number): { x: number; y: number } {

@@ -280,7 +280,7 @@ export function MapEditor({
     };
     animFrameRef.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animFrameRef.current);
-  }, [mapData, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2, renderTick]);
+  }, [mapData, tilesetImage, autotileImages, tilesetInfo, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2, renderTick]);
 
   // Resize canvas to fill container
   useEffect(() => {

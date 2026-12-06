@@ -483,7 +483,7 @@ function AppContent() {
         setLoading(false);
       }
     },
-    []
+    [confirmDestructiveActions]
   );
 
   const handleRenameMap = useCallback(async (mapId: number, currentName: string) => {

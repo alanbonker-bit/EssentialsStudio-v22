@@ -2,6 +2,7 @@
 :root {
   /* Base surfaces (lightest → darkest) */
   --color-crust: #dce0e8;
+  --map-canvas-background: #e0e2ea;
   --color-mantle: #e6e9ef;
   --color-base: #eff1f5;
   --color-surface0: #ccd0da;
@@ -55,6 +56,7 @@
 /* Catppuccin Mocha — dark theme */
 :root[data-theme="dark"] {
   --color-crust: #11111b;
+  --map-canvas-background: #252536;
   --color-mantle: #181825;
   --color-base: #1e1e2e;
   --color-surface0: #313244;

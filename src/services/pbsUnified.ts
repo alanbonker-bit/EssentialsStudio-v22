@@ -339,6 +339,7 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
       type1: types[0] ?? "NORMAL",
       type2: types[1] || undefined,
       megaStone: field(sec.fields, "MegaStone") || undefined,
+      unmegaForm: field(sec.fields, "UnmegaForm") !== "" ? parseInt(field(sec.fields, "UnmegaForm"), 10) : undefined,
       pokedex: field(sec.fields, "Pokedex") || undefined,
       color: field(sec.fields, "Color") || undefined,
       generation: field(sec.fields, "Generation") ? parseInt(field(sec.fields, "Generation"), 10) : undefined,
@@ -373,6 +374,7 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
       backSpriteOffset:  [boParts[0] ?? 0, boParts[1] ?? 0],
       shadowX:    parseInt(fieldOr(sec.fields, "ShadowX", "0"), 10),
       shadowSize: parseInt(fieldOr(sec.fields, "ShadowSize", "2"), 10),
+      frontSpriteAltitude: parseInt(fieldOr(sec.fields, "FrontSpriteAltitude", "0"), 10),
     });
   }
 

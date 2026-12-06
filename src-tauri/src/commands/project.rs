@@ -749,7 +749,7 @@ pub async fn save_map_properties(
                     .ok_or_else(|| "Cannot resize map: tile table dimensions overflow".to_string())?;
                 if table.x_size as i64 != old_width
                     || table.y_size as i64 != old_height
-                    || table.z_size < 3
+                    || table.z_size != 3
                     || table.data.len() != expected_len
                 {
                     return Err("Cannot resize map: tile table dimensions do not match the map".to_string());

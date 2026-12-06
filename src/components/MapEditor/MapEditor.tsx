@@ -559,8 +559,8 @@ export function MapEditor({
       )
     );
     setZoom(fitZoom);
-    setViewportX(mapData.width / 2 - availableWidth / (2 * TILE_SIZE * fitZoom));
-    setViewportY(mapData.height / 2 - availableHeight / (2 * TILE_SIZE * fitZoom));
+    setViewportX(mapData.width / 2 - canvas.clientWidth / (2 * TILE_SIZE * fitZoom));
+    setViewportY(mapData.height / 2 - canvas.clientHeight / (2 * TILE_SIZE * fitZoom));
   }, [mapData]);
 
   // Mouse wheel: scroll to pan, Ctrl+scroll (pinch-to-zoom) to zoom

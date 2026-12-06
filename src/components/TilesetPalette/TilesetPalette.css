@@ -201,10 +201,23 @@
 }
 
 
-.event-preset-item {
+.tileset-palette .event-preset-item {
+  display: flex;
   flex-direction: row;
   align-items: center;
   gap: 10px;
+  min-height: 58px;
+  padding: 6px 8px;
+  text-align: left;
+}
+.tileset-palette .event-preset-item .event-preset-details {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tileset-palette .event-preset-item .event-preset-thumbnail {
+  width: 52px;
+  height: 44px;
+  flex: 0 0 52px;
 }
 .event-preset-details {
   display: flex;

@@ -51,6 +51,8 @@ export interface EventMarker {
   graphicPattern: number;
   /** Pre-loaded character sprite image, if available */
   graphicImage?: HTMLImageElement | null;
+  /** Whether this event is currently selected in the editor. */
+  selected?: boolean;
 }
 
 export class MapRenderer {
@@ -145,9 +147,12 @@ export class MapRenderer {
     const endX = Math.min(this.mapWidth, Math.ceil(viewportX + canvasW / tileSize));
     const endY = Math.min(this.mapHeight, Math.ceil(viewportY + canvasH / tileSize));
 
-    // The editable map is a light RMXP-style surface; the non-editable
-    // workspace around its bounds stays dark in both app themes.
-    this.ctx.fillStyle = "#252536";
+    // The workspace outside the editable map follows the active app theme.
+    // The map surface itself remains RMXP-style white in both themes.
+    const workspaceBackground =
+      getComputedStyle(this.canvas).getPropertyValue("--map-canvas-background").trim() ||
+      "#252536";
+    this.ctx.fillStyle = workspaceBackground;
     this.ctx.fillRect(0, 0, canvasW, canvasH);
     const mapScreenX = -viewportX * tileSize;
     const mapScreenY = -viewportY * tileSize;
@@ -397,6 +402,21 @@ export class MapRenderer {
         this.ctx.setLineDash([3, 3]);
         this.ctx.strokeRect(screenX + 1, screenY + 1, tileSize - 2, tileSize - 2);
         this.ctx.setLineDash([]);
+      }
+
+      // Give the selected event a distinct outline regardless of active layer.
+      if (event.selected) {
+        this.ctx.save();
+        this.ctx.strokeStyle = "#1e66f5";
+        this.ctx.lineWidth = Math.max(2, tileSize * 0.06);
+        this.ctx.setLineDash([]);
+        this.ctx.strokeRect(
+          screenX + 2,
+          screenY + 2,
+          tileSize - 4,
+          tileSize - 4
+        );
+        this.ctx.restore();
       }
     }
   }

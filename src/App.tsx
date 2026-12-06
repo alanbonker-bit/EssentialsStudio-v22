@@ -723,6 +723,7 @@ function AppContent() {
           showMapGridByDefault={showMapGridByDefault}
           projectPath={project.path}
           selectedTileId={selectedTileId}
+          onSelectTile={setSelectedTileId}
           currentMapId={currentMapId ?? undefined}
           startPosition={startPosition ?? undefined}
           hasClipboardEvent={clipboardEvent !== null}

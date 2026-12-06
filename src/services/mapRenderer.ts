@@ -25,6 +25,7 @@ const DEBUG = false;
 
 export interface RenderOptions {
   showGrid: boolean;
+  animateAutotiles?: boolean;
   showEvents: boolean;
   showLayer: [boolean, boolean, boolean];
   activeLayer: number;
@@ -120,7 +121,7 @@ export class MapRenderer {
     const { zoom, viewportX, viewportY, showGrid, showEvents, showLayer, activeLayer } = options;
 
     // Update autotile animation
-    if (time - this.lastFrameTime > this.FRAME_DURATION) {
+    if (options.animateAutotiles !== false && time - this.lastFrameTime > this.FRAME_DURATION) {
       this.autotileFrame = (this.autotileFrame + 1) % 8;
       this.lastFrameTime = time;
     }

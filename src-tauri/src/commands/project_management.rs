@@ -67,7 +67,7 @@ pub async fn validate_project(path: String) -> Result<ProjectValidation, String>
             let has_pbs = root.join("PBS").read_dir().ok().map(|entries| {
                 entries.flatten().any(|entry| {
                     entry.path().is_file()
-                        && entry.path().extension().is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
+                        && entry.path().extension().and_then(|ext| ext.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
                 })
             }).unwrap_or(false);
             if !has_pbs {

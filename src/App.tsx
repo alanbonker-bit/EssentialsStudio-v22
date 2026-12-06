@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ProjectInfo, MapRenderData, TilesetRenderInfo, MapProperties, RpgEvent, EventInfo } from "./types";
 import { FIRST_REGULAR_TILE } from "./types";
 import { confirm } from "@tauri-apps/plugin-dialog";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   openProject,
   loadMap,
@@ -79,6 +80,9 @@ function AppContent() {
   const [showMapGridByDefault, setShowMapGridByDefault] = useState(() => {
     try { return localStorage.getItem("essentials-studio-map-grid") !== "off"; } catch { return true; }
   });
+  const [confirmDestructiveActions, setConfirmDestructiveActions] = useState(() => {
+    try { return localStorage.getItem("essentials-studio-confirm-danger") !== "off"; } catch { return true; }
+  });
 
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? "dark" : "light";
@@ -106,6 +110,25 @@ function AppContent() {
   useEffect(() => {
     try { localStorage.setItem("essentials-studio-map-grid", showMapGridByDefault ? "on" : "off"); } catch {}
   }, [showMapGridByDefault]);
+  useEffect(() => {
+    try { localStorage.setItem("essentials-studio-confirm-danger", confirmDestructiveActions ? "on" : "off"); } catch {}
+  }, [confirmDestructiveActions]);
+
+  // Warn before the native window closes while editors contain unsaved changes.
+  useEffect(() => {
+    const appWindow = getCurrentWindow();
+    let unlisten: (() => void) | undefined;
+    void appWindow.onCloseRequested(async (event) => {
+      if (dirtyCount === 0 || !confirmDestructiveActions) return;
+      event.preventDefault();
+      if (await confirm("There are unsaved changes. Close Essentials Studio without saving?")) {
+        await appWindow.destroy();
+      }
+    }).then((stopListening) => {
+      unlisten = stopListening;
+    });
+    return () => unlisten?.();
+  }, [dirtyCount, confirmDestructiveActions]);
 
   const settingsModal = showSettings && (
     <div className="editor-modal-overlay app-settings-overlay" onMouseDown={(e) => {
@@ -167,6 +190,17 @@ function AppContent() {
               <p>Start each map view with tile grid lines visible. You can still change this from the map toolbar.</p>
             </div>
             <input type="checkbox" checked={showMapGridByDefault} onChange={(e) => setShowMapGridByDefault(e.target.checked)} />
+          </label>
+        </div>
+
+        <div className="app-settings-section app-settings-danger-section">
+          <h3><span className="app-settings-danger-label">Danger</span> Safety prompts</h3>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Confirm destructive actions</strong>
+              <p>Show warnings before deleting events or maps, and before closing the app with unsaved changes. Turn this off to skip those confirmations.</p>
+            </div>
+            <input type="checkbox" checked={confirmDestructiveActions} onChange={(e) => setConfirmDestructiveActions(e.target.checked)} />
           </label>
         </div>
 
@@ -428,7 +462,7 @@ function AppContent() {
     async (mapId: number, mapName: string) => {
       const proj = projectRef.current;
       if (!proj) return;
-      if (!(await confirm(`Delete map [${String(mapId).padStart(3, "0")}] "${mapName}"?\n\nThis cannot be undone.`))) {
+      if (confirmDestructiveActions && !(await confirm(`Delete map [${String(mapId).padStart(3, "0")}] "${mapName}"?\n\nThis cannot be undone.`))) {
         return;
       }
       try {
@@ -529,7 +563,7 @@ function AppContent() {
     const md = mapDataRef.current;
     const mapId = currentMapIdRef.current;
     if (!proj || !mapId || !md) return;
-    if (!(await confirm(`Delete event "${eventName}" (ID: ${eventId})?\n\nThis cannot be undone.`))) return;
+    if (confirmDestructiveActions && !(await confirm(`Delete event "${eventName}" (ID: ${eventId})?\n\nThis cannot be undone.`))) return;
     try {
       setError(null);
       const updatedEvents = await deleteEvent(proj.path, mapId, eventId);
@@ -538,7 +572,7 @@ function AppContent() {
     } catch (err) {
       setError(`Delete event failed: ${err}`);
     }
-  }, []);
+  }, [confirmDestructiveActions]);
 
   // Set starting position: load System, patch, save, update local state
   const handleSetStartPosition = useCallback(async (x: number, y: number) => {

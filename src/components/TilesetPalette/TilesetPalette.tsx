@@ -32,6 +32,25 @@ export function TilesetPalette({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverTileId, setHoverTileId] = useState<number | null>(null);
 
+  // Alt+1..4 switches the Assets tabs without interfering with text entry.
+  useEffect(() => {
+    const handleAssetTabShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tagName = target?.tagName?.toLowerCase();
+      if (target?.isContentEditable || tagName === "input" || tagName === "textarea" || tagName === "select") return;
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      const tabs: Record<string, PaletteTab> = {
+        "1": "tiles", "2": "autotiles", "3": "properties", "4": "presets",
+      };
+      const tab = tabs[event.key];
+      if (!tab) return;
+      event.preventDefault();
+      setActiveTab(tab);
+    };
+    window.addEventListener("keydown", handleAssetTabShortcut);
+    return () => window.removeEventListener("keydown", handleAssetTabShortcut);
+  }, []);
+
   // Render the tileset grid onto canvas
   useEffect(() => {
     const canvas = canvasRef.current;

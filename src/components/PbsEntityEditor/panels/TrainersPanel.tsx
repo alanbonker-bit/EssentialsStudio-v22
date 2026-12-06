@@ -36,7 +36,7 @@ function PokemonCard({
   onChange: (p: Partial<TrainerPokemon>) => void;
   onRemove: () => void;
 }) {
-  const pDl = useId(), mDl = useId(), iDl = useId(), fDl = useId();
+  const pDl = useId(), mDl = useId(), iDl = useId();
   return (
     <div style={{
       minWidth: 175, maxWidth: 210, border: "1px solid #ccd0da", borderRadius: 6,

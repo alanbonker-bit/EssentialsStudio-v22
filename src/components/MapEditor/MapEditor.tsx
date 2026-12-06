@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MapRenderData, TilesetRenderInfo, PaintTool } from "../../types";
 import { MapRenderer, type EventMarker, type RenderOptions } from "../../services/mapRenderer";
-import { TILE_SIZE } from "../../types";
+import { TILE_SIZE, getTile } from "../../types";
 import {
   paintTile,
   paintRectangle,
@@ -30,6 +30,7 @@ interface Props {
   showMapGridByDefault?: boolean;
   projectPath?: string;
   selectedTileId: number;
+  onSelectTile: (tileId: number) => void;
   currentMapId?: number;
   startPosition?: { mapId: number; x: number; y: number };
   hasClipboardEvent?: boolean;
@@ -51,6 +52,7 @@ export function MapEditor({
   showMapGridByDefault = true,
   projectPath: _projectPath,
   selectedTileId,
+  onSelectTile,
   currentMapId,
   startPosition,
   hasClipboardEvent,
@@ -476,6 +478,13 @@ export function MapEditor({
           return;
         }
 
+        if (paintTool === "eyedropper") {
+          const sampledTile = getTile(mapData.tiles, pos.x, pos.y, selectedLayer, mapData.width, mapData.height);
+          onSelectTile(sampledTile);
+          setPaintTool("pencil");
+          return;
+        }
+
         if (paintTool === "bucket") {
           const changes = floodFill(
             mapData,
@@ -519,6 +528,7 @@ export function MapEditor({
       paintTool,
       selectedLayer,
       selectedTileId,
+      onSelectTile,
       screenToTile,
       doPaint,
       onMapDirty,

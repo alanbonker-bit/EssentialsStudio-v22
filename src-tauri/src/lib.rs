@@ -13,6 +13,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_project,
             validate_project,
+            backup_project_files,
+            list_project_backups,
+            restore_project_backup,
             load_map,
             load_tileset,
             get_asset_path,

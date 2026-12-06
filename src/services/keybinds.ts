@@ -2,7 +2,7 @@ export const DEFAULT_KEYBINDS: Record<string, string> = {
   pen: "p", rectangle: "r", fill: "b", eraser: "e", select: "m", eyedropper: "i",
   layer1: "1", layer2: "2", layer3: "3", eventsLayer: "4", allLayers: "0",
   tilesTab: "alt+1", autotilesTab: "alt+2", propertiesTab: "alt+3", presetsTab: "alt+4",
-  save: "ctrl+s", openProject: "ctrl+o",
+  save: "ctrl+s", openProject: "ctrl+o", undo: "ctrl+z", redo: "ctrl+y",
   deleteEvent: "delete", copyEvent: "ctrl+c", cutEvent: "ctrl+x", pasteEvent: "ctrl+v",
 };
 
@@ -13,7 +13,7 @@ export const KEYBIND_LABELS: Record<string, string> = {
   eventsLayer: "Events layer", allLayers: "All layers",
   tilesTab: "Assets: Tiles", autotilesTab: "Assets: Autotiles",
   propertiesTab: "Assets: Properties", presetsTab: "Assets: Presets",
-  save: "Save all", openProject: "Open project",
+  save: "Save all", openProject: "Open project", undo: "Undo map edit", redo: "Redo map edit",
   deleteEvent: "Delete selected event", copyEvent: "Copy selected event",
   cutEvent: "Cut selected event", pasteEvent: "Paste event",
 };

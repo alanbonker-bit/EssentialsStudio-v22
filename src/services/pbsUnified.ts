@@ -1,6 +1,6 @@
 /**
  * PBS Unified Loader — merges raw PbsSection[] from PBS files into typed entities.
- * Handles PE v21.1 actual field names and formats.
+ * Supports PE v21.1 and v22 PBS field names and evolution formats.
  */
 import { loadPbsFile, readRawPbsFile } from "./tauriApi";
 import type { PbsField } from "../types/pbsTypes";

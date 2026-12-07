@@ -610,22 +610,84 @@ export function pasteTileRegion(
     ? [activeLayer]
     : [0, 1, 2];
 
-  const changes: TileChange[] = [];
-  for (const l of layerIndices) {
-    const layerData = clipboard.layers[l];
+  // Paste raw IDs first, then recalculate autotile patterns for the pasted
+  // cells and their neighbors. A copied autotile pattern may not be valid at
+  // its new location, and removing an autotile can change adjacent patterns.
+  const originalTiles = new Map<number, TileChange>();
+  const affected = new Map<number, Set<string>>();
+
+  const remember = (layer: number, x: number, y: number) => {
+    const offset = layer * width * height + y * width + x;
+    if (!originalTiles.has(offset)) {
+      originalTiles.set(offset, {
+        x, y, layer,
+        oldTileId: tiles[offset] ?? 0,
+        newTileId: tiles[offset] ?? 0,
+      });
+    }
+    let cells = affected.get(layer);
+    if (!cells) {
+      cells = new Set<string>();
+      affected.set(layer, cells);
+    }
+    cells.add(`${x},${y}`);
+  };
+
+  // Snapshot every pasted cell and its 8-neighborhood before changing data.
+  for (const layer of layerIndices) {
+    const layerData = clipboard.layers[layer];
     if (!layerData || layerData.length === 0) continue;
     for (let dy = 0; dy < clipboard.height; dy++) {
       for (let dx = 0; dx < clipboard.width; dx++) {
-        const tx = origin.x + dx;
-        const ty = origin.y + dy;
-        if (tx < 0 || tx >= width || ty < 0 || ty >= height) continue;
-        const newTileId = layerData[dy * clipboard.width + dx] ?? 0;
-        const offset = l * width * height + ty * width + tx;
-        const oldTileId = tiles[offset] ?? 0;
-        if (oldTileId === newTileId) continue;
-        tiles[offset] = newTileId;
-        changes.push({ x: tx, y: ty, layer: l, oldTileId, newTileId });
+        const x = origin.x + dx;
+        const y = origin.y + dy;
+        if (x < 0 || x >= width || y < 0 || y >= height) continue;
+        remember(layer, x, y);
+        for (const [nx, ny] of NEIGHBOR_OFFSETS) {
+          const ax = x + nx;
+          const ay = y + ny;
+          if (ax >= 0 && ax < width && ay >= 0 && ay < height) {
+            remember(layer, ax, ay);
+          }
+        }
       }
+    }
+  }
+
+  // Apply the clipboard data without resolving patterns yet.
+  for (const layer of layerIndices) {
+    const layerData = clipboard.layers[layer];
+    if (!layerData || layerData.length === 0) continue;
+    for (let dy = 0; dy < clipboard.height; dy++) {
+      for (let dx = 0; dx < clipboard.width; dx++) {
+        const x = origin.x + dx;
+        const y = origin.y + dy;
+        if (x < 0 || x >= width || y < 0 || y >= height) continue;
+        const newTileId = layerData[dy * clipboard.width + dx] ?? 0;
+        const offset = layer * width * height + y * width + x;
+        tiles[offset] = newTileId;
+      }
+    }
+  }
+
+  // Resolve any autotiles affected by the paste, including the outside edge.
+  for (const [layer, cells] of affected) {
+    for (const key of cells) {
+      const [x, y] = key.split(",").map(Number);
+      const tileId = getTile(tiles, x, y, layer, width, height);
+      if (isAutotile(tileId)) {
+        resolveAutotile(mapData, x, y, layer, getAutotileIndex(tileId));
+      }
+    }
+  }
+
+  // Return one consolidated change per tile so undo restores the exact
+  // pre-paste state, including autotile neighbors.
+  const changes: TileChange[] = [];
+  for (const original of originalTiles.values()) {
+    const newTileId = getTile(tiles, original.x, original.y, original.layer, width, height);
+    if (original.oldTileId !== newTileId) {
+      changes.push({ ...original, newTileId });
     }
   }
   return changes;

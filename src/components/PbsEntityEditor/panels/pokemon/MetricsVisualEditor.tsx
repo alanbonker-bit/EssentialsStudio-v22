@@ -10,11 +10,13 @@ export function MetricsVisualEditor({
   pokemonId,
   projectPath,
   metrics,
+  essentialsVersion,
   onChange,
 }: {
   pokemonId: string;
   projectPath: string;
   metrics: Metrics;
+  essentialsVersion?: string | null;
   onChange: (m: Metrics) => void;
 }) {
   const CANVAS_W = 220;
@@ -170,11 +172,13 @@ export function MetricsVisualEditor({
           <input type="number" value={metrics.shadowX ?? 0} style={inp}
             onChange={(e) => onChange({ ...metrics, shadowX: parseInt(e.target.value, 10) || 0 })} />
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-          <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext0)" }}>Front Sprite Altitude</label>
-          <input type="number" value={metrics.frontSpriteAltitude ?? 0} style={inp}
-            onChange={(e) => onChange({ ...metrics, frontSpriteAltitude: parseInt(e.target.value, 10) || 0 })} />
-        </div>
+        {(essentialsVersion?.startsWith("22") || (metrics.frontSpriteAltitude ?? 0) !== 0) && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+            <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext0)" }}>Front Sprite Altitude (v22)</label>
+            <input type="number" value={metrics.frontSpriteAltitude ?? 0} style={inp}
+              onChange={(e) => onChange({ ...metrics, frontSpriteAltitude: parseInt(e.target.value, 10) || 0 })} />
+          </div>
+        )}
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext0)" }}>Shadow Size</label>
           <select value={metrics.shadowSize ?? 2} style={{ ...inp, width: 80 }}

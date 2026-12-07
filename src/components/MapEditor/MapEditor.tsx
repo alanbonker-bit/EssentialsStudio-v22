@@ -591,6 +591,19 @@ export function MapEditor({
     }
   }, [onMapDirty]);
 
+  // Finish the stroke even if the pointer is released outside the canvas or the window loses focus.
+  useEffect(() => {
+    const handleWindowMouseUp = (event: MouseEvent) => {
+      if (event.button === 2) finishRightClickErase();
+    };
+    window.addEventListener("mouseup", handleWindowMouseUp);
+    window.addEventListener("blur", finishRightClickErase);
+    return () => {
+      window.removeEventListener("mouseup", handleWindowMouseUp);
+      window.removeEventListener("blur", finishRightClickErase);
+    };
+  }, [finishRightClickErase]);
+
   // Fit the whole map into the visible canvas with a small margin.
   const fitMapToView = useCallback(() => {
     if (!mapData || !canvasRef.current) return;

@@ -11,6 +11,7 @@ interface Props {
   tilesetImage: HTMLImageElement | null;
   autotileImages: (HTMLImageElement | null)[];
   selectedTileId: number;
+  selectedTileBrush?: { width: number; height: number; tiles: number[] } | null;
   onSelectTile: (tileId: number) => void;
   onSelectTileBrush?: (brush: { width: number; height: number; tiles: number[] } | null) => void;
   onSelectAutotilePattern?: (exact: boolean) => void;
@@ -35,6 +36,7 @@ export function TilesetPalette({
   tilesetImage,
   autotileImages,
   selectedTileId,
+  selectedTileBrush,
   onSelectTile,
   onSelectTileBrush,
   onSelectAutotilePattern,
@@ -116,6 +118,21 @@ export function TilesetPalette({
     return () => window.removeEventListener("keydown", handleAssetTabShortcut);
   }, [keybinds]);
 
+  // Keep the visible asset tab and hover information in sync when a tile
+  // is picked from the map canvas rather than from this palette.
+  useEffect(() => {
+    setHoverTileId(null);
+    if (selectedTileId >= FIRST_REGULAR_TILE) {
+      setActiveTab("tiles");
+    } else if (selectedTileId >= 48) {
+      const slot = Math.floor(selectedTileId / 48) - 1;
+      if (slot >= 0 && slot < (tilesetInfo?.autotile_names.length ?? 0)) {
+        setActiveTab("autotiles");
+        setExpandedAutotileSlot(slot);
+      }
+    }
+  }, [selectedTileId, tilesetInfo?.autotile_names.length]);
+
   // Render the tileset grid onto canvas
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -159,7 +176,8 @@ export function TilesetPalette({
       ctx.strokeRect(sx + 1, sy + 1, TILE_SIZE - 2, TILE_SIZE - 2);
     }
 
-    // Highlight a multi-tile brush selection.
+    // Highlight a palette drag rectangle, or every regular tile contained
+    // in a brush picked from the map. This keeps both picking methods in sync.
     if (tileSelection) {
       const minX = Math.min(tileSelection.x1, tileSelection.x2);
       const minY = Math.min(tileSelection.y1, tileSelection.y2);
@@ -170,6 +188,18 @@ export function TilesetPalette({
       ctx.strokeStyle = "#1e66f5";
       ctx.lineWidth = 2;
       ctx.strokeRect(minX * TILE_SIZE + 1, minY * TILE_SIZE + 1, (maxX - minX + 1) * TILE_SIZE - 2, (maxY - minY + 1) * TILE_SIZE - 2);
+    } else if (selectedTileBrush) {
+      for (const tileId of selectedTileBrush.tiles) {
+        if (tileId < FIRST_REGULAR_TILE) continue;
+        const index = tileId - FIRST_REGULAR_TILE;
+        const x = index % 8, y = Math.floor(index / 8);
+        if (y >= rows) continue;
+        ctx.fillStyle = "rgba(137, 180, 250, 0.22)";
+        ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+        ctx.strokeStyle = "#1e66f5";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x * TILE_SIZE + 1, y * TILE_SIZE + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+      }
     }
 
     // Highlight hovered tile
@@ -180,7 +210,7 @@ export function TilesetPalette({
       ctx.fillStyle = "rgba(137, 180, 250, 0.2)";
       ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
     }
-  }, [tilesetImage, selectedTileId, hoverTileId, activeTab, tileSelection]);
+  }, [tilesetImage, selectedTileId, selectedTileBrush, hoverTileId, activeTab, tileSelection]);
 
   const getTilesetCell = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;

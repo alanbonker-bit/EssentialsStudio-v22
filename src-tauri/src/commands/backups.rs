@@ -166,11 +166,10 @@ pub async fn list_project_backups(project_path: String) -> Result<Vec<BackupInfo
         if !entry_type.is_dir() || entry_type.is_symlink() { continue; }
 
         let manifest_path = entry.path().join("manifest.json");
-        let manifest_metadata = match std::fs::symlink_metadata(&manifest_path) {
-            Ok(metadata) if metadata.is_file() && !metadata.file_type().is_symlink() => metadata,
+        match std::fs::symlink_metadata(&manifest_path) {
+            Ok(metadata) if metadata.is_file() && !metadata.file_type().is_symlink() => {}
             _ => continue,
-        };
-        let _ = manifest_metadata;
+        }
         let content = match std::fs::read(&manifest_path) {
             Ok(content) => content,
             Err(_) => continue,
@@ -180,7 +179,7 @@ pub async fn list_project_backups(project_path: String) -> Result<Vec<BackupInfo
             Err(_) => continue,
         };
         if manifest.project_path != project_path
-            || manifest.id != entry.file_name().to_string_lossy()
+            || manifest.id != entry.file_name().to_string_lossy().to_string()
             || !manifest.id.chars().all(|c| c.is_ascii_digit() || c == '-') {
             continue;
         }

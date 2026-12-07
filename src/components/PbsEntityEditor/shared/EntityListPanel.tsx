@@ -2,7 +2,7 @@
  * Reusable left-panel list for all entity editors.
  * Shows a searchable list with add/delete controls.
  */
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 interface Props<T> {
   items: T[];
@@ -24,10 +24,24 @@ export function EntityListPanel<T>({
   onSelect, onAdd, onDelete, loading, addLabel = "+ Add",
 }: Props<T>) {
   const [search, setSearch] = useState("");
+  const [scrollTop, setScrollTop] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const filtered = search
-    ? items.filter((item) => getLabel(item).toLowerCase().includes(search.toLowerCase()))
-    : items;
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return query ? items.filter((item) => getLabel(item).toLowerCase().includes(query)) : items;
+  }, [items, search, getLabel]);
+
+  // Keep large PBS lists responsive by only mounting the visible rows.
+  const rowHeight = renderPrefix ? 42 : 28;
+  const viewportHeight = 560;
+  const overscan = 8;
+  const virtualize = filtered.length > 60;
+  const startIndex = virtualize ? Math.max(0, Math.floor(scrollTop / rowHeight) - overscan) : 0;
+  const visibleCount = virtualize ? Math.ceil(viewportHeight / rowHeight) + overscan * 2 : filtered.length;
+  const visibleItems = filtered.slice(startIndex, startIndex + visibleCount);
+  const topSpacer = virtualize ? startIndex * rowHeight : 0;
+  const bottomSpacer = virtualize ? Math.max(0, (filtered.length - startIndex - visibleItems.length) * rowHeight) : 0;
 
   return (
     <div style={{
@@ -51,7 +65,7 @@ export function EntityListPanel<T>({
       </div>
 
       {/* List */}
-      <div style={{ flex: 1, overflowY: "auto" }}>
+      <div ref={listRef} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} style={{ flex: 1, overflowY: "auto" }}>
         {loading && (
           <div style={{ padding: 12, fontSize: 11, color: "#8c8fa1" }}>Loading...</div>
         )}
@@ -60,7 +74,8 @@ export function EntityListPanel<T>({
             {search ? "No matches." : "Empty."}
           </div>
         )}
-        {filtered.map((item) => {
+        {topSpacer > 0 && <div aria-hidden="true" style={{ height: topSpacer }} />}
+        {visibleItems.map((item) => {
           const id = getId(item);
           const isSelected = id === selectedId;
           return (
@@ -76,6 +91,7 @@ export function EntityListPanel<T>({
               style={{
                 display: "flex", alignItems: "center", gap: 6,
                 padding: "5px 8px", cursor: "pointer",
+                height: renderPrefix ? 42 : 28, boxSizing: "border-box",
                 background: isSelected ? "var(--color-accent)" : "transparent",
                 color: isSelected ? "#fff" : "var(--color-text)",
                 fontSize: 11,
@@ -102,6 +118,7 @@ export function EntityListPanel<T>({
             </div>
           );
         })}
+        {bottomSpacer > 0 && <div aria-hidden="true" style={{ height: bottomSpacer }} />}
       </div>
 
       {/* Add button */}

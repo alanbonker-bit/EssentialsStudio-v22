@@ -1172,3 +1172,17 @@
     flex-direction: column;
   }
 }
+
+
+.tileset-picker-graphic-thumbnail {
+  display: block;
+  width: 100%;
+  height: 58px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: var(--color-crust);
+  border-radius: 3px;
+}
+.tileset-picker-graphic-list .tileset-picker-graphic-thumbnail {
+  display: none;
+}

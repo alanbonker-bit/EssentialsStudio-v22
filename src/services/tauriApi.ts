@@ -77,6 +77,11 @@ export async function restoreProjectBackup(projectPath: string, backupId: string
   return await invoke<ProjectBackup>("restore_project_backup", { projectPath, backupId });
 }
 
+/** Permanently delete one recovery point. */
+export async function deleteProjectBackup(projectPath: string, backupId: string): Promise<void> {
+  await invoke("delete_project_backup", { projectPath, backupId });
+}
+
 /**
  * Open an RMXP project directory.
  */
@@ -526,6 +531,8 @@ async function mockInvoke(
 
     case "restore_project_backup":
       return { id: args?.backupId as string, created_at: String(Math.floor(Date.now() / 1000)), file_count: 0, files: [] };
+    case "delete_project_backup":
+      return null;
 
     case "open_project":
       return {

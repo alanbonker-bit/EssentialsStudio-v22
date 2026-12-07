@@ -38,6 +38,7 @@ export interface RenderOptions {
   startMarker?: { x: number; y: number };
   /** Tile selection rectangle to draw as a dashed overlay */
   selectionRect?: { x1: number; y1: number; x2: number; y2: number } | null;
+  rectanglePreviewRect?: { x1: number; y1: number; x2: number; y2: number } | null;
   /** Placement preview for the currently selected multi-tile brush. */
   brushPreviewRect?: { x1: number; y1: number; x2: number; y2: number } | null;
 }
@@ -223,6 +224,9 @@ export class MapRenderer {
     // Render tile selection rectangle
     if (options.selectionRect) {
       this.renderSelectionRect(options.selectionRect, viewportX, viewportY, tileSize);
+    }
+    if (options.rectanglePreviewRect) {
+      this.renderSelectionRect(options.rectanglePreviewRect, viewportX, viewportY, tileSize);
     }
     if (options.brushPreviewRect) {
       this.renderBrushPreview(options.brushPreviewRect, viewportX, viewportY, tileSize);

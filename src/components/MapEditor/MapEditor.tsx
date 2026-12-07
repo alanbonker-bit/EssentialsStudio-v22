@@ -119,6 +119,8 @@ export function MapEditor({
   const paintChanges = useRef<MapAction["changes"]>([]);
   const isRightClickErasing = useRef(false);
   const isRightClickPicking = useRef(false);
+  const rightClickSelectionStart = useRef<{ x: number; y: number } | null>(null);
+  const rightClickSelectionEnd = useRef<{ x: number; y: number } | null>(null);
   const rightClickEraseChanges = useRef<MapAction["changes"]>([]);
   const rectStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -603,12 +605,36 @@ export function MapEditor({
     }
   }, [onMapDirty]);
 
-  // Use pointer capture for right-click erasing so the stroke continues reliably
-  // while the mouse is held, including when the pointer briefly leaves the canvas.
-  const pickWithRightClick = useCallback((x: number, y: number) => {
-    if (!mapData || selectedLayer < 0 || selectedLayer > 2 || x < 0 || x >= mapData.width || y < 0 || y >= mapData.height) return;
-    onSelectTile(getTile(mapData.tiles, x, y, selectedLayer, mapData.width, mapData.height));
-    onSelectTileBrush?.(null);
+  // Right-click picking mirrors the eyedropper's rectangular region selection.
+  const getClampedMapTile = useCallback((clientX: number, clientY: number) => {
+    if (!mapData) return null;
+    const pos = screenToTile(clientX, clientY);
+    if (!pos) return null;
+    return {
+      x: Math.max(0, Math.min(mapData.width - 1, pos.x)),
+      y: Math.max(0, Math.min(mapData.height - 1, pos.y)),
+    };
+  }, [mapData, screenToTile]);
+
+  const finishRightClickPicking = useCallback(() => {
+    if (!isRightClickPicking.current) return;
+    isRightClickPicking.current = false;
+    const start = rightClickSelectionStart.current;
+    const end = rightClickSelectionEnd.current;
+    rightClickSelectionStart.current = null;
+    rightClickSelectionEnd.current = null;
+    if (mapData && start && end && selectedLayer >= 0 && selectedLayer <= 2) {
+      const clipboard = copyTileRegion(mapData, {
+        x1: start.x, y1: start.y, x2: end.x, y2: end.y,
+      }, selectedLayer);
+      const tiles = clipboard.layers[selectedLayer] ?? [];
+      onSelectTile(tiles[0] ?? 0);
+      onSelectTileBrush?.(clipboard.width * clipboard.height > 1
+        ? { width: clipboard.width, height: clipboard.height, tiles }
+        : null);
+    }
+    setSelectionStart(null);
+    setSelectionEnd(null);
   }, [mapData, selectedLayer, onSelectTile, onSelectTileBrush]);
 
   const handleRightClickPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -621,10 +647,15 @@ export function MapEditor({
       rightClickEraseChanges.current = [];
       if (pos) eraseWithRightClick(pos.x, pos.y);
     } else {
+      const tile = getClampedMapTile(e.clientX, e.clientY);
+      if (!tile) return;
       isRightClickPicking.current = true;
-      if (pos) pickWithRightClick(pos.x, pos.y);
+      rightClickSelectionStart.current = tile;
+      rightClickSelectionEnd.current = tile;
+      setSelectionStart(tile);
+      setSelectionEnd(tile);
     }
-  }, [rightClickAction, mapData, selectedLayer, screenToTile, eraseWithRightClick, pickWithRightClick]);
+  }, [rightClickAction, mapData, selectedLayer, screenToTile, eraseWithRightClick, getClampedMapTile]);
 
   const handleRightClickPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isRightClickErasing.current && !isRightClickPicking.current) return;
@@ -632,27 +663,36 @@ export function MapEditor({
     const pos = screenToTile(e.clientX, e.clientY);
     if (!pos) return;
     if (isRightClickErasing.current) eraseWithRightClick(pos.x, pos.y);
-    if (isRightClickPicking.current) pickWithRightClick(pos.x, pos.y);
-  }, [screenToTile, eraseWithRightClick, pickWithRightClick]);
+    if (isRightClickPicking.current) {
+      const tile = getClampedMapTile(e.clientX, e.clientY);
+      if (tile) {
+        rightClickSelectionEnd.current = tile;
+        setSelectionEnd(tile);
+      }
+    }
+  }, [screenToTile, eraseWithRightClick, getClampedMapTile]);
 
   const handleRightClickPointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 2) return;
-    isRightClickPicking.current = false;
+    finishRightClickPicking();
     finishRightClickErase();
-  }, [finishRightClickErase]);
+  }, [finishRightClickPicking, finishRightClickErase]);
 
   const handleRightClickLostPointerCapture = useCallback(() => {
-    isRightClickPicking.current = false;
+    finishRightClickPicking();
     finishRightClickErase();
-  }, [finishRightClickErase]);
+  }, [finishRightClickPicking, finishRightClickErase]);
 
   // Finish the stroke even if the pointer is released outside the canvas or the window loses focus.
   useEffect(() => {
     const handleWindowMouseUp = (event: MouseEvent) => {
-      if (event.button === 2) finishRightClickErase();
+      if (event.button === 2) {
+        finishRightClickPicking();
+        finishRightClickErase();
+      }
     };
     const handleWindowBlur = () => {
-      isRightClickPicking.current = false;
+      finishRightClickPicking();
       finishRightClickErase();
     };
     window.addEventListener("mouseup", handleWindowMouseUp);
@@ -661,7 +701,7 @@ export function MapEditor({
       window.removeEventListener("mouseup", handleWindowMouseUp);
       window.removeEventListener("blur", handleWindowBlur);
     };
-  }, [finishRightClickErase]);
+  }, [finishRightClickPicking, finishRightClickErase]);
 
   // Fit the whole map into the visible canvas with a small margin.
   const fitMapToView = useCallback(() => {

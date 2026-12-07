@@ -30,12 +30,12 @@ function getEffectiveness(attacker: TypeEntry, defenders: TypeEntry[]): Map<stri
 }
 
 function effectivenessColor(mult: number): string {
-  if (mult === 0) return "#1e1e2e";       // immune — black
-  if (mult >= 4) return "#e64553";        // 4× — deep red
-  if (mult >= 2) return "#fe640b";        // 2× — orange
-  if (mult <= 0.25) return "#179299";     // 0.25× — teal
-  if (mult <= 0.5) return "#8839ef";      // 0.5× — purple
-  return "#dce0e8";                        // 1× — neutral gray
+  if (mult === 0) return "#242438";       // immune
+  if (mult >= 4) return "#9f4654";        // 4× — muted red
+  if (mult >= 2) return "#9b5b32";        // 2× — muted orange
+  if (mult <= 0.25) return "#286b70";     // 0.25× — muted teal
+  if (mult <= 0.5) return "#62458d";      // 0.5× — muted purple
+  return "#343746";                        // 1× — dark neutral
 }
 
 function effectivenessLabel(mult: number): string {

@@ -45,17 +45,46 @@ fn safe_relative_path(value: &str) -> Result<PathBuf, String> {
     Ok(path.to_path_buf())
 }
 
+/// Resolve a project-relative path while rejecting symlinks in every existing
+/// component. This prevents backup/restore operations from escaping the project
+/// through a linked directory or file.
+fn checked_path_without_symlinks(root: &Path, relative: &Path) -> Result<PathBuf, String> {
+    let canonical_root = std::fs::canonicalize(root)
+        .map_err(|e| format!("Could not resolve project folder: {e}"))?;
+    let mut candidate = canonical_root;
+    for component in relative.components() {
+        let Component::Normal(name) = component else {
+            return Err("Invalid project-relative path component".into());
+        };
+        candidate.push(name);
+        match std::fs::symlink_metadata(&candidate) {
+            Ok(metadata) if metadata.file_type().is_symlink() => {
+                return Err(format!("Backup operation refused a symbolic link: {}", candidate.display()));
+            }
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("Could not inspect project path {}: {error}", candidate.display())),
+        }
+    }
+    Ok(candidate)
+}
+
 fn make_snapshot(project_path: &str, relative_files: &[String]) -> Result<Option<BackupInfo>, String> {
     let project = PathBuf::from(project_path);
     if !project.is_dir() {
         return Err("Cannot create a backup because the project folder is unavailable".into());
     }
+    let project = std::fs::canonicalize(&project)
+        .map_err(|e| format!("Could not resolve project folder: {e}"))?;
 
     let mut existing = Vec::new();
     for relative in relative_files {
         let safe = safe_relative_path(relative)?;
-        let source = project.join(&safe);
-        if source.is_file() && !existing.iter().any(|(path, _): &(String, PathBuf)| path == relative) {
+        let source = checked_path_without_symlinks(&project, &safe)?;
+        let is_file = std::fs::symlink_metadata(&source)
+            .map(|metadata| metadata.is_file() && !metadata.file_type().is_symlink())
+            .unwrap_or(false);
+        if is_file && !existing.iter().any(|(path, _): &(String, PathBuf)| path == relative) {
             existing.push((relative.clone(), source));
         }
     }
@@ -164,23 +193,33 @@ pub async fn restore_project_backup(project_path: String, backup_id: String) -> 
         return Err("This recovery point does not belong to the selected project".into());
     }
 
-    let project = PathBuf::from(&project_path);
+    let project = std::fs::canonicalize(PathBuf::from(&project_path))
+        .map_err(|e| format!("Could not resolve project folder: {e}"))?;
+    let snapshot_files = std::fs::canonicalize(snapshot_dir.join("files"))
+        .map_err(|e| format!("Recovery point files are unavailable: {e}"))?;
     let mut restore_files = Vec::new();
     for relative in &manifest.files {
         let safe = safe_relative_path(relative)?;
-        let source = snapshot_dir.join("files").join(&safe);
-        if !source.is_file() {
-            return Err(format!("Recovery point is missing {relative}; nothing was restored"));
+        let source = checked_path_without_symlinks(&snapshot_files, &safe)?;
+        let source_is_file = std::fs::symlink_metadata(&source)
+            .map(|metadata| metadata.is_file() && !metadata.file_type().is_symlink())
+            .unwrap_or(false);
+        if !source_is_file {
+            return Err(format!("Recovery point is missing or has an unsafe copy of {relative}; nothing was restored"));
         }
-        restore_files.push((relative.clone(), source, project.join(safe)));
+        let destination = checked_path_without_symlinks(&project, &safe)?;
+        restore_files.push((relative.clone(), source, destination, safe));
     }
 
     // Preserve the current state as another recovery point before overwriting it.
     let _safety_backup = make_snapshot(&project_path, &manifest.files)?;
-    for (relative, source, destination) in restore_files {
+    for (relative, source, destination, safe) in restore_files {
         if let Some(parent) = destination.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("Could not prepare restore folder: {e}"))?;
         }
+        // Recheck after directory creation so a newly introduced symlink cannot
+        // redirect the restore outside the selected project.
+        let destination = checked_path_without_symlinks(&project, &safe)?;
         std::fs::copy(&source, &destination).map_err(|e| format!("Could not restore {relative}: {e}"))?;
     }
 
@@ -190,4 +229,46 @@ pub async fn restore_project_backup(project_path: String, backup_id: String) -> 
         file_count: manifest.files.len(),
         files: manifest.files,
     })
+}
+
+#[cfg(test)]
+mod backup_path_tests {
+    use super::*;
+
+    #[test]
+    fn rejects_parent_and_rooted_paths() {
+        for path in ["../outside.txt", "folder/../../outside.txt", "/outside.txt", ""] {
+            assert!(safe_relative_path(path).is_err(), "accepted unsafe path: {path}");
+        }
+        assert!(safe_relative_path("Data/Actors.rxdata").is_ok());
+    }
+
+    #[test]
+    fn rejects_symlinked_project_components() {
+        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let base = std::env::temp_dir().join(format!("auboes-backup-path-test-{unique}"));
+        let project = base.join("project");
+        let outside = base.join("outside");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("secret.txt"), "outside").unwrap();
+
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&outside, project.join("linked")).unwrap();
+
+        #[cfg(windows)]
+        {
+            let _ = std::os::windows::fs::symlink_dir(&outside, project.join("linked"));
+        }
+
+        let result = checked_path_without_symlinks(&project, Path::new("linked/secret.txt"));
+        #[cfg(unix)]
+        assert!(result.is_err());
+        #[cfg(windows)]
+        if project.join("linked").exists() {
+            assert!(result.is_err());
+        }
+
+        let _ = std::fs::remove_dir_all(base);
+    }
 }

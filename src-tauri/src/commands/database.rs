@@ -244,3 +244,56 @@ fn merge_database_value(original: &RubyValue, json: &serde_json::Value) -> RubyV
         (_, json_val) => RubyValue::from_json_value(json_val),
     }
 }
+
+#[cfg(test)]
+mod database_merge_tests {
+    use super::*;
+    use crate::marshal::types::{ruby_str, RubyString};
+
+    #[test]
+    fn hash_merge_preserves_existing_ruby_key_types() {
+        let original = RubyValue::Hash(vec![
+            (RubyValue::Integer(1), RubyValue::Integer(10)),
+            (RubyValue::Symbol("name".into()), ruby_str("Old")),
+            (
+                RubyValue::String(RubyString::with_encoding(b"active".to_vec(), "UTF-8".into())),
+                RubyValue::True,
+            ),
+        ]);
+        let json = serde_json::json!({
+            "1": 99,
+            "name": "New",
+            "active": false,
+            "added": "value"
+        });
+
+        let merged = merge_database_value(&original, &json);
+        let pairs = merged.as_hash().expect("merged value remains a Ruby hash");
+
+        assert!(matches!(pairs[0].0, RubyValue::Integer(1)));
+        assert_eq!(pairs[0].1.as_int(), Some(99));
+        assert!(matches!(&pairs[1].0, RubyValue::Symbol(name) if name == "name"));
+        assert_eq!(pairs[1].1.as_string().as_deref(), Some("New"));
+        assert!(matches!(&pairs[2].0, RubyValue::String(_)));
+        assert_eq!(pairs[2].1.as_bool(), Some(false));
+        assert!(matches!(&pairs[3].0, RubyValue::String(_)));
+        assert_eq!(pairs[3].1.as_string().as_deref(), Some("value"));
+    }
+
+    #[test]
+    fn hash_merge_keeps_unrepresented_original_pairs() {
+        let original = RubyValue::Hash(vec![
+            (RubyValue::Integer(7), RubyValue::Integer(70)),
+            (RubyValue::Symbol("untouched".into()), RubyValue::True),
+        ]);
+        let json = serde_json::json!({"7": 71});
+
+        let merged = merge_database_value(&original, &json);
+        let pairs = merged.as_hash().expect("merged value remains a Ruby hash");
+        assert_eq!(pairs.len(), 2);
+        assert!(matches!(pairs[0].0, RubyValue::Integer(7)));
+        assert_eq!(pairs[0].1.as_int(), Some(71));
+        assert!(matches!(&pairs[1].0, RubyValue::Symbol(name) if name == "untouched"));
+        assert_eq!(pairs[1].1.as_bool(), Some(true));
+    }
+}

@@ -591,6 +591,33 @@ export function MapEditor({
     }
   }, [onMapDirty]);
 
+  // Use pointer capture for right-click erasing so the stroke continues reliably
+  // while the mouse is held, including when the pointer briefly leaves the canvas.
+  const handleRightClickPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.button !== 2 || rightClickAction !== "erase" || !mapData || selectedLayer < 0 || selectedLayer > 2) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    isRightClickErasing.current = true;
+    rightClickEraseChanges.current = [];
+    const pos = screenToTile(e.clientX, e.clientY);
+    if (pos) eraseWithRightClick(pos.x, pos.y);
+  }, [rightClickAction, mapData, selectedLayer, screenToTile, eraseWithRightClick]);
+
+  const handleRightClickPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isRightClickErasing.current) return;
+    e.preventDefault();
+    const pos = screenToTile(e.clientX, e.clientY);
+    if (pos) eraseWithRightClick(pos.x, pos.y);
+  }, [screenToTile, eraseWithRightClick]);
+
+  const handleRightClickPointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.button === 2) finishRightClickErase();
+  }, [finishRightClickErase]);
+
+  const handleRightClickLostPointerCapture = useCallback(() => {
+    finishRightClickErase();
+  }, [finishRightClickErase]);
+
   // Finish the stroke even if the pointer is released outside the canvas or the window loses focus.
   useEffect(() => {
     const handleWindowMouseUp = (event: MouseEvent) => {
@@ -647,15 +674,6 @@ export function MapEditor({
   // Mouse down: start painting or panning
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
-      if (e.button === 2 && rightClickAction === "erase" && mapData && selectedLayer >= 0 && selectedLayer <= 2) {
-        e.preventDefault();
-        isRightClickErasing.current = true;
-        rightClickEraseChanges.current = [];
-        const pos = screenToTile(e.clientX, e.clientY);
-        if (pos) eraseWithRightClick(pos.x, pos.y);
-        return;
-      }
-
       if (e.button === 1) {
         e.preventDefault();
         isPanning.current = true;
@@ -753,7 +771,6 @@ export function MapEditor({
 
       const pos = screenToTile(e.clientX, e.clientY);
       if (pos && mapData) {
-        if (isRightClickErasing.current) eraseWithRightClick(pos.x, pos.y);
         if (
           pos.x >= 0 &&
           pos.x < mapData.width &&
@@ -895,6 +912,10 @@ export function MapEditor({
           ref={canvasRef}
           className="map-editor-canvas"
           onWheel={handleWheel}
+          onPointerDown={handleRightClickPointerDown}
+          onPointerMove={handleRightClickPointerMove}
+          onPointerUp={handleRightClickPointerUp}
+          onLostPointerCapture={handleRightClickLostPointerCapture}
           onMouseMove={handleMouseMove}
           onMouseDown={handleMouseDown}
           onMouseUp={handleMouseUp}

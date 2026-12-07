@@ -84,7 +84,7 @@ function RegionPinCanvas({
       ctx.font = `${isSelected ? "bold " : ""}9px sans-serif`;
       ctx.fillText(String(entry.mapId), x + 7, y + 4);
     }
-  }, [entries, imgLoaded, imgDims, selectedMapId]);
+  }, [entries, imgLoaded, imgDims, selectedMapId, regionIndex]);
 
   // Convert mouse event position to image-space coordinates
   const getPos = (e: React.MouseEvent<HTMLCanvasElement>): [number, number] => {

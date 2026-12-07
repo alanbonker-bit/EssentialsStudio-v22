@@ -1,23 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { loadCharacterImage } from "../../../services/imageLoader";
+import { loadCharacterImage, loadTilesetImage } from "../../../services/imageLoader";
 
-/** Renders a character sprite preview in a small canvas */
+/** Renders either a character frame or a regular tileset tile in the event preview. */
 export function SpritePreview({
   projectPath,
   characterName,
   direction,
   tileId,
+  tilesetName,
 }: {
   projectPath: string;
   characterName: string;
   direction: number;
   tileId: number;
+  tilesetName: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!characterName || !canvasRef.current) {
+    if ((!characterName && tileId < 384) || !canvasRef.current) {
       setError(false);
       return;
     }
@@ -25,7 +27,9 @@ export function SpritePreview({
     let cancelled = false;
     (async () => {
       try {
-        const img = await loadCharacterImage(projectPath, characterName);
+        const img = tileId >= 384
+          ? await loadTilesetImage(projectPath, tilesetName)
+          : await loadCharacterImage(projectPath, characterName);
         if (cancelled || !img || !canvasRef.current) return;
 
         const canvas = canvasRef.current;
@@ -39,31 +43,40 @@ export function SpritePreview({
         canvas.style.width = `${displaySize}px`;
         canvas.style.height = `${displaySize}px`;
         ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        const isSingle = img.width <= 32 && img.height <= 32;
-        const cols = isSingle ? 1 : 4;
-        const rows = isSingle ? 1 : 4;
-        const frameW = img.width / cols;
-        const frameH = img.height / rows;
+        let sx = 0;
+        let sy = 0;
+        let sw = img.width;
+        let sh = img.height;
 
-        const dirRow: Record<number, number> = { 2: 0, 4: 1, 6: 2, 8: 3 };
-        const row = isSingle ? 0 : (dirRow[direction] ?? 0);
-        const col = isSingle ? 0 : 1;
+        if (tileId >= 384) {
+          const columns = Math.max(1, Math.floor(img.width / 32));
+          const index = tileId - 384;
+          sx = (index % columns) * 32;
+          sy = Math.floor(index / columns) * 32;
+          sw = 32;
+          sh = 32;
+          if (sy + sh > img.height) throw new Error("Tile is outside the tileset image");
+        } else {
+          const isSingle = img.width <= 32 && img.height <= 32;
+          const cols = isSingle ? 1 : 4;
+          const rows = isSingle ? 1 : 4;
+          sw = img.width / cols;
+          sh = img.height / rows;
+          const dirRow: Record<number, number> = { 2: 0, 4: 1, 6: 2, 8: 3 };
+          const row = isSingle ? 0 : (dirRow[direction] ?? 0);
+          const col = isSingle ? 0 : 1;
+          sx = col * sw;
+          sy = row * sh;
+        }
 
-        const srcX = col * frameW;
-        const srcY = row * frameH;
-
-        const scale = Math.min(
-          (displaySize * dpr) / frameW,
-          (displaySize * dpr) / frameH
-        );
-        const destW = frameW * scale;
-        const destH = frameH * scale;
+        const scale = Math.min((displaySize * dpr) / sw, (displaySize * dpr) / sh);
+        const destW = sw * scale;
+        const destH = sh * scale;
         const destX = (displaySize * dpr - destW) / 2;
         const destY = (displaySize * dpr - destH) / 2;
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, srcX, srcY, frameW, frameH, destX, destY, destW, destH);
+        ctx.drawImage(img, sx, sy, sw, sh, destX, destY, destW, destH);
         setError(false);
       } catch {
         setError(true);
@@ -71,27 +84,15 @@ export function SpritePreview({
     })();
 
     return () => { cancelled = true; };
-  }, [projectPath, characterName, direction]);
+  }, [projectPath, characterName, direction, tileId, tilesetName]);
 
-  if (!characterName) {
-    if (tileId > 0) {
-      return <span>Tile {tileId}</span>;
-    }
-    return <span>(none)</span>;
-  }
-
+  if (!characterName && tileId < 384) return <span>(none)</span>;
   if (error) {
     return (
       <span style={{ fontSize: 8, textAlign: "center", padding: 2 }}>
-        {characterName.split("_").pop()}
+        {tileId >= 384 ? `Tile ${tileId}` : characterName.split("_").pop()}
       </span>
     );
   }
-
-  return (
-    <canvas
-      ref={canvasRef}
-      style={{ imageRendering: "pixelated" }}
-    />
-  );
+  return <canvas ref={canvasRef} style={{ imageRendering: "pixelated" }} />;
 }

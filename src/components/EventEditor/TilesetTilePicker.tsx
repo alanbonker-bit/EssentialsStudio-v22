@@ -86,7 +86,7 @@ export function TilesetTilePicker({
   const chooseFromCanvas = (event: React.MouseEvent<HTMLCanvasElement>) => {
     if (!image || !canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
-    const columns = Math.max(1, Math.floor(image.width / TILE_SIZE));
+    const columns = 8;
     const x = Math.floor(((event.clientX - rect.left) / rect.width) * image.width / TILE_SIZE);
     const y = Math.floor(((event.clientY - rect.top) / rect.height) * image.height / TILE_SIZE);
     if (x < 0 || x >= columns || y < 0) return;

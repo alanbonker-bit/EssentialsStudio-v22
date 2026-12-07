@@ -645,8 +645,6 @@ export async function loadMapMeta(
       showArea: fieldBool(sec.fields, "ShowArea"),
       canBicycle: fieldBool(sec.fields, "Bicycle"),
       bicycleAlways: fieldBool(sec.fields, "BicycleAlways") || undefined,
-      bicycleBridge: fieldBool(sec.fields, "BicycleBridge") || undefined,
-      canFly: fieldBool(sec.fields, "Fly"),
       diveMap: parseOptionalInt(field(sec.fields, "DiveMap")),
       healingSpot,
       weather: weatherParts[0] || undefined,

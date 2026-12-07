@@ -22,7 +22,6 @@ import { LearnsetTable } from "./pokemon/LearnsetTable";
 import { StatsTab } from "./pokemon/StatsTab";
 import { EvolutionsTab } from "./pokemon/EvolutionsTab";
 import { FormsTab } from "./pokemon/FormsTab";
-import { EvYieldEditor } from "./pokemon/EvYieldEditor";
 
 const getId = (p: PokemonEntry) => p.id;
 

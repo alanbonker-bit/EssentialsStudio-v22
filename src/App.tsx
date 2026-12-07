@@ -911,6 +911,7 @@ function AppContent() {
         y: tileY,
         page_count: clipboardEvent.pages.length,
         graphic_name: firstPage?.graphic.character_name ?? "",
+        graphic_tile_id: firstPage?.graphic.tile_id ?? 0,
         graphic_direction: firstPage?.graphic.direction ?? 2,
         graphic_pattern: firstPage?.graphic.pattern ?? 0,
       };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { TilesetRenderInfo, RpgEvent } from "../../types";
 import { TILE_SIZE, FIRST_REGULAR_TILE } from "../../types";
 import { renderAutotilePattern } from "../../services/autotileData";
@@ -349,8 +349,8 @@ export function TilesetPalette({
         <div className="palette-scroll">
           <div className="autotile-list">
             {tilesetInfo.autotile_names.map((name, idx) => (
+              <Fragment key={idx}>
               <div
-                key={idx}
                 className={`autotile-item ${
                   selectedTileId >= (idx + 1) * 48 &&
                   selectedTileId < (idx + 2) * 48
@@ -391,6 +391,7 @@ export function TilesetPalette({
                   ))}
                 </div>
               )}
+              </Fragment>
             ))}
           </div>
         </div>

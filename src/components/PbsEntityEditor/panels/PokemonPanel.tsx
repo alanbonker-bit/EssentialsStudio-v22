@@ -244,11 +244,6 @@ export function PokemonPanel() {
                     </div>
                   </details>
                   <details className="pokemon-editor-section">
-                    <summary>Training & Traits</summary>
-                    <div className="pokemon-editor-section-content">
-                    </div>
-                  </details>
-                  <details className="pokemon-editor-section">
                     <summary>Pokédex</summary>
                     <div className="pokemon-editor-section-content">
                   <Row2>

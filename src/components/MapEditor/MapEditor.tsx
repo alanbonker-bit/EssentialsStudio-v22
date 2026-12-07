@@ -276,7 +276,6 @@ export function MapEditor({
     ? { x1: selectionStart.x, y1: selectionStart.y, x2: selectionEnd.x, y2: selectionEnd.y }
     : null;
   const brushPreviewRect = cursorTile
-    && paintTool === "pencil"
     && selectedLayer >= 0 && selectedLayer <= 2
     && selectedTileBrush && selectedTileBrush.width * selectedTileBrush.height > 1
     ? {

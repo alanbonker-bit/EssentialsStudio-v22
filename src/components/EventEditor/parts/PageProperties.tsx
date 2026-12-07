@@ -101,9 +101,9 @@ export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, s
         <div className="prop-row">
           <div
             className="event-graphic-preview"
-            onClick={() => setShowCharPicker(true)}
             style={{ cursor: "pointer" }}
-            title="Click to change graphic"
+            onClick={() => page.graphic.tile_id > 0 ? setShowTilesetPicker(true) : setShowCharPicker(true)}
+            title={page.graphic.tile_id > 0 ? "Click to change tileset tile" : "Click to change character graphic"}
           >
             <SpritePreview
               projectPath={projectPath}
@@ -114,7 +114,7 @@ export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, s
             />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ display: "flex", gap: 4, marginBottom: 4, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 4, marginBottom: 6, alignItems: "center", width: "100%" }}>
               <AssetPicker
                 projectPath={projectPath}
                 assetType="character"
@@ -125,21 +125,21 @@ export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, s
               />
               <button
                 className="event-editor-btn"
-                style={{ padding: "2px 6px", fontSize: 10 }}
+                style={{ padding: "4px 9px", fontSize: 11, flexShrink: 0 }}
                 onClick={() => setShowCharPicker(true)}
                 title="Browse character graphics"
               >
-                …
-              </button>
-              <button
-                className="event-editor-btn"
-                style={{ padding: "2px 6px", fontSize: 10 }}
-                onClick={() => setShowTilesetPicker(true)}
-                title="Choose a tile from this map's tileset"
-              >
-                Tileset…
+                Browse…
               </button>
             </div>
+            <button
+              className="event-editor-btn"
+              style={{ width: "100%", padding: "6px 8px", fontSize: 11, marginBottom: 6 }}
+              onClick={() => setShowTilesetPicker(true)}
+              title="Choose a tile from this map's assigned tileset"
+            >
+              ▦  Choose Tileset Tile…
+            </button>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <span style={{ fontSize: 10, color: "#8c8fa1" }}>Dir:</span>
               <select

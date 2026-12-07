@@ -30,6 +30,8 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
   const [loadingSource, setLoadingSource] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Prevent slower script loads from overwriting a more recent selection.
+  const selectionRequestRef = useRef(0);
 
   // Cache: scriptId → source (both loaded originals and edits)
   const cacheRef = useRef<Map<number, string>>(new Map());
@@ -84,6 +86,8 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
   // Select a script: load from cache or backend
   const handleSelect = useCallback(
     async (id: number) => {
+      const requestId = ++selectionRequestRef.current;
+
       // Save current editor state to cache before switching
       if (selectedId !== null && currentSource !== null) {
         cacheRef.current.set(selectedId, currentSource);
@@ -95,20 +99,23 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
       const cached = cacheRef.current.get(id);
       if (cached !== undefined) {
         setCurrentSource(cached);
+        setLoadingSource(false);
         return;
       }
 
-      // Load from backend
+      // Load from backend. Ignore stale responses if another script was selected.
       setLoadingSource(true);
       try {
         const source = await loadScriptSource(projectPath, id);
         cacheRef.current.set(id, source);
         originalsRef.current.set(id, source);
-        setCurrentSource(source);
+        if (selectionRequestRef.current === requestId) setCurrentSource(source);
       } catch (err) {
-        setCurrentSource(`# Error loading script: ${err}`);
+        if (selectionRequestRef.current === requestId) {
+          setCurrentSource(`# Error loading script: ${err}`);
+        }
       } finally {
-        setLoadingSource(false);
+        if (selectionRequestRef.current === requestId) setLoadingSource(false);
       }
     },
     [projectPath, selectedId, currentSource]

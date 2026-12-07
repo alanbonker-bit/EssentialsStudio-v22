@@ -36,6 +36,7 @@ pub struct EventInfo {
     pub y: i64,
     pub page_count: usize,
     pub graphic_name: String,
+    pub graphic_tile_id: i64,
     pub graphic_direction: i64,
     pub graphic_pattern: i64,
 }
@@ -983,15 +984,16 @@ fn event_infos(map: &RpgMap) -> Vec<EventInfo> {
     map.events
         .values()
         .map(|e| {
-            let (graphic_name, graphic_dir, graphic_pattern) =
+            let (graphic_name, graphic_tile_id, graphic_dir, graphic_pattern) =
                 if let Some(page) = e.pages.first() {
                     (
                         page.graphic.character_name.clone(),
+                        page.graphic.tile_id,
                         page.graphic.direction,
                         page.graphic.pattern,
                     )
                 } else {
-                    (String::new(), 2, 0)
+                    (String::new(), 0, 2, 0)
                 };
 
             EventInfo {
@@ -1001,6 +1003,7 @@ fn event_infos(map: &RpgMap) -> Vec<EventInfo> {
                 y: e.y,
                 page_count: e.pages.len(),
                 graphic_name,
+                graphic_tile_id,
                 graphic_direction: graphic_dir,
                 graphic_pattern,
             }

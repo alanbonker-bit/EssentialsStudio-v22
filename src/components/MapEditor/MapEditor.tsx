@@ -275,6 +275,17 @@ export function MapEditor({
   const selectionRect = (selectionStart && selectionEnd)
     ? { x1: selectionStart.x, y1: selectionStart.y, x2: selectionEnd.x, y2: selectionEnd.y }
     : null;
+  const brushPreviewRect = cursorTile
+    && paintTool === "pencil"
+    && selectedLayer >= 0 && selectedLayer <= 2
+    && selectedTileBrush && selectedTileBrush.width * selectedTileBrush.height > 1
+    ? {
+        x1: cursorTile.x,
+        y1: cursorTile.y,
+        x2: cursorTile.x + selectedTileBrush.width - 1,
+        y2: cursorTile.y + selectedTileBrush.height - 1,
+      }
+    : null;
   renderStateRef.current = {
     options: {
       showGrid,
@@ -288,6 +299,7 @@ export function MapEditor({
       workspaceBackground: darkMode ? "#252536" : "#e0e2ea",
       startMarker,
       selectionRect,
+      brushPreviewRect,
     },
     events,
   };
@@ -312,7 +324,7 @@ export function MapEditor({
     };
     animFrameRef.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animFrameRef.current);
-  }, [mapData, tilesetImage, autotileImages, tilesetInfo, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2, renderTick, darkMode]);
+  }, [mapData, tilesetImage, autotileImages, tilesetInfo, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2, brushPreviewRect?.x1, brushPreviewRect?.y1, brushPreviewRect?.x2, brushPreviewRect?.y2, renderTick, darkMode]);
 
   // Resize canvas to fill container
   useEffect(() => {

@@ -176,8 +176,8 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
 
       // Record exactly what was written. If the user edited a script while the
       // asynchronous save was in progress, keep that newer version marked dirty.
-      const savedSources = new Map(allScripts.map((script) => [script.id, script.source]));
-      const savedTitles = new Map(allScripts.map((script) => [script.id, script.title]));
+      const savedSources = new Map(allScripts.map((script) => [script.id, script.source] as const));
+      const savedTitles = new Map(allScripts.map((script) => [script.id, script.title] as const));
       for (const script of allScripts) {
         originalsRef.current.set(script.id, script.source);
       }

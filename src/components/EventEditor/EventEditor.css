@@ -1186,3 +1186,38 @@
 .tileset-picker-graphic-list .tileset-picker-graphic-thumbnail {
   display: none;
 }
+
+
+/* Unified RMXP-style Graphic picker */
+.graphic-picker-overlay { z-index: 1250; }
+.graphic-picker { width: 900px; max-width: 94vw; height: 620px; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; background: var(--color-base); border: 1px solid var(--color-surface1); border-radius: 7px; box-shadow: var(--shadow); }
+.graphic-picker-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); flex: 1; min-height: 0; }
+.graphic-picker-selection, .graphic-picker-preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 12px; }
+.graphic-picker-selection { border-right: 1px solid var(--color-surface0); }
+.graphic-picker-section-heading { margin-bottom: 9px; color: var(--color-accent); font-size: 11px; font-weight: 700; letter-spacing: .45px; text-transform: uppercase; }
+.graphic-picker-search { width: 100%; box-sizing: border-box; margin-bottom: 7px; padding: 7px 8px; border: 1px solid var(--color-surface1); border-radius: 4px; background: var(--color-crust); color: var(--color-text); font-size: 11px; }
+.graphic-picker-view-toggle { display: flex; gap: 4px; margin-bottom: 8px; }
+.graphic-picker-view-toggle button { flex: 1; padding: 5px 7px; border: 1px solid var(--color-surface1); border-radius: 4px; background: var(--color-crust); color: var(--color-subtext0); font-size: 11px; cursor: pointer; }
+.graphic-picker-view-toggle button.active { border-color: var(--color-accent); background: var(--color-surface0); color: var(--color-accent); }
+.graphic-picker-items { flex: 1; min-height: 0; overflow: auto; align-content: start; }
+.graphic-picker-items.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.graphic-picker-items.list { display: flex; flex-direction: column; gap: 2px; }
+.graphic-picker-item { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--color-text); font-size: 10px; cursor: pointer; }
+.graphic-picker-item:hover { background: var(--color-surface0); }
+.graphic-picker-item.selected { border-color: var(--color-accent); background: var(--color-surface0); }
+.graphic-picker-items.list .graphic-picker-item { align-items: flex-start; padding: 6px 8px; text-align: left; }
+.graphic-picker-item-name { width: 100%; overflow-wrap: anywhere; }
+.graphic-picker-thumbnail { width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--color-crust); border-radius: 3px; }
+.graphic-picker-thumbnail img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; }
+.graphic-picker-none-icon, .graphic-picker-tileset-icon { height: 56px; display: flex; align-items: center; font-size: 25px; color: var(--color-overlay0); }
+.graphic-picker-loading { grid-column: 1 / -1; padding: 20px; color: var(--color-overlay0); text-align: center; font-size: 11px; }
+.graphic-picker-preview-meta { display: flex; justify-content: space-between; gap: 8px; padding: 7px 9px; border: 1px solid var(--color-surface0); border-bottom: 0; background: var(--color-mantle); color: var(--color-subtext0); font-size: 10px; }
+.graphic-picker-preview-stage { flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: flex-start; overflow: auto; padding: 10px; border: 1px solid var(--color-surface0); background-color: var(--color-crust); background-image: linear-gradient(45deg, var(--color-surface0) 25%, transparent 25%), linear-gradient(-45deg, var(--color-surface0) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--color-surface0) 75%), linear-gradient(-45deg, transparent 75%, var(--color-surface0) 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+.graphic-picker-sheet { display: block; width: auto; height: auto; max-width: 100%; image-rendering: pixelated; border: 1px solid var(--color-surface1); }
+.graphic-picker-sheet.tileset { cursor: crosshair; }
+.graphic-picker-placeholder { margin: auto; color: var(--color-overlay0); font-size: 12px; }
+.graphic-picker-help { padding-top: 8px; color: var(--color-overlay0); font-size: 10px; }
+.graphic-picker-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--color-surface0); }
+.graphic-picker-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-overlay0); font-size: 10px; }
+.graphic-picker-actions { display: flex; flex-shrink: 0; gap: 7px; }
+@media (max-width: 650px) { .graphic-picker-body { grid-template-columns: 150px minmax(0, 1fr); } .graphic-picker-selection, .graphic-picker-preview { padding: 7px; } .graphic-picker-items.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .graphic-picker-footer { align-items: flex-start; flex-direction: column; } }

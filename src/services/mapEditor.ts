@@ -198,6 +198,21 @@ function paintTileRaw(
 }
 
 /**
+ * Place an exact tile ID without autotile-neighbor recalculation. This is
+ * used when the user deliberately selects one of RMXP's 48 autotile patterns.
+ */
+export function paintTileExact(
+  mapData: MapRenderData,
+  x: number,
+  y: number,
+  layer: number,
+  tileId: number
+): TileChange[] {
+  const change = paintTileRaw(mapData, x, y, layer, tileId);
+  return change ? [change] : [];
+}
+
+/**
  * Paint a single tile. If painting an autotile, automatically resolves the
  * correct pattern and updates neighboring autotile cells.
  *

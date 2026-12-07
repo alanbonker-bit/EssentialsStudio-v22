@@ -220,6 +220,7 @@ export function TilesetPalette({
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) tiles.push(FIRST_REGULAR_TILE + y * 8 + x);
     }
+    onSelectAutotilePattern?.(false);
     onSelectTile(FIRST_REGULAR_TILE + minY * 8 + minX);
     if (width * height > 1) onSelectTileBrush?.({ width, height, tiles });
     else onSelectTileBrush?.(null);

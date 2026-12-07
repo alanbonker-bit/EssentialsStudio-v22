@@ -997,3 +997,178 @@
   white-space: nowrap;
   max-width: 250px;
 }
+
+
+/* --- RMXP tileset event graphic picker --- */
+.tileset-tile-picker-overlay {
+  z-index: 1200;
+}
+.tileset-tile-picker {
+  width: 900px;
+  max-width: 94vw;
+  height: 650px;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-base);
+  border: 1px solid var(--color-surface1);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.tileset-picker-subtitle {
+  margin-top: 3px;
+  color: var(--color-overlay0);
+  font-size: 10px;
+}
+.tileset-picker-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  overflow: hidden;
+}
+.tileset-picker-graphics,
+.tileset-picker-sheet {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+}
+.tileset-picker-graphics {
+  border-right: 1px solid var(--color-surface0);
+}
+.tileset-picker-section-title {
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .45px;
+  margin-bottom: 9px;
+}
+.tileset-picker-view-toggle {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.tileset-picker-view-toggle button {
+  flex: 1;
+  padding: 5px 7px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 4px;
+  background: var(--color-crust);
+  color: var(--color-subtext0);
+  font-size: 11px;
+  cursor: pointer;
+}
+.tileset-picker-view-toggle button.active {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background: var(--color-surface0);
+}
+.tileset-picker-graphic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.tileset-picker-graphic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tileset-picker-graphic {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 9px 5px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 5px;
+  background: var(--color-crust);
+  color: var(--color-text);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+.tileset-picker-graphic-list .tileset-picker-graphic {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 8px;
+}
+.tileset-picker-graphic.selected {
+  border-color: var(--color-accent);
+  background: var(--color-surface0);
+}
+.tileset-picker-graphic-icon {
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--color-accent);
+}
+.tileset-picker-graphic small {
+  color: var(--color-overlay0);
+  font-size: 9px;
+}
+.tileset-picker-hint {
+  margin-top: auto;
+  padding-top: 12px;
+  color: var(--color-overlay0);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.tileset-picker-sheet-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 10px;
+  background-color: var(--color-crust);
+  background-image:
+    linear-gradient(45deg, var(--color-surface0) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--color-surface0) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--color-surface0) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--color-surface0) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.tileset-picker-canvas {
+  display: block;
+  width: min(100%, 512px);
+  height: auto;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  border: 1px solid var(--color-surface1);
+}
+.tileset-picker-empty {
+  margin: auto;
+  color: var(--color-overlay0);
+  font-size: 12px;
+}
+.tileset-picker-selection {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 9px;
+  color: var(--color-subtext0);
+  font-size: 10px;
+}
+@media (max-width: 650px) {
+  .tileset-picker-body {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+  .tileset-picker-graphics,
+  .tileset-picker-sheet {
+    padding: 8px;
+  }
+  .tileset-picker-graphic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tileset-picker-selection {
+    flex-direction: column;
+  }
+}

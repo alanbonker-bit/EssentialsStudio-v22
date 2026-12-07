@@ -143,6 +143,46 @@ fn merge_database_value(original: &RubyValue, json: &serde_json::Value) -> RubyV
             }).collect();
             RubyValue::Array(merged)
         }
+        // Hash: retain original Ruby key types while merging JSON object values.
+        (RubyValue::Hash(orig_pairs), serde_json::Value::Object(json_map)) => {
+            let mut merged = Vec::with_capacity(orig_pairs.len() + json_map.len());
+            let mut matched_json_keys = std::collections::HashSet::new();
+
+            for (orig_key, orig_value) in orig_pairs {
+                let json_key = match orig_key {
+                    RubyValue::String(value) => Some(value.to_string_lossy()),
+                    RubyValue::Symbol(value) => Some(value.clone()),
+                    RubyValue::Integer(value) => Some(value.to_string()),
+                    _ => None,
+                };
+
+                if let Some(json_key) = json_key {
+                    if let Some(json_value) = json_map.get(&json_key) {
+                        matched_json_keys.insert(json_key);
+                        merged.push((
+                            orig_key.clone(),
+                            merge_database_value(orig_value, json_value),
+                        ));
+                        continue;
+                    }
+                }
+
+                // No corresponding JSON property: keep the original pair unchanged.
+                merged.push((orig_key.clone(), orig_value.clone()));
+            }
+
+            // JSON properties not represented by an existing key are new string keys.
+            for (key, json_value) in json_map {
+                if !matched_json_keys.contains(key) {
+                    merged.push((
+                        crate::marshal::types::ruby_str(key),
+                        RubyValue::from_json_value(json_value),
+                    ));
+                }
+            }
+
+            RubyValue::Hash(merged)
+        }
         // Object: merge instance variable by instance variable
         (RubyValue::Object(orig_obj), serde_json::Value::Object(json_map)) => {
             let mut new_obj = crate::marshal::types::RubyObject::new(orig_obj.class_name.clone());

@@ -38,6 +38,8 @@ export interface RenderOptions {
   startMarker?: { x: number; y: number };
   /** Tile selection rectangle to draw as a dashed overlay */
   selectionRect?: { x1: number; y1: number; x2: number; y2: number } | null;
+  /** Placement preview for the currently selected multi-tile brush. */
+  brushPreviewRect?: { x1: number; y1: number; x2: number; y2: number } | null;
 }
 
 export interface EventMarker {
@@ -221,6 +223,9 @@ export class MapRenderer {
     // Render tile selection rectangle
     if (options.selectionRect) {
       this.renderSelectionRect(options.selectionRect, viewportX, viewportY, tileSize);
+    }
+    if (options.brushPreviewRect) {
+      this.renderBrushPreview(options.brushPreviewRect, viewportX, viewportY, tileSize);
     }
 
     // Debug overlay + per-second console log — gated off by default so it never
@@ -563,6 +568,29 @@ export class MapRenderer {
       x: Math.floor(screenX / tileSize + viewportX),
       y: Math.floor(screenY / tileSize + viewportY),
     };
+  }
+
+  private renderBrushPreview(
+    rect: { x1: number; y1: number; x2: number; y2: number },
+    viewportX: number,
+    viewportY: number,
+    tileSize: number
+  ) {
+    const screenX = (rect.x1 - viewportX) * tileSize;
+    const screenY = (rect.y1 - viewportY) * tileSize;
+    const screenW = (rect.x2 - rect.x1 + 1) * tileSize;
+    const screenH = (rect.y2 - rect.y1 + 1) * tileSize;
+
+    this.ctx.save();
+    this.ctx.fillStyle = "rgba(64, 160, 43, 0.10)";
+    this.ctx.fillRect(screenX, screenY, screenW, screenH);
+    this.ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+    this.ctx.lineWidth = 2;
+    this.ctx.strokeRect(screenX, screenY, screenW, screenH);
+    this.ctx.strokeStyle = "rgba(64, 160, 43, 0.95)";
+    this.ctx.lineWidth = 1;
+    this.ctx.strokeRect(screenX + 1, screenY + 1, Math.max(0, screenW - 2), Math.max(0, screenH - 2));
+    this.ctx.restore();
   }
 
   private renderSelectionRect(

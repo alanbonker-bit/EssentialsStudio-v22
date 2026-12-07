@@ -584,7 +584,12 @@ function AppContent() {
         if (!proceed) return;
       }
 
-      const proj = await openProject(path);
+      const openedProject = await openProject(path);
+      const proj = {
+        ...openedProject,
+        essentials_version: validation.essentials_version,
+        version_detection: validation.version_detection,
+      };
 
       // Update ref immediately so handleSelectMap sees the new project path.
       projectRef.current = proj;
@@ -1191,6 +1196,7 @@ function AppContent() {
           <div className="editor-modal">
             <PbsEntityEditor
               projectPath={project.path}
+              essentialsVersion={project.essentials_version ?? null}
               mapNames={new Map(Object.entries(project.map_infos).map(([k, v]) => [Number(k), v.name]))}
               onClose={() => setShowPbs(false)}
             />

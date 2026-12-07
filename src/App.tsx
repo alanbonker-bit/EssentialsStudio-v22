@@ -35,6 +35,7 @@ import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
 import { ProjectRecoveryDialog } from "./components/ProjectRecovery/ProjectRecoveryDialog";
+import { GraphicPreviewer } from "./components/GraphicPreviewer/GraphicPreviewer";
 import { buildPbsIndex, type PbsIndex } from "./services/pbsIndex";
 import { DEFAULT_KEYBINDS, KEYBIND_LABELS, formatKeybind, keybindFromKeyboardEvent, matchesKeybind } from "./services/keybinds";
 import {
@@ -80,6 +81,7 @@ function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
   const [showSoundTest, setShowSoundTest] = useState(false);
+  const [showGraphicPreviewer, setShowGraphicPreviewer] = useState(false);
   const [soundTestType, setSoundTestType] = useState("bgm");
   const [soundTestFiles, setSoundTestFiles] = useState<string[]>([]);
   const [selectedSound, setSelectedSound] = useState("");
@@ -1088,6 +1090,7 @@ function AppContent() {
           <button className="app-titlebar-btn" onClick={() => setShowScripts(true)}>Scripts</button>
           <button className="app-titlebar-btn" onClick={() => setShowPbs(true)}>PBS Editor</button>
           <button className="app-titlebar-btn" onClick={() => setShowSoundTest(true)}>♫ Sound Test</button>
+          <button className="app-titlebar-btn" onClick={() => setShowGraphicPreviewer(true)}>▧ Graphic Previewer</button>
           {loading && <span className="app-loading">Loading...</span>}
         </div>
       </div>
@@ -1237,6 +1240,10 @@ function AppContent() {
       )}
 
       {settingsModal}
+
+      {showGraphicPreviewer && project && (
+        <GraphicPreviewer projectPath={project.path} onClose={() => setShowGraphicPreviewer(false)} />
+      )}
 
       {showSoundTest && project && (
         <div className="editor-modal-overlay sound-test-overlay" onMouseDown={(e) => {

@@ -444,6 +444,8 @@ function AppContent() {
     [null, null, null, null, null, null, null]
   );
   const [selectedTileId, setSelectedTileId] = useState(FIRST_REGULAR_TILE);
+  const [selectedTileBrush, setSelectedTileBrush] = useState<{ width: number; height: number; tiles: number[] } | null>(null);
+  const [selectedAutotilePattern, setSelectedAutotilePattern] = useState(false);
   const [mapIsDirty, setMapIsDirty] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

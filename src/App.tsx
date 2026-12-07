@@ -1116,6 +1116,7 @@ function AppContent() {
           projectPath={project.path}
           selectedTileId={selectedTileId}
           selectedTileBrush={selectedTileBrush}
+          selectedAutotilePattern={selectedAutotilePattern}
           onSelectTile={(tileId) => { setSelectedTileId(tileId); setSelectedTileBrush(null); }}
           currentMapId={currentMapId ?? undefined}
           startPosition={startPosition ?? undefined}
@@ -1139,6 +1140,7 @@ function AppContent() {
           selectedTileId={selectedTileId}
           onSelectTile={(tileId) => { setSelectedTileId(tileId); setSelectedTileBrush(null); }}
           onSelectTileBrush={setSelectedTileBrush}
+          onSelectAutotilePattern={setSelectedAutotilePattern}
           keybinds={keybinds}
           projectPath={project.path}
           showEventPresetGraphics={showEventPresetGraphics}

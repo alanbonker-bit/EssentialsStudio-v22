@@ -7,7 +7,6 @@ import {
 import { MOVE_COMMAND_NAMES } from "../../../services/eventCommands";
 import { MoveRouteEditor } from "../MoveRouteEditor";
 import { CharacterPicker } from "../CharacterPicker";
-import { AssetPicker } from "../../shared/AssetPicker";
 import { SpritePreview } from "./SpritePreview";
 import { EditableCondition, NamedIdSelector, NumberInput, ToggleBadge } from "./fields";
 
@@ -112,32 +111,22 @@ export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, s
             />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ display: "flex", gap: 4, marginBottom: 6, alignItems: "center", width: "100%" }}>
-              <AssetPicker
-                projectPath={projectPath}
-                assetType="character"
-                value={page.graphic.character_name}
-                onChange={(v) => updateGraphicFields({ character_name: v, tile_id: 0 })}
-                noneLabel="(no character)"
-                className="prop-select"
-              />
+            <div style={{ minWidth: 0, marginBottom: 6 }}>
+              <div style={{ color: "#8c8fa1", fontSize: 10, overflowWrap: "anywhere", marginBottom: 5 }}>
+                {page.graphic.tile_id > 0
+                  ? (tilesetName ? "Tileset: " + tilesetName + " · Tile " + page.graphic.tile_id : "Tile " + page.graphic.tile_id)
+                  : (page.graphic.character_name || "(None)")}
+              </div>
               <button
+                type="button"
                 className="event-editor-btn"
-                style={{ padding: "4px 9px", fontSize: 11, flexShrink: 0 }}
+                style={{ width: "100%", padding: "6px 8px", fontSize: 11 }}
                 onClick={() => setShowCharPicker(true)}
-                title="Browse character graphics"
+                title="Choose a character graphic or a tile from this map's tileset"
               >
-                Browse…
+                ▧  Choose Graphic…
               </button>
             </div>
-            <button
-              className="event-editor-btn"
-              style={{ width: "100%", padding: "6px 8px", fontSize: 11, marginBottom: 6 }}
-              onClick={() => setShowCharPicker(true)}
-              title="Choose a tile from this map's assigned tileset"
-            >
-              ▦  Choose Tileset Tile…
-            </button>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <span style={{ fontSize: 10, color: "#8c8fa1" }}>Dir:</span>
               <select

@@ -30,6 +30,7 @@ interface Props {
   animateAutotiles?: boolean;
   darkMode?: boolean;
   showMapGridByDefault?: boolean;
+  rightClickAction?: "pick" | "erase" | "none";
   defaultZoom?: number;
   keybinds?: Record<string, string>;
   projectPath?: string;
@@ -57,6 +58,7 @@ export function MapEditor({
   animateAutotiles = true,
   darkMode = false,
   showMapGridByDefault = true,
+  rightClickAction = "pick",
   defaultZoom = 1,
   keybinds = {},
   projectPath: _projectPath,
@@ -844,12 +846,29 @@ export function MapEditor({
           }}
           onContextMenu={(e) => {
             e.preventDefault();
-            // Event actions (including setting the player start point) are only
-            // available while the Events layer is selected.
-            if (!mapData || selectedLayer !== 3) return;
+            if (!mapData) return;
             const pos = screenToTile(e.clientX, e.clientY);
-            if (!pos) return;
-            if (pos.x < 0 || pos.x >= mapData.width || pos.y < 0 || pos.y >= mapData.height) return;
+            if (!pos || pos.x < 0 || pos.x >= mapData.width || pos.y < 0 || pos.y >= mapData.height) return;
+
+            // Right-click is configurable in Settings: sample a tile, erase it,
+            // or leave the native context action disabled.
+            if (selectedLayer >= 0 && selectedLayer <= 2 && rightClickAction !== "none") {
+              if (rightClickAction === "pick") {
+                onSelectTile(getTile(mapData.tiles, pos.x, pos.y, selectedLayer, mapData.width, mapData.height));
+              } else {
+                const changes = eraseTile(mapData, pos.x, pos.y, selectedLayer);
+                if (changes.length > 0) {
+                  undoStackRef.current.push({ type: "erase", changes, timestamp: Date.now() });
+                  rendererRef.current?.setMapData(mapData.tiles, mapData.width, mapData.height);
+                  setRenderTick((tick) => tick + 1);
+                  onMapDirty();
+                }
+              }
+              return;
+            }
+
+            // Event context actions remain available on the Events layer.
+            if (selectedLayer !== 3) return;
             const evt = mapData.events.find(ev => ev.x === pos.x && ev.y === pos.y);
             setSelectedEventId(evt?.id ?? null);
             setContextMenu({

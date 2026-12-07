@@ -46,7 +46,7 @@ function fieldNum(fields: PbsField[], key: string, fallback = 0): number {
   const v = fieldMap(fields).get(key);
   if (!v) return fallback;
   const n = parseFloat(v);
-  return isNaN(n) ? fallback : n;
+  return Number.isFinite(n) ? n : fallback;
 }
 
 // Parse numeric PBS values defensively. Invalid user-edited or extension data
@@ -177,7 +177,7 @@ export function parseTrainerHeader(header: string): { type: string; name: string
   return {
     type: parts[0] ?? "",
     name: parts[1] ?? "",
-    version: parts[2] ? parseInt(parts[2], 10) : 0,
+    version: parts[2] ? parseIntOr(parts[2], 0) : 0,
   };
 }
 
@@ -201,7 +201,7 @@ export function parseTrainerTeam(fields: PbsField[]): TrainerPokemon[] {
     if (f.key === "Pokemon") {
       if (current) team.push(current);
       const [species, levelStr] = f.value.split(",").map((s) => s.trim());
-      current = { species: species ?? "", level: parseInt(levelStr ?? "1", 10), moves: [], extraFields: [] };
+      current = { species: species ?? "", level: parseIntOr(levelStr ?? "1", 1), moves: [], extraFields: [] };
     } else if (current && !TRAINER_KEYS.has(f.key)) {
       switch (f.key) {
         case "Moves":
@@ -211,7 +211,7 @@ export function parseTrainerTeam(fields: PbsField[]): TrainerPokemon[] {
           current.heldItem = f.value;
           break;
         case "AbilityIndex":
-          current.abilityIndex = parseInt(f.value, 10);
+          current.abilityIndex = parseOptionalInt(f.value);
           break;
         case "Ability":
           current.ability = f.value;
@@ -223,10 +223,10 @@ export function parseTrainerTeam(fields: PbsField[]): TrainerPokemon[] {
           current.nature = f.value;
           break;
         case "Form":
-          current.form = parseInt(f.value, 10);
+          current.form = parseOptionalInt(f.value);
           break;
         case "Happiness":
-          current.happiness = parseInt(f.value, 10);
+          current.happiness = parseOptionalInt(f.value);
           break;
         case "Shiny":
           current.shiny = f.value.toLowerCase() === "yes" || f.value.toLowerCase() === "true";
@@ -322,11 +322,11 @@ export function parseEncountersRaw(text: string): EncounterEntry[] {
     // Indented slot line
     if (currentTable) {
       const parts = trimmed.split(",").map((p) => p.trim());
-      const prob = parseInt(parts[0] ?? "0", 10);
+      const prob = parseOptionalInt(parts[0] ?? "");
       const species = parts[1] ?? "";
-      const minLevel = parseInt(parts[2] ?? "1", 10);
-      const maxLevel = parseInt(parts[3] ?? parts[2] ?? "1", 10);
-      if (species && !isNaN(prob)) {
+      const minLevel = parseIntOr(parts[2] ?? "1", 1);
+      const maxLevel = parseIntOr(parts[3] ?? parts[2] ?? "1", minLevel);
+      if (species && prob != null) {
         currentTable.slots.push({ probability: prob, species, minLevel, maxLevel });
       }
     }
@@ -365,15 +365,15 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
     const typesRaw = field(sec.fields, "Types");
     const types = typesRaw.split(",").map((s) => s.trim()).filter(Boolean);
     const form: PokemonForm = {
-      formId: parseInt(sec.header.split(",")[1] ?? "1", 10) || 1,
+      formId: parseIntOr(sec.header.split(",")[1] ?? "1", 1) || 1,
       formName: fieldOr(sec.fields, "FormName", `Form ${sec.header.split(",")[1] ?? "0"}`),
       type1: types[0] ?? "NORMAL",
       type2: types[1] || undefined,
       megaStone: field(sec.fields, "MegaStone") || undefined,
-      unmegaForm: field(sec.fields, "UnmegaForm") !== "" ? parseInt(field(sec.fields, "UnmegaForm"), 10) : undefined,
+      unmegaForm: parseOptionalInt(field(sec.fields, "UnmegaForm")),
       pokedex: field(sec.fields, "Pokedex") || undefined,
       color: field(sec.fields, "Color") || undefined,
-      generation: field(sec.fields, "Generation") ? parseInt(field(sec.fields, "Generation"), 10) : undefined,
+      generation: parseOptionalInt(field(sec.fields, "Generation")),
     };
     const statsRaw = field(sec.fields, "BaseStats");
     if (statsRaw) form.baseStats = parseBaseStats(statsRaw);
@@ -382,9 +382,9 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
     const hiddenRaw = field(sec.fields, "HiddenAbilities");
     if (hiddenRaw) form.hiddenAbility = hiddenRaw;
     const heightRaw = field(sec.fields, "Height");
-    if (heightRaw) form.height = parseFloat(heightRaw);
+    if (heightRaw) form.height = parseFloatOr(heightRaw, 0);
     const weightRaw = field(sec.fields, "Weight");
-    if (weightRaw) form.weight = parseFloat(weightRaw);
+    if (weightRaw) form.weight = parseFloatOr(weightRaw, 0);
     const movesRaw = field(sec.fields, "Moves");
     if (movesRaw) form.moves = parseMoves(movesRaw);
     const formEvolutions = parseEvolutionFields(sec.fields);
@@ -556,7 +556,7 @@ export async function loadTrainers(projectPath: string): Promise<{
     battleBGM: field(sec.fields, "BattleBGM") || undefined,
     victoryBGM: field(sec.fields, "VictoryBGM") || field(sec.fields, "VictorySE") || undefined,
     introBGM: field(sec.fields, "IntroBGM") || field(sec.fields, "IntroSE") || undefined,
-    maxSize: field(sec.fields, "MaxSize") ? parseInt(field(sec.fields, "MaxSize"), 10) : undefined,
+    maxSize: parseOptionalInt(field(sec.fields, "MaxSize")),
     pokeBall: field(sec.fields, "PokeBall") || undefined,
     flags: fieldList(sec.fields, "Flags").length ? fieldList(sec.fields, "Flags") : undefined,
   }));
@@ -609,16 +609,16 @@ export async function loadMapMeta(
 ): Promise<MapMetaEntry[]> {
   const sections = await loadPbsFile(projectPath, "map_metadata.txt");
   return sections.map((sec) => {
-    const mapId = parseInt(sec.header, 10);
+    const mapId = parseIntOr(sec.header, 0);
 
     // MapPosition = regionMapIndex,x,y  (3 values)
     const posRaw = field(sec.fields, "MapPosition");
-    const posParts = posRaw ? posRaw.split(",").map((s) => parseInt(s.trim(), 10)) : null;
+    const posParts = posRaw ? posRaw.split(",").map((s) => parseIntOr(s.trim(), 0)) : null;
     const mapPos: [number, number] | undefined =
       posParts && posParts.length >= 3 ? [posParts[1], posParts[2]] : undefined;
 
     const sizeRaw = field(sec.fields, "MapSize");
-    const sizeParts = sizeRaw ? sizeRaw.split(",").map((s) => parseInt(s.trim(), 10)) : null;
+    const sizeParts = sizeRaw ? sizeRaw.split(",").map((s) => parseIntOr(s.trim(), 0)) : null;
     const mapSize: [number, number] | undefined =
       sizeParts && sizeParts.length >= 2 ? [sizeParts[0], sizeParts[1]] : undefined;
 
@@ -626,7 +626,7 @@ export async function loadMapMeta(
 
     // HealingSpot = mapId,x,y
     const healRaw = field(sec.fields, "HealingSpot");
-    const healParts = healRaw ? healRaw.split(",").map((s) => parseInt(s.trim(), 10)) : null;
+    const healParts = healRaw ? healRaw.split(",").map((s) => parseIntOr(s.trim(), 0)) : null;
     const healingSpot: [number, number, number] | undefined =
       healParts && healParts.length >= 3 ? [healParts[0], healParts[1], healParts[2]] : undefined;
 
@@ -649,13 +649,13 @@ export async function loadMapMeta(
       canDigEscape: fieldBool(sec.fields, "Diving") || fieldBool(sec.fields, "DigEscape"),
       healingSpot,
       weather: weatherParts[0] || undefined,
-      weatherChance: weatherParts[1] ? parseInt(weatherParts[1].trim(), 10) : undefined,
+      weatherChance: parseOptionalInt(weatherParts[1] ?? ""),
       environment: field(sec.fields, "Environment") || undefined,
       mapPosition: mapPos,
       mapSize,
       battleBacks: battleback ? { ground: battleback } : undefined,
-      defaultFlyTo: field(sec.fields, "DefaultFlyTo") ? parseInt(field(sec.fields, "DefaultFlyTo"), 10) : undefined,
-      parent: field(sec.fields, "Parent") ? parseInt(field(sec.fields, "Parent"), 10) : undefined,
+      defaultFlyTo: parseOptionalInt(field(sec.fields, "DefaultFlyTo")),
+      parent: parseOptionalInt(field(sec.fields, "Parent")),
       safariBattle: fieldBool(sec.fields, "SafariBattle") || undefined,
       darkMap: fieldBool(sec.fields, "DarkMap") || undefined,
       mapFlags: mapFlags.length ? mapFlags : undefined,
@@ -699,7 +699,7 @@ export async function loadMetadata(projectPath: string): Promise<MetadataEntry> 
       fishCharset: field(s.fields, "FishCharset") || undefined,
       surfFishCharset: field(s.fields, "SurfFishCharset") || undefined,
       home: homeCharParts.length >= 3
-        ? [parseInt(homeCharParts[0], 10), parseInt(homeCharParts[1], 10), parseInt(homeCharParts[2], 10), homeCharParts[3] ?? "Down"]
+        ? [parseIntOr(homeCharParts[0], 1), parseIntOr(homeCharParts[1], 0), parseIntOr(homeCharParts[2], 0), homeCharParts[3] ?? "Down"]
         : undefined,
     };
   });
@@ -708,11 +708,11 @@ export async function loadMetadata(projectPath: string): Promise<MetadataEntry> 
   const startItems = fieldList(globalSec.fields, "StartItemStorage");
 
   return {
-    startingMap: parseInt(homeParts[0] ?? "1", 10),
-    startingX: parseInt(homeParts[1] ?? "0", 10),
-    startingY: parseInt(homeParts[2] ?? "0", 10),
+    startingMap: parseIntOr(homeParts[0] ?? "1", 1),
+    startingX: parseIntOr(homeParts[1] ?? "0", 0),
+    startingY: parseIntOr(homeParts[2] ?? "0", 0),
     startingDirection: homeParts[3] ?? "Down",
-    startMoney: field(globalSec.fields, "StartMoney") ? parseInt(field(globalSec.fields, "StartMoney"), 10) : undefined,
+    startMoney: parseOptionalInt(field(globalSec.fields, "StartMoney")),
     startItemStorage: startItems.length ? startItems : undefined,
     storageCreator: field(globalSec.fields, "StorageCreator"),
     regionMaps: fieldList(globalSec.fields, "RegionMap"),

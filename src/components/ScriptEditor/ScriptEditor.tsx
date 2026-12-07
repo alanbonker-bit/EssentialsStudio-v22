@@ -80,6 +80,8 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
       });
     return () => {
       cancelled = true;
+      // Invalidate any script load started for the previous project.
+      selectionRequestRef.current += 1;
     };
   }, [projectPath]);
 

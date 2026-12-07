@@ -125,6 +125,9 @@ function AppContent() {
   const [automaticBackups, setAutomaticBackups] = useState(() => {
     try { return localStorage.getItem("auboes-automatic-backups") !== "off"; } catch { return true; }
   });
+  const [confirmDeleteBackups, setConfirmDeleteBackups] = useState(() => {
+    try { return localStorage.getItem("auboes-confirm-delete-backups") !== "off"; } catch { return true; }
+  });
   const [keybinds, setKeybinds] = useState<Record<string, string>>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("essentials-studio-keybinds") || "{}");
@@ -181,6 +184,9 @@ function AppContent() {
     try { localStorage.setItem("auboes-automatic-backups", automaticBackups ? "on" : "off"); } catch {}
   }, [automaticBackups]);
   useEffect(() => {
+    try { localStorage.setItem("auboes-confirm-delete-backups", confirmDeleteBackups ? "on" : "off"); } catch {}
+  }, [confirmDeleteBackups]);
+  useEffect(() => {
     try { localStorage.setItem("essentials-studio-keybinds", JSON.stringify(keybinds)); } catch {}
   }, [keybinds]);
 
@@ -229,6 +235,7 @@ function AppContent() {
     setConfirmDeleteMaps(true);
     setWarnOnCloseUnsaved(true);
     setAutomaticBackups(true);
+    setConfirmDeleteBackups(true);
     setKeybinds({ ...DEFAULT_KEYBINDS });
     setKeybindNotice("All preferences restored to their defaults.");
   };
@@ -400,6 +407,13 @@ function AppContent() {
               <p>Ask for confirmation when a map is deleted.</p>
             </div>
             <input type="checkbox" checked={confirmDeleteMaps} onChange={(e) => setConfirmDeleteMaps(e.target.checked)} />
+          </label>
+          <label className="app-settings-row app-settings-toggle-row app-settings-danger-row">
+            <div>
+              <strong>Confirm before deleting recovery points <span className="app-settings-danger-label">DANGER</span></strong>
+              <p>Show a warning before permanently deleting a recovery point. Disabling this removes the confirmation step, but deletion remains permanent.</p>
+            </div>
+            <input type="checkbox" checked={confirmDeleteBackups} onChange={(e) => setConfirmDeleteBackups(e.target.checked)} />
           </label>
           <label className="app-settings-row app-settings-toggle-row app-settings-danger-row">
             <div>
@@ -1170,6 +1184,7 @@ function AppContent() {
       {showRecovery && (
         <ProjectRecoveryDialog
           projectPath={project.path}
+          confirmDeleteBackups={confirmDeleteBackups}
           onClose={() => setShowRecovery(false)}
           onRestored={async () => {
             const mapId = currentMapIdRef.current;

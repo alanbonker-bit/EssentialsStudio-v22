@@ -373,7 +373,7 @@ export function TilesetPalette({
                   </span>
                 </div>
               </div>
-              {expandedAutotileSlot === idx && autotileImages[idx] && (
+              {expandedAutotileSlot === idx && autotileImages[idx] && autotileImages[idx]!.width >= 96 && autotileImages[idx]!.height >= 128 && (
                 <div className="autotile-pattern-grid">
                   {Array.from({ length: 48 }, (_, pattern) => (
                     <button

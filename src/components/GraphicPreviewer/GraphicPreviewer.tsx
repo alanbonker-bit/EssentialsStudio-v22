@@ -95,13 +95,13 @@ export function GraphicPreviewer({ projectPath, onClose }: Props) {
   );
 
   const grid = gridPreset === "character" || gridPreset === "single" || gridPreset === "custom";
-  const columns = gridPreset === "character" ? 12 : gridPreset === "single" ? 3 : gridColumns;
+  const columns = gridPreset === "character" ? 12 : gridPreset === "single" ? 4 : gridColumns;
   const rows = gridPreset === "character" ? 8 : gridPreset === "single" ? 4 : gridRows;
 
   const changeGridPreset = (preset: GridPreset) => {
     setGridPreset(preset);
     if (preset === "character") { setGridColumns(12); setGridRows(8); }
-    if (preset === "single") { setGridColumns(3); setGridRows(4); }
+    if (preset === "single") { setGridColumns(4); setGridRows(4); }
   };
 
   const changeZoom = (next: number) => setZoom(Math.max(0.1, Math.min(5, next)));
@@ -154,7 +154,7 @@ export function GraphicPreviewer({ projectPath, onClose }: Props) {
                   <select value={gridPreset} onChange={(event) => changeGridPreset(event.target.value as GridPreset)}>
                     <option value="off">Off</option>
                     <option value="character">RMXP character sheet (12 × 8)</option>
-                    <option value="single">Single character (3 × 4)</option>
+                    <option value="single">Single character (4 × 4)</option>
                     <option value="custom">Custom</option>
                   </select>
                 </label>
@@ -194,11 +194,8 @@ export function GraphicPreviewer({ projectPath, onClose }: Props) {
                     />
                     {grid && dimensions && (
                       <div className="graphic-previewer-grid-overlay" style={{
-                        gridTemplateColumns: `repeat(${columns}, 1fr)`,
-                        gridTemplateRows: `repeat(${rows}, 1fr)`,
-                      }}>
-                        {Array.from({ length: columns * rows }, (_, index) => <span key={index} />)}
-                      </div>
+                        backgroundSize: `${100 / columns}% ${100 / rows}%`,
+                      }} />
                     )}
                   </div>
                 )}

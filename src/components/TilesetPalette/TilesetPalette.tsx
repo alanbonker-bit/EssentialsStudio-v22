@@ -244,7 +244,10 @@ export function TilesetPalette({
     const start = tileSelectionStart.current;
     const end = getTilesetCell(e);
     tileSelectionStart.current = null;
-    if (!start || !end) return;
+    if (!start || !end) {
+      setTileSelection(null);
+      return;
+    }
     const minX = Math.min(start.x, end.x), maxX = Math.max(start.x, end.x);
     const minY = Math.min(start.y, end.y), maxY = Math.max(start.y, end.y);
     const width = maxX - minX + 1, height = maxY - minY + 1;
@@ -256,6 +259,9 @@ export function TilesetPalette({
     onSelectTile(FIRST_REGULAR_TILE + minY * 8 + minX);
     if (width * height > 1) onSelectTileBrush?.({ width, height, tiles });
     else onSelectTileBrush?.(null);
+    // The shared brush state now owns the persistent highlight; the local
+    // rectangle is only needed while the user is actively dragging.
+    setTileSelection(null);
   }, [getTilesetCell, onSelectTile, onSelectTileBrush]);
 
   // Handle hover for tile info
@@ -365,8 +371,8 @@ export function TilesetPalette({
               onPointerDown={handleTilesetPointerDown}
               onPointerMove={(e) => { handleTilesetMove(e); handleTilesetDrag(e); }}
               onPointerUp={handleTilesetPointerUp}
-              onPointerCancel={() => { tileSelectionStart.current = null; }}
-              onLostPointerCapture={() => { tileSelectionStart.current = null; }}
+              onPointerCancel={() => { tileSelectionStart.current = null; setTileSelection(null); }}
+              onLostPointerCapture={() => { tileSelectionStart.current = null; setTileSelection(null); }}
               onPointerLeave={() => setHoverTileId(null)}
             />
           ) : (

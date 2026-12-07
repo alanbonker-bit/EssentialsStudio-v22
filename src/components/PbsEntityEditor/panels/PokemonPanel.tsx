@@ -162,6 +162,9 @@ export function PokemonPanel() {
               {/* Base tab */}
               {tab === "base" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 540 }}>
+                  <details className="pokemon-editor-section" open>
+                    <summary>Identity & Types</summary>
+                    <div className="pokemon-editor-section-content">
                   <Row2>
                     <Field label="Internal ID">
                       <input value={selected.id} onChange={(e) => update(selected.id, { id: e.target.value })} style={inp} />
@@ -184,6 +187,11 @@ export function PokemonPanel() {
                   <Field label="Hidden Ability">
                     <input list={abilitiesDlId} value={selected.hiddenAbility ?? ""} onChange={(e) => update(selected.id, { hiddenAbility: e.target.value || undefined })} placeholder="(none)" style={inp} />
                   </Field>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Growth & Battle Data</summary>
+                    <div className="pokemon-editor-section-content">
                   <Row2>
                     <Field label="Gender Ratio">
                       <select value={selected.genderRatio} onChange={(e) => update(selected.id, { genderRatio: e.target.value })} style={inp}>
@@ -223,15 +231,30 @@ export function PokemonPanel() {
                       </select>
                     </Field>
                   </Row2>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Breeding</summary>
+                    <div className="pokemon-editor-section-content">
                   <Field label="Egg Groups">
                     <ChipListEditor values={selected.eggGroups} options={EGG_GROUPS} maxItems={2} onChange={(v) => update(selected.id, { eggGroups: v })} placeholder="Add egg group…" />
                   </Field>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Move Access</summary>
+                    <div className="pokemon-editor-section-content">
                   <Field label="Tutor Moves">
                     <ChipListEditor values={selected.tutorMoves} options={moveNames} onChange={(v) => update(selected.id, { tutorMoves: v })} placeholder="Add tutor move…" />
                   </Field>
                   <Field label="Egg Moves">
                     <ChipListEditor values={selected.eggMoves} options={moveNames} onChange={(v) => update(selected.id, { eggMoves: v })} placeholder="Add egg move…" />
                   </Field>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Training & Traits</summary>
+                    <div className="pokemon-editor-section-content">
                   <Field label="Flags">
                     <ChipListEditor values={selected.flags ?? []} onChange={(v) => update(selected.id, { flags: v })} placeholder="Legendary, Mythical…" />
                   </Field>
@@ -241,6 +264,11 @@ export function PokemonPanel() {
                       onChange={(v) => update(selected.id, { evYield: v })}
                     />
                   </Field>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Pokédex</summary>
+                    <div className="pokemon-editor-section-content">
                   <Row2>
                     <Field label="Pokédex Category">
                       <input
@@ -265,6 +293,11 @@ export function PokemonPanel() {
                       style={{ ...inp, resize: "vertical", fontFamily: "inherit" }}
                     />
                   </Field>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Wild Held Items</summary>
+                    <div className="pokemon-editor-section-content">
                   <div style={{ display: "flex", gap: 8 }}>
                     <Field label="Wild Item (Common)">
                       <input list={abilitiesDlId} value={selected.wildItems?.common ?? ""} onChange={(e) => update(selected.id, { wildItems: { ...selected.wildItems, common: e.target.value || undefined } })} placeholder="(none)" style={{ ...inp, width: 130 }} />
@@ -276,6 +309,8 @@ export function PokemonPanel() {
                       <input value={selected.wildItems?.rare ?? ""} onChange={(e) => update(selected.id, { wildItems: { ...selected.wildItems, rare: e.target.value || undefined } })} placeholder="(none)" style={{ ...inp, width: 130 }} />
                     </Field>
                   </div>
+                    </div>
+                  </details>
                 </div>
               )}
 

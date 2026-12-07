@@ -500,6 +500,7 @@ function AppContent() {
   const currentMapIdRef = useRef<number | null>(null);
   const projectRef = useRef<ProjectInfo | null>(null);
   const pbsIndexLoadRef = useRef(0);
+  const mapLoadRequestRef = useRef(0);
 
   useEffect(() => { mapDataRef.current = mapData; }, [mapData]);
   useEffect(() => { projectRef.current = project; }, [project]);
@@ -579,6 +580,7 @@ function AppContent() {
 
   const handleOpenProject = useCallback(async (path: string) => {
     const pbsIndexRequest = ++pbsIndexLoadRef.current;
+    ++mapLoadRequestRef.current;
     try {
       setLoading(true);
       setError(null);
@@ -682,6 +684,7 @@ function AppContent() {
   const handleSelectMap = useCallback(async (mapId: number, skipGuard = false) => {
     const path = projectRef.current?.path;
     if (!path) return;
+    const requestId = ++mapLoadRequestRef.current;
 
     // Prompt before switching away from a dirty map.
     if (
@@ -690,18 +693,21 @@ function AppContent() {
       mapId !== currentMapIdRef.current &&
       mapIsDirtyRef.current
     ) {
-      if (await confirm("Save tile changes to the current map before switching?")) {
+      const shouldSave = await confirm("Save tile changes to the current map before switching?");
+      if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path) return;
+      if (shouldSave) {
         const md = mapDataRef.current;
         if (md) {
           try {
             await saveMap(path, md.id, md.tiles, md.width, md.height);
           } catch (err) {
-            setError(`Save failed: ${err}`);
+            if (mapLoadRequestRef.current === requestId) setError(`Save failed: ${err}`);
             return; // stay on the current map if save failed
           }
+          if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path) return;
         }
       }
-      // Whether saved or discarded, clear the dirty flag.
+      // Whether saved or discarded, clear the dirty flag for this request.
       mapIsDirtyRef.current = false;
       setMapIsDirty(false);
     }
@@ -709,31 +715,38 @@ function AppContent() {
     try {
       setLoading(true);
       setError(null);
-      setCurrentMapId(mapId);
-      currentMapIdRef.current = mapId;
 
+      // Keep the current map visible until the requested map and its graphics
+      // have all loaded. A newer selection invalidates this request.
       const data = await loadMap(path, mapId);
-      setMapData(data);
-      mapDataRef.current = data;
+      if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path) return;
 
       const tileset = await loadTileset(path, data.tileset_id);
-      setTilesetInfo(tileset);
+      if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path) return;
 
       console.log("[App] Loading images for tileset:", tileset.tileset_name, "autotiles:", tileset.autotile_names);
       const images = await loadAllTilesetImages(path, tileset.tileset_name, tileset.autotile_names);
+      if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path) return;
+
       console.log("[App] Images loaded:", {
         tileset: images.tileset ? `${images.tileset.width}x${images.tileset.height}` : "null",
         autotiles: images.autotiles.map((a, i) => a ? `[${i}]${a.width}x${a.height}` : `[${i}]null`),
       });
+      setCurrentMapId(mapId);
+      currentMapIdRef.current = mapId;
+      setMapData(data);
+      mapDataRef.current = data;
+      setTilesetInfo(tileset);
       setTilesetImage(images.tileset);
       setAutotileImages(images.autotiles);
-
       mapIsDirtyRef.current = false;
       setMapIsDirty(false);
     } catch (err) {
-      setError(String(err));
+      if (mapLoadRequestRef.current === requestId && projectRef.current?.path === path) {
+        setError(String(err));
+      }
     } finally {
-      setLoading(false);
+      if (mapLoadRequestRef.current === requestId) setLoading(false);
     }
   }, []); // uses refs only — stable reference, no deps needed
 

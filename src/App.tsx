@@ -1115,7 +1115,8 @@ function AppContent() {
           keybinds={keybinds}
           projectPath={project.path}
           selectedTileId={selectedTileId}
-          onSelectTile={setSelectedTileId}
+          selectedTileBrush={selectedTileBrush}
+          onSelectTile={(tileId) => { setSelectedTileId(tileId); setSelectedTileBrush(null); }}
           currentMapId={currentMapId ?? undefined}
           startPosition={startPosition ?? undefined}
           hasClipboardEvent={clipboardEvent !== null}
@@ -1136,7 +1137,8 @@ function AppContent() {
           tilesetImage={tilesetImage}
           autotileImages={autotileImages}
           selectedTileId={selectedTileId}
-          onSelectTile={setSelectedTileId}
+          onSelectTile={(tileId) => { setSelectedTileId(tileId); setSelectedTileBrush(null); }}
+          onSelectTileBrush={setSelectedTileBrush}
           keybinds={keybinds}
           projectPath={project.path}
           showEventPresetGraphics={showEventPresetGraphics}

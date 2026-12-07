@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { confirm } from "@tauri-apps/plugin-dialog";
-import { listProjectBackups, restoreProjectBackup, type ProjectBackup } from "../../services/tauriApi";
+import { deleteProjectBackup, listProjectBackups, restoreProjectBackup, type ProjectBackup } from "../../services/tauriApi";
 
 interface ProjectRecoveryDialogProps {
   projectPath: string;
   onClose: () => void;
   onRestored: () => Promise<void> | void;
+  confirmDeleteBackups: boolean;
 }
 
 function formatBackupDate(value: string): string {
@@ -14,7 +15,7 @@ function formatBackupDate(value: string): string {
   return new Date(timestamp * 1000).toLocaleString();
 }
 
-export function ProjectRecoveryDialog({ projectPath, onClose, onRestored }: ProjectRecoveryDialogProps) {
+export function ProjectRecoveryDialog({ projectPath, onClose, onRestored, confirmDeleteBackups }: ProjectRecoveryDialogProps) {
   const [backups, setBackups] = useState<ProjectBackup[]>([]);
   const [loading, setLoading] = useState(true);
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -55,6 +56,27 @@ export function ProjectRecoveryDialog({ projectPath, onClose, onRestored }: Proj
     }
   };
 
+  const handleDelete = async (backup: ProjectBackup) => {
+    if (confirmDeleteBackups) {
+      const approved = await confirm(
+        `Permanently delete the recovery point from ${formatBackupDate(backup.created_at)}?\\n\\nThis removes its ${backup.file_count} backed-up project file(s) from AUBOES recovery storage. It does NOT delete files from your project.\\n\\nThis action cannot be undone.`
+      );
+      if (!approved) return;
+    }
+    setRestoringId(backup.id);
+    setError(null);
+    setNotice("");
+    try {
+      await deleteProjectBackup(projectPath, backup.id);
+      setBackups((current) => current.filter((item) => item.id !== backup.id));
+      setNotice("Recovery point permanently deleted.");
+    } catch (err) {
+      setError(`Delete failed: ${String(err)}`);
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
   return (
     <div className="editor-modal-overlay recovery-overlay" onMouseDown={(event) => {
       if (event.target === event.currentTarget && !restoringId) onClose();
@@ -90,13 +112,23 @@ export function ProjectRecoveryDialog({ projectPath, onClose, onRestored }: Proj
                       <strong>{formatBackupDate(backup.created_at)}</strong>
                       <span>{backup.file_count} file{backup.file_count === 1 ? "" : "s"} backed up</span>
                     </div>
-                    <button
-                      className="recovery-restore-btn"
-                      onClick={() => void handleRestore(backup)}
-                      disabled={!!restoringId}
-                    >
-                      {restoringId === backup.id ? "Restoring…" : "Restore"}
-                    </button>
+                    <div className="recovery-card-actions">
+                      <button
+                        className="recovery-delete-btn"
+                        onClick={() => void handleDelete(backup)}
+                        disabled={!!restoringId}
+                        title="Permanently delete this recovery point"
+                      >
+                        {restoringId === backup.id ? "Working…" : "Delete"}
+                      </button>
+                      <button
+                        className="recovery-restore-btn"
+                        onClick={() => void handleRestore(backup)}
+                        disabled={!!restoringId}
+                      >
+                        {restoringId === backup.id ? "Working…" : "Restore"}
+                      </button>
+                    </div>
                   </div>
                   <details>
                     <summary>View included files</summary>

@@ -282,6 +282,45 @@ pub async fn restore_project_backup(project_path: String, backup_id: String) -> 
     })
 }
 
+/// Permanently delete one recovery point belonging to the selected project.
+#[tauri::command]
+pub async fn delete_project_backup(project_path: String, backup_id: String) -> Result<(), String> {
+    if !backup_id.chars().all(|c| c.is_ascii_digit() || c == '-') {
+        return Err("Invalid backup identifier".into());
+    }
+    let root = backup_root(&project_path)?;
+    let canonical_root = std::fs::canonicalize(&root)
+        .map_err(|e| format!("Could not resolve recovery storage: {e}"))?;
+    let snapshot_path = root.join(&backup_id);
+    let metadata = std::fs::symlink_metadata(&snapshot_path)
+        .map_err(|e| format!("Could not find recovery point: {e}"))?;
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err("Recovery point is not a safe directory".into());
+    }
+    let snapshot = std::fs::canonicalize(&snapshot_path)
+        .map_err(|e| format!("Could not resolve recovery point: {e}"))?;
+    if !snapshot.starts_with(&canonical_root) {
+        return Err("Recovery point resolves outside the backup storage folder".into());
+    }
+
+    let manifest_path = checked_path_without_symlinks(&snapshot, Path::new("manifest.json"))?;
+    let manifest_metadata = std::fs::symlink_metadata(&manifest_path)
+        .map_err(|e| format!("Could not read recovery point manifest: {e}"))?;
+    if manifest_metadata.file_type().is_symlink() || !manifest_metadata.is_file() {
+        return Err("Recovery point manifest is not a safe file".into());
+    }
+    let bytes = std::fs::read(&manifest_path)
+        .map_err(|e| format!("Could not read recovery point manifest: {e}"))?;
+    let manifest: BackupManifest = serde_json::from_slice(&bytes)
+        .map_err(|e| format!("Invalid recovery point manifest: {e}"))?;
+    if manifest.id != backup_id || manifest.project_path != project_path {
+        return Err("This recovery point does not belong to the selected project".into());
+    }
+
+    std::fs::remove_dir_all(&snapshot)
+        .map_err(|e| format!("Could not delete recovery point: {e}"))
+}
+
 #[cfg(test)]
 mod backup_path_tests {
     use super::*;

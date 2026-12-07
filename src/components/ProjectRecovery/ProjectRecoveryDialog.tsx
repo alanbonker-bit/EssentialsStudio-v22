@@ -114,19 +114,25 @@ export function ProjectRecoveryDialog({ projectPath, onClose, onRestored, confir
                     </div>
                     <div className="recovery-card-actions">
                       <button
-                        className="recovery-delete-btn"
-                        onClick={() => void handleDelete(backup)}
-                        disabled={!!restoringId}
-                        title="Permanently delete this recovery point"
-                      >
-                        {restoringId === backup.id ? "Working…" : "Delete"}
-                      </button>
-                      <button
                         className="recovery-restore-btn"
                         onClick={() => void handleRestore(backup)}
                         disabled={!!restoringId}
                       >
                         {restoringId === backup.id ? "Working…" : "Restore"}
+                      </button>
+                      <button
+                        className="recovery-delete-btn"
+                        onClick={() => void handleDelete(backup)}
+                        disabled={!!restoringId}
+                        title="Permanently delete this recovery point"
+                        aria-label="Delete recovery point"
+                      >
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4h8v2" />
+                          <path d="m19 6-1 14H6L5 6" />
+                          <path d="M10 11v5M14 11v5" />
+                        </svg>
                       </button>
                     </div>
                   </div>

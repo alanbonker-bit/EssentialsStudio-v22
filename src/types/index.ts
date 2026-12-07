@@ -30,6 +30,8 @@ export interface ProjectInfo {
   map_infos: Record<number, MapInfo>;
   tileset_count: number;
   edit_map_id: number;
+  essentials_version?: string | null;
+  version_detection?: "confirmed" | "inferred" | "unknown";
 }
 
 export interface MapInfo {

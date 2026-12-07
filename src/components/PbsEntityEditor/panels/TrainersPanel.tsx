@@ -137,7 +137,7 @@ const inp: React.CSSProperties = {
 const cardInp: React.CSSProperties = { ...inp, fontSize: 11, padding: "2px 5px" };
 
 export function TrainersPanel() {
-  const { projectPath, pbsIndex } = usePbsEntityContext();
+  const { projectPath, pbsIndex, essentialsVersion } = usePbsEntityContext();
   const pokemonNames = pbsIndex.get("pokemon.txt") ?? [];
   const moveNames = pbsIndex.get("moves.txt") ?? [];
   const itemNames = pbsIndex.get("items.txt") ?? [];
@@ -349,9 +349,14 @@ export function TrainersPanel() {
               </Field>
             </div>
             <datalist id={trainerBallDl}>{itemNames.map((n) => <option key={n} value={n} />)}</datalist>
-            <Field label="Default Poké Ball (v22)">
-              <input list={trainerBallDl} value={selectedType.pokeBall ?? ""} onChange={(e) => typesEditor.update(selectedType.id, { pokeBall: e.target.value || undefined })} style={inp} placeholder="e.g. POKEBALL" />
-            </Field>
+            {(essentialsVersion?.startsWith("22") || !!selectedType.pokeBall) && (
+              <Field label="Default Poké Ball (v22)">
+                <input list={trainerBallDl} value={selectedType.pokeBall ?? ""} onChange={(e) => typesEditor.update(selectedType.id, { pokeBall: e.target.value || undefined })} style={inp} placeholder="e.g. POKEBALL" />
+              </Field>
+            )}
+            {essentialsVersion?.startsWith("21.1") && !selectedType.pokeBall && (
+              <div style={{ fontSize: 11, color: "#8c8fa1" }}>Default Poké Ball is available in Essentials v22 and is hidden for v21.1 projects.</div>
+            )}
             {(["battleBGM", "victoryBGM", "introBGM"] as const).map((key) => {
               const labels: Record<string, string> = { battleBGM: "Battle BGM", victoryBGM: "Victory BGM", introBGM: "Intro BGM" };
               return (

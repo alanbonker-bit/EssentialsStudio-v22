@@ -631,6 +631,7 @@ export function MapEditor({
           return;
         }
 
+        if (paintTool === "eyedropper" && (selectedLayer < 0 || selectedLayer > 2)) return;
         if (paintTool === "select" || paintTool === "eyedropper") {
           setSelectionStart(pos);
           setSelectionEnd(pos);

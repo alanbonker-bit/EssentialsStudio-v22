@@ -8,7 +8,7 @@ import type {
 import {
   type CommandDef,
 } from "../../services/eventCommands";
-import { loadEvent, saveEvent, loadSystemData } from "../../services/tauriApi";
+import { loadEvent, saveEvent, loadSystemData, getMapProperties, loadTileset } from "../../services/tauriApi";
 import { useUndoable } from "../../hooks/useUndoable";
 import { EventCommandPicker } from "./EventCommandPicker";
 import type { PbsIndex } from "../../services/pbsIndex";
@@ -49,6 +49,23 @@ export function EventEditor({
   const [clipboard, setClipboard] = useState<EventCommand[] | null>(null);
   const [switchNames, setSwitchNames] = useState<string[]>([]);
   const [variableNames, setVariableNames] = useState<string[]>([]);
+  const [mapTilesetName, setMapTilesetName] = useState("");
+
+  // Resolve the map's assigned tileset for RMXP event tile graphics.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const properties = await getMapProperties(projectPath, mapId);
+        const tileset = await loadTileset(projectPath, properties.tileset_id);
+        if (!cancelled) setMapTilesetName(tileset.tileset_name ?? "");
+      } catch (err) {
+        console.warn("Could not resolve map tileset for event graphics:", err);
+        if (!cancelled) setMapTilesetName("");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [projectPath, mapId]);
 
   // Load switch/variable names from System.rxdata
   useEffect(() => {
@@ -384,7 +401,7 @@ export function EventEditor({
             <>
               {/* Left: Page properties */}
               <div className="event-page-properties">
-                <PageProperties page={page} onUpdatePage={updatePage} projectPath={projectPath} switchNames={switchNames} variableNames={variableNames} />
+                <PageProperties page={page} onUpdatePage={updatePage} projectPath={projectPath} tilesetName={mapTilesetName} switchNames={switchNames} variableNames={variableNames} />
               </div>
 
               {/* Right: Command list */}

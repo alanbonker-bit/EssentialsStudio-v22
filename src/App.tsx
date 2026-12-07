@@ -219,6 +219,8 @@ function AppContent() {
     setAnimatePokemonIcons(true);
     setShowMapGridByDefault(true);
     setDefaultMapZoom(1);
+    setMapRightClickAction("pick");
+    try { localStorage.setItem("essentials-studio-map-right-click", "pick"); } catch {}
     setShowEventPresetGraphics(true);
     setRememberAssetsTab(false);
     setConfirmDeleteEvents(true);

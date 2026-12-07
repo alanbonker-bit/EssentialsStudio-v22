@@ -575,8 +575,11 @@ function AppContent() {
       }
 
       if (validation.warnings.length > 0) {
+        const versionLabel = validation.essentials_version
+          ? `Detected Essentials version: ${validation.essentials_version} (${validation.version_detection}).\n\n`
+          : "Essentials version: Unknown.\n\n";
         const proceed = await confirm(
-          `The project has some missing or unusual files:\n\n${validation.warnings.map((item) => `• ${item}`).join("\n")}\n\nYou can continue, but some features may be unavailable. Open it anyway?`
+          `${versionLabel}Project compatibility check:\n\n${validation.warnings.map((item) => `• ${item}`).join("\n")}\n\nAUBOES officially supports Pokémon Essentials v21.1 and v22. Unsupported versions may behave unexpectedly. Continue opening this project?`
         );
         if (!proceed) return;
       }

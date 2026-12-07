@@ -182,7 +182,7 @@ export function TilesetPalette({
     }
   }, [tilesetImage, selectedTileId, hoverTileId, activeTab, tileSelection]);
 
-  const getTilesetCell = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+  const getTilesetCell = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
@@ -191,15 +191,17 @@ export function TilesetPalette({
     return x >= 0 && x < 8 && y >= 0 ? { x, y } : null;
   }, []);
 
-  const handleTilesetMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleTilesetPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 0) return;
     const cell = getTilesetCell(e);
     if (!cell) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
     tileSelectionStart.current = cell;
     setTileSelection({ x1: cell.x, y1: cell.y, x2: cell.x, y2: cell.y });
   }, [getTilesetCell]);
 
-  const handleTilesetDrag = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleTilesetDrag = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const cell = getTilesetCell(e);
     if (!cell) { setHoverTileId(null); return; }
     setHoverTileId(FIRST_REGULAR_TILE + cell.y * 8 + cell.x);
@@ -208,7 +210,7 @@ export function TilesetPalette({
     }
   }, [getTilesetCell]);
 
-  const handleTilesetMouseUp = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleTilesetPointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const start = tileSelectionStart.current;
     const end = getTilesetCell(e);
     tileSelectionStart.current = null;
@@ -330,10 +332,12 @@ export function TilesetPalette({
             <canvas
               ref={canvasRef}
               className="tileset-canvas"
-              onMouseDown={handleTilesetMouseDown}
-              onMouseMove={(e) => { handleTilesetMove(e); handleTilesetDrag(e); }}
-              onMouseUp={handleTilesetMouseUp}
-              onMouseLeave={() => { setHoverTileId(null); if (tileSelectionStart.current) tileSelectionStart.current = null; }}
+              onPointerDown={handleTilesetPointerDown}
+              onPointerMove={(e) => { handleTilesetMove(e); handleTilesetDrag(e); }}
+              onPointerUp={handleTilesetPointerUp}
+              onPointerCancel={() => { tileSelectionStart.current = null; }}
+              onLostPointerCapture={() => { tileSelectionStart.current = null; }}
+              onPointerLeave={() => setHoverTileId(null)}
             />
           ) : (
             <div className="palette-empty">

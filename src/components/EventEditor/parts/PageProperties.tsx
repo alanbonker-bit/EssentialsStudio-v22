@@ -110,6 +110,7 @@ export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, s
               characterName={page.graphic.character_name}
               direction={page.graphic.direction}
               tileId={page.graphic.tile_id}
+              tilesetName={tilesetName}
             />
           </div>
           <div style={{ flex: 1 }}>

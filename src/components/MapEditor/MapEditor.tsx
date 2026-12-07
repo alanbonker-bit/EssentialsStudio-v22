@@ -35,6 +35,7 @@ interface Props {
   keybinds?: Record<string, string>;
   projectPath?: string;
   selectedTileId: number;
+  selectedTileBrush?: { width: number; height: number; tiles: number[] } | null;
   onSelectTile: (tileId: number) => void;
   currentMapId?: number;
   startPosition?: { mapId: number; x: number; y: number };
@@ -63,6 +64,7 @@ export function MapEditor({
   keybinds = {},
   projectPath: _projectPath,
   selectedTileId,
+  selectedTileBrush = null,
   onSelectTile,
   currentMapId,
   startPosition,
@@ -523,7 +525,13 @@ export function MapEditor({
       if (selectedLayer < 0 || selectedLayer > 2) return; // Can't paint on Events or All layer
 
       if (paintTool === "pencil") {
-        const changes = paintTile(mapData, x, y, selectedLayer, selectedTileId);
+        const changes = selectedTileBrush && selectedTileBrush.width * selectedTileBrush.height > 1
+          ? pasteTileRegion(mapData, {
+              width: selectedTileBrush.width,
+              height: selectedTileBrush.height,
+              layers: [[], [], []].map((_, layer) => layer === selectedLayer ? selectedTileBrush.tiles : []),
+            }, { x, y }, selectedLayer)
+          : paintTile(mapData, x, y, selectedLayer, selectedTileId);
         if (changes.length > 0) {
           paintChanges.current.push(...changes);
           rendererRef.current?.setMapData(
@@ -546,7 +554,7 @@ export function MapEditor({
         }
       }
     },
-    [mapData, paintTool, selectedLayer, selectedTileId]
+    [mapData, paintTool, selectedLayer, selectedTileId, selectedTileBrush]
   );
 
   // Fit the whole map into the visible canvas with a small margin.

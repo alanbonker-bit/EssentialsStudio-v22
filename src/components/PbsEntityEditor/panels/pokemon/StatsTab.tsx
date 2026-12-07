@@ -1,11 +1,12 @@
 import type { BaseStats } from "../../../../types/pbsEntityTypes";
 import { RadarChart } from "./RadarChart";
+import { EvYieldEditor } from "./EvYieldEditor";
 
 // PE v21.1 stat display order: HP, Atk, Def, Spe, SpA, SpD
 const STAT_LABELS = ["HP", "Atk", "Def", "Spe", "SpA", "SpD"] as const;
 const STAT_KEYS = ["hp", "atk", "def", "spe", "spa", "spd"] as const;
 
-export function StatsTab({ stats, onChange }: { stats: BaseStats; onChange: (s: BaseStats) => void }) {
+export function StatsTab({ stats, evYield, onStatsChange, onEvYieldChange }: { stats: BaseStats; evYield: string; onStatsChange: (s: BaseStats) => void; onEvYieldChange: (value: string) => void }) {
   const total = Object.values(stats).reduce((a, b) => a + b, 0);
   return (
     <div style={{ display: "flex", gap: 24, alignItems: "flex-start" }}>
@@ -19,7 +20,7 @@ export function StatsTab({ stats, onChange }: { stats: BaseStats; onChange: (s: 
                 min={1}
                 max={255}
                 value={stats[key]}
-                onChange={(e) => onChange({ ...stats, [key]: parseInt(e.target.value, 10) || 0 })}
+                onChange={(e) => onStatsChange({ ...stats, [key]: parseInt(e.target.value, 10) || 0 })}
                 style={{ width: 56, padding: "3px 6px", fontSize: 12, border: "1px solid #ccd0da", borderRadius: 3, background: "#fff", color: "#4c4f69", textAlign: "center" }}
               />
               <div style={{
@@ -39,6 +40,10 @@ export function StatsTab({ stats, onChange }: { stats: BaseStats; onChange: (s: 
         <div style={{ fontSize: 11, color: "#8c8fa1" }}>Total: <strong>{total}</strong></div>
       </div>
       <RadarChart stats={stats} />
+      <div style={{ minWidth: 220 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-subtext1)", marginBottom: 8 }}>EV Yield</div>
+        <EvYieldEditor value={evYield} onChange={onEvYieldChange} />
+      </div>
     </div>
   );
 }

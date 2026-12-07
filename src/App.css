@@ -657,7 +657,8 @@ body,
 .recovery-card-heading span { color: var(--color-subtext0); font-size: 11px; }
 .recovery-card-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
 .recovery-restore-btn { border: 0; border-radius: 6px; padding: 8px 13px; background: var(--color-accent); color: white; font-weight: 600; cursor: pointer; }
-.recovery-delete-btn { border: 1px solid var(--color-danger); border-radius: 6px; padding: 7px 12px; background: transparent; color: var(--color-danger); font-weight: 600; cursor: pointer; }
+.recovery-delete-btn { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-danger); border-radius: 6px; padding: 0; background: transparent; color: var(--color-danger); cursor: pointer; }
+.recovery-delete-btn svg { display: block; }
 .recovery-delete-btn:hover { background: var(--color-red-bg); }
 .recovery-restore-btn:disabled, .recovery-delete-btn:disabled, .recovery-toolbar button:disabled, .recovery-footer button:disabled { opacity: .55; cursor: not-allowed; }
 .recovery-card details { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--color-surface0); color: var(--color-subtext0); font-size: 12px; }

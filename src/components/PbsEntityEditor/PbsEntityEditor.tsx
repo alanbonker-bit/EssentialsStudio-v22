@@ -22,6 +22,7 @@ import "./PbsEntityEditor.css";
 
 interface Props {
   projectPath: string;
+  essentialsVersion?: string | null;
   mapNames: Map<number, string>;
   onClose: () => void;
 }
@@ -49,7 +50,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "settings",   label: "Settings",  icon: "⚙",  dirtyPrefix: "pbs-settings" },
 ];
 
-export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
+export function PbsEntityEditor({ projectPath, essentialsVersion = null, mapNames, onClose }: Props) {
   const [activeSection, setActiveSection] = useState<SectionId>("pokemon");
   const [pbsIndex, setPbsIndex] = useState<PbsIndex>(new Map());
   const [saving, setSaving] = useState(false);
@@ -84,7 +85,7 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
   }, [hasDirty, discardAll, onClose]);
 
   return (
-    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames }}>
+    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames, essentialsVersion }}>
       <div className="pbs-entity-editor">
         {/* Header */}
         <div className="pbs-entity-header">

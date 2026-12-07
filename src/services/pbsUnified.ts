@@ -49,6 +49,18 @@ function fieldNum(fields: PbsField[], key: string, fallback = 0): number {
   return isNaN(n) ? fallback : n;
 }
 
+// Parse numeric PBS values defensively. Invalid user-edited or extension data
+// should fall back to the same defaults used for missing fields, not propagate NaN.
+function parseIntOr(value: string, fallback: number): number {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function parseFloatOr(value: string, fallback: number): number {
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
 function fieldBool(fields: PbsField[], key: string): boolean {
   const v = (fieldMap(fields).get(key) ?? "").toLowerCase();
   return v === "true" || v === "yes" || v === "1";
@@ -383,9 +395,9 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
     metricsMap.set(speciesId, {
       frontSpriteOffset: [foParts[0] ?? 0, foParts[1] ?? 0],
       backSpriteOffset:  [boParts[0] ?? 0, boParts[1] ?? 0],
-      shadowX:    parseInt(fieldOr(sec.fields, "ShadowX", "0"), 10),
-      shadowSize: parseInt(fieldOr(sec.fields, "ShadowSize", "2"), 10),
-      frontSpriteAltitude: parseInt(fieldOr(sec.fields, "FrontSpriteAltitude", "0"), 10),
+      shadowX:    parseIntOr(fieldOr(sec.fields, "ShadowX", "0"), 0),
+      shadowSize: parseIntOr(fieldOr(sec.fields, "ShadowSize", "2"), 2),
+      frontSpriteAltitude: parseIntOr(fieldOr(sec.fields, "FrontSpriteAltitude", "0"), 0),
     });
   }
 
@@ -414,14 +426,14 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
       abilities: fieldList(sec.fields, "Abilities"),
       hiddenAbility: field(sec.fields, "HiddenAbilities") || undefined,
       genderRatio: fieldOr(sec.fields, "GenderRatio", "FemaleOneEighth"),
-      catchRate: parseInt(fieldOr(sec.fields, "CatchRate", "45"), 10),
-      happiness: parseInt(fieldOr(sec.fields, "Happiness", "70"), 10),
-      expYield: parseInt(fieldOr(sec.fields, "BaseExp", "64"), 10),
+      catchRate: parseIntOr(fieldOr(sec.fields, "CatchRate", "45"), 45),
+      happiness: parseIntOr(fieldOr(sec.fields, "Happiness", "70"), 70),
+      expYield: parseIntOr(fieldOr(sec.fields, "BaseExp", "64"), 64),
       growthRate: fieldOr(sec.fields, "GrowthRate", "Medium"),
       eggGroups: fieldList(sec.fields, "EggGroups"),
-      hatchSteps: parseInt(fieldOr(sec.fields, "HatchSteps", "1"), 10),
-      height: parseFloat(fieldOr(sec.fields, "Height", "0.1")),
-      weight: parseFloat(fieldOr(sec.fields, "Weight", "0.1")),
+      hatchSteps: parseIntOr(fieldOr(sec.fields, "HatchSteps", "1"), 1),
+      height: parseFloatOr(fieldOr(sec.fields, "Height", "0.1"), 0.1),
+      weight: parseFloatOr(fieldOr(sec.fields, "Weight", "0.1"), 0.1),
       moves: parseMoves(field(sec.fields, "Moves")),
       tutorMoves: fieldList(sec.fields, "TutorMoves"),
       eggMoves: fieldList(sec.fields, "EggMoves"),
@@ -451,13 +463,13 @@ export async function loadMoves(projectPath: string): Promise<MoveEntry[]> {
     name: fieldOr(sec.fields, "Name", sec.header),
     type: fieldOr(sec.fields, "Type", "NORMAL"),
     category: fieldOr(sec.fields, "Category", "Physical"),
-    power: parseInt(fieldOr(sec.fields, "Power", "0"), 10),
-    accuracy: parseInt(fieldOr(sec.fields, "Accuracy", "100"), 10),
-    pp: parseInt(fieldOr(sec.fields, "TotalPP", "5"), 10),
+    power: parseIntOr(fieldOr(sec.fields, "Power", "0"), 0),
+    accuracy: parseIntOr(fieldOr(sec.fields, "Accuracy", "100"), 100),
+    pp: parseIntOr(fieldOr(sec.fields, "TotalPP", "5"), 5),
     target: fieldOr(sec.fields, "Target", "NearOther"),
-    priority: parseInt(fieldOr(sec.fields, "Priority", "0"), 10),
+    priority: parseIntOr(fieldOr(sec.fields, "Priority", "0"), 0),
     functionCode: fieldOr(sec.fields, "FunctionCode", "None"),
-    effectChance: parseInt(fieldOr(sec.fields, "EffectChance", "0"), 10),
+    effectChance: parseIntOr(fieldOr(sec.fields, "EffectChance", "0"), 0),
     flags: fieldList(sec.fields, "Flags"),
     description: fieldOr(sec.fields, "Description", ""),
   }));
@@ -478,7 +490,7 @@ export async function loadAbilities(projectPath: string): Promise<AbilityEntry[]
 export async function loadItems(projectPath: string): Promise<ItemEntry[]> {
   const sections = await loadPbsFile(projectPath, "items.txt");
   return sections.map((sec) => {
-    const price = parseInt(fieldOr(sec.fields, "Price", "0"), 10);
+    const price = parseIntOr(fieldOr(sec.fields, "Price", "0"), 0);
     const sellRaw = field(sec.fields, "SellPrice");
     const bpRaw = field(sec.fields, "BPPrice");
     const consumableRaw = field(sec.fields, "Consumable");
@@ -486,7 +498,7 @@ export async function loadItems(projectPath: string): Promise<ItemEntry[]> {
       id: sec.header,
       name: fieldOr(sec.fields, "Name", sec.header),
       namePlural: fieldOr(sec.fields, "NamePlural", fieldOr(sec.fields, "Name", sec.header)),
-      pocket: parseInt(fieldOr(sec.fields, "Pocket", "1"), 10),
+      pocket: parseIntOr(fieldOr(sec.fields, "Pocket", "1"), 1),
       price,
       sellPrice: sellRaw ? parseInt(sellRaw, 10) : undefined,
       bpPrice: bpRaw ? parseInt(bpRaw, 10) : undefined,
@@ -506,7 +518,7 @@ export async function loadTypes(projectPath: string): Promise<TypeEntry[]> {
   return sections.map((sec) => ({
     id: sec.header,
     name: fieldOr(sec.fields, "Name", sec.header),
-    iconPosition: parseInt(fieldOr(sec.fields, "IconPosition", "0"), 10),
+    iconPosition: parseIntOr(fieldOr(sec.fields, "IconPosition", "0"), 0),
     isSpecial: fieldBool(sec.fields, "IsSpecialType"),
     isPseudoType: fieldBool(sec.fields, "IsPseudoType") || undefined,
     weaknesses: fieldList(sec.fields, "Weaknesses"),

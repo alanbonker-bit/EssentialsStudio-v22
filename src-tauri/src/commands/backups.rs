@@ -162,11 +162,28 @@ pub async fn list_project_backups(project_path: String) -> Result<Vec<BackupInfo
     let mut backups = Vec::new();
     for entry in std::fs::read_dir(&root).map_err(|e| format!("Could not list backups: {e}"))? {
         let entry = entry.map_err(|e| format!("Could not read backup entry: {e}"))?;
+        let entry_type = entry.file_type().map_err(|e| format!("Could not inspect backup entry: {e}"))?;
+        if !entry_type.is_dir() || entry_type.is_symlink() { continue; }
+
         let manifest_path = entry.path().join("manifest.json");
-        if !manifest_path.is_file() { continue; }
-        let content = std::fs::read(&manifest_path).map_err(|e| format!("Could not read backup manifest: {e}"))?;
-        let manifest: BackupManifest = serde_json::from_slice(&content).map_err(|e| format!("Invalid backup manifest: {e}"))?;
-        if manifest.project_path != project_path { continue; }
+        let manifest_metadata = match std::fs::symlink_metadata(&manifest_path) {
+            Ok(metadata) if metadata.is_file() && !metadata.file_type().is_symlink() => metadata,
+            _ => continue,
+        };
+        let _ = manifest_metadata;
+        let content = match std::fs::read(&manifest_path) {
+            Ok(content) => content,
+            Err(_) => continue,
+        };
+        let manifest: BackupManifest = match serde_json::from_slice(&content) {
+            Ok(manifest) => manifest,
+            Err(_) => continue,
+        };
+        if manifest.project_path != project_path
+            || manifest.id != entry.file_name().to_string_lossy()
+            || !manifest.id.chars().all(|c| c.is_ascii_digit() || c == '-') {
+            continue;
+        }
         backups.push(BackupInfo {
             id: manifest.id,
             created_at: manifest.created_at,

@@ -160,7 +160,7 @@ export function WorldPanel() {
     const mapId = Math.max(0, ...items.map((m) => m.mapId)) + 1;
     add({
       mapId, mapName: mapNames.get(mapId) ?? `Map ${mapId}`,
-      outdoor: false, showArea: false, canBicycle: false, canFly: false,
+      outdoor: false, showArea: false, canBicycle: false,
     });
   };
 

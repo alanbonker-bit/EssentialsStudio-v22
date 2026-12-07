@@ -12,6 +12,7 @@ interface Props {
   autotileImages: (HTMLImageElement | null)[];
   selectedTileId: number;
   onSelectTile: (tileId: number) => void;
+  onSelectTileBrush?: (brush: { width: number; height: number; tiles: number[] } | null) => void;
   keybinds?: Record<string, string>;
   projectPath?: string;
   showEventPresetGraphics?: boolean;
@@ -34,6 +35,7 @@ export function TilesetPalette({
   autotileImages,
   selectedTileId,
   onSelectTile,
+  onSelectTileBrush,
   keybinds = {},
   projectPath,
   showEventPresetGraphics = true,
@@ -49,6 +51,8 @@ export function TilesetPalette({
   });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoverTileId, setHoverTileId] = useState<number | null>(null);
+  const [tileSelection, setTileSelection] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const tileSelectionStart = useRef<{ x: number; y: number } | null>(null);
   const [eventPresets, setEventPresets] = useState<Array<{ id: string; name: string; event: RpgEvent }>>([]);
   const [presetSearch, setPresetSearch] = useState("");
   const [viewingPreset, setViewingPreset] = useState<{ id: string; name: string; event: RpgEvent } | null>(null);
@@ -152,6 +156,19 @@ export function TilesetPalette({
       ctx.strokeRect(sx + 1, sy + 1, TILE_SIZE - 2, TILE_SIZE - 2);
     }
 
+    // Highlight a multi-tile brush selection.
+    if (tileSelection) {
+      const minX = Math.min(tileSelection.x1, tileSelection.x2);
+      const minY = Math.min(tileSelection.y1, tileSelection.y2);
+      const maxX = Math.max(tileSelection.x1, tileSelection.x2);
+      const maxY = Math.max(tileSelection.y1, tileSelection.y2);
+      ctx.fillStyle = "rgba(137, 180, 250, 0.22)";
+      ctx.fillRect(minX * TILE_SIZE, minY * TILE_SIZE, (maxX - minX + 1) * TILE_SIZE, (maxY - minY + 1) * TILE_SIZE);
+      ctx.strokeStyle = "#1e66f5";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(minX * TILE_SIZE + 1, minY * TILE_SIZE + 1, (maxX - minX + 1) * TILE_SIZE - 2, (maxY - minY + 1) * TILE_SIZE - 2);
+    }
+
     // Highlight hovered tile
     if (hoverTileId !== null && hoverTileId >= FIRST_REGULAR_TILE) {
       const idx = hoverTileId - FIRST_REGULAR_TILE;
@@ -160,27 +177,50 @@ export function TilesetPalette({
       ctx.fillStyle = "rgba(137, 180, 250, 0.2)";
       ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
     }
-  }, [tilesetImage, selectedTileId, hoverTileId, activeTab]);
+  }, [tilesetImage, selectedTileId, hoverTileId, activeTab, tileSelection]);
 
-  // Handle click on tileset canvas
-  const handleTilesetClick = useCallback(
-    (e: React.MouseEvent<HTMLCanvasElement>) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
+  const getTilesetCell = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - rect.left) * canvas.width / rect.width) / TILE_SIZE);
+    const y = Math.floor(((e.clientY - rect.top) * canvas.height / rect.height) / TILE_SIZE);
+    return x >= 0 && x < 8 && y >= 0 ? { x, y } : null;
+  }, []);
 
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      const x = Math.floor(((e.clientX - rect.left) * scaleX) / TILE_SIZE);
-      const y = Math.floor(((e.clientY - rect.top) * scaleY) / TILE_SIZE);
+  const handleTilesetMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (e.button !== 0) return;
+    const cell = getTilesetCell(e);
+    if (!cell) return;
+    tileSelectionStart.current = cell;
+    setTileSelection({ x1: cell.x, y1: cell.y, x2: cell.x, y2: cell.y });
+  }, [getTilesetCell]);
 
-      if (x >= 0 && x < 8) {
-        const tileId = FIRST_REGULAR_TILE + y * 8 + x;
-        onSelectTile(tileId);
-      }
-    },
-    [onSelectTile]
-  );
+  const handleTilesetDrag = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    const cell = getTilesetCell(e);
+    if (!cell) { setHoverTileId(null); return; }
+    setHoverTileId(FIRST_REGULAR_TILE + cell.y * 8 + cell.x);
+    if (tileSelectionStart.current) {
+      setTileSelection({ x1: tileSelectionStart.current.x, y1: tileSelectionStart.current.y, x2: cell.x, y2: cell.y });
+    }
+  }, [getTilesetCell]);
+
+  const handleTilesetMouseUp = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    const start = tileSelectionStart.current;
+    const end = getTilesetCell(e);
+    tileSelectionStart.current = null;
+    if (!start || !end) return;
+    const minX = Math.min(start.x, end.x), maxX = Math.max(start.x, end.x);
+    const minY = Math.min(start.y, end.y), maxY = Math.max(start.y, end.y);
+    const width = maxX - minX + 1, height = maxY - minY + 1;
+    const tiles: number[] = [];
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) tiles.push(FIRST_REGULAR_TILE + y * 8 + x);
+    }
+    onSelectTile(FIRST_REGULAR_TILE + minY * 8 + minX);
+    if (width * height > 1) onSelectTileBrush?.({ width, height, tiles });
+    else onSelectTileBrush?.(null);
+  }, [getTilesetCell, onSelectTile, onSelectTileBrush]);
 
   // Handle hover for tile info
   const handleTilesetMove = useCallback(
@@ -284,9 +324,10 @@ export function TilesetPalette({
             <canvas
               ref={canvasRef}
               className="tileset-canvas"
-              onClick={handleTilesetClick}
-              onMouseMove={handleTilesetMove}
-              onMouseLeave={() => setHoverTileId(null)}
+              onMouseDown={handleTilesetMouseDown}
+              onMouseMove={(e) => { handleTilesetMove(e); handleTilesetDrag(e); }}
+              onMouseUp={handleTilesetMouseUp}
+              onMouseLeave={() => { setHoverTileId(null); if (tileSelectionStart.current) tileSelectionStart.current = null; }}
             />
           ) : (
             <div className="palette-empty">

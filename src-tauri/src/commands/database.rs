@@ -156,13 +156,16 @@ fn merge_database_value(original: &RubyValue, json: &serde_json::Value) -> RubyV
                         RubyValue::UserDefined { class_name, .. } if class_name == "Table" => {
                             if let serde_json::Value::Object(tmap) = json_val {
                                 if tmap.contains_key("data") {
-                                    // Table was edited — reconstruct from JSON
-                                    new_obj.instance_vars.push((
-                                        ivar_name.clone(),
-                                        RubyValue::from_json_value(json_val),
-                                    ));
+                                    // Replace binary only when the edited table is valid.
+                                    if let Some(binary) = crate::marshal::types::table_binary_from_json(tmap) {
+                                        new_obj.instance_vars.push((
+                                            ivar_name.clone(),
+                                            RubyValue::UserDefined { class_name: "Table".to_string(), data: binary },
+                                        ));
+                                    } else {
+                                        new_obj.instance_vars.push((ivar_name.clone(), orig_val.clone()));
+                                    }
                                 } else {
-                                    // No data array — preserve original binary
                                     new_obj.instance_vars.push((ivar_name.clone(), orig_val.clone()));
                                 }
                             } else {

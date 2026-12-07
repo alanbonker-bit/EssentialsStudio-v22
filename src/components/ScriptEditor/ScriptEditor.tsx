@@ -172,11 +172,22 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
 
       await saveAllScripts(projectPath, allScripts);
 
-      // Update originals and clear dirty state
+      // Record exactly what was written. If the user edited a script while the
+      // asynchronous save was in progress, keep that newer version marked dirty.
+      const savedSources = new Map(allScripts.map((script) => [script.id, script.source]));
       for (const script of allScripts) {
         originalsRef.current.set(script.id, script.source);
       }
-      setDirtyIds(new Set());
+      setDirtyIds(() => {
+        const remaining = new Set<number>();
+        for (const [id, currentSource] of cacheRef.current) {
+          const savedSource = savedSources.get(id);
+          if (savedSource !== undefined && currentSource !== savedSource) {
+            remaining.add(id);
+          }
+        }
+        return remaining;
+      });
       return true;
     } catch (err) {
       setError(`Save failed: ${err}`);

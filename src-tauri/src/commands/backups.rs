@@ -134,9 +134,18 @@ fn make_snapshot(project_path: &str, relative_files: &[String]) -> Result<Option
 
 fn prune_old_backups(root: &Path) {
     let mut entries: Vec<_> = match std::fs::read_dir(root) {
-        Ok(read_dir) => read_dir.flatten()
-            .filter(|entry| entry.path().join("manifest.json").is_file())
-            .collect(),
+        Ok(read_dir) => read_dir.filter_map(|entry| {
+            let entry = entry.ok()?;
+            let entry_type = entry.file_type().ok()?;
+            if !entry_type.is_dir() || entry_type.is_symlink() {
+                return None;
+            }
+            let manifest_path = entry.path().join("manifest.json");
+            match std::fs::symlink_metadata(manifest_path) {
+                Ok(metadata) if metadata.is_file() && !metadata.file_type().is_symlink() => Some(entry),
+                _ => None,
+            }
+        }).collect(),
         Err(_) => return,
     };
     entries.sort_by_key(|entry| entry.file_name());

@@ -20,6 +20,8 @@ export interface ProjectValidation {
   valid: boolean;
   errors: string[];
   warnings: string[];
+  essentials_version: string | null;
+  version_detection: "confirmed" | "inferred" | "unknown";
 }
 
 export interface ProjectInfo {

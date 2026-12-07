@@ -270,7 +270,7 @@ mod database_merge_tests {
         let merged = merge_database_value(&original, &json);
         let pairs = merged.as_hash().expect("merged value remains a Ruby hash");
 
-        assert!(matches!(pairs[0].0, RubyValue::Integer(1)));
+        assert!(matches!(&pairs[0].0, RubyValue::Integer(1)));
         assert_eq!(pairs[0].1.as_int(), Some(99));
         assert!(matches!(&pairs[1].0, RubyValue::Symbol(name) if name == "name"));
         assert_eq!(pairs[1].1.as_string().as_deref(), Some("New"));
@@ -291,7 +291,7 @@ mod database_merge_tests {
         let merged = merge_database_value(&original, &json);
         let pairs = merged.as_hash().expect("merged value remains a Ruby hash");
         assert_eq!(pairs.len(), 2);
-        assert!(matches!(pairs[0].0, RubyValue::Integer(7)));
+        assert!(matches!(&pairs[0].0, RubyValue::Integer(7)));
         assert_eq!(pairs[0].1.as_int(), Some(71));
         assert!(matches!(&pairs[1].0, RubyValue::Symbol(name) if name == "untouched"));
         assert_eq!(pairs[1].1.as_bool(), Some(true));

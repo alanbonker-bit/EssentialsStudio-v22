@@ -34,6 +34,8 @@ export function ScriptListPanel({
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const renameRef = useRef<HTMLInputElement>(null);
+  const renameFinishedRef = useRef(false);
+  const cancelRenameRef = useRef(false);
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent, scriptId: number) => {
@@ -49,6 +51,8 @@ export function ScriptListPanel({
     (id: number) => {
       const script = scripts.find((s) => s.id === id);
       if (script) {
+        renameFinishedRef.current = false;
+        cancelRenameRef.current = false;
         setRenamingId(id);
         setRenameValue(script.title);
         setContextMenu(null);
@@ -59,7 +63,10 @@ export function ScriptListPanel({
   );
 
   const handleFinishRename = useCallback(() => {
-    if (renamingId !== null && renameValue.trim()) {
+    // Enter, blur and Escape can all lead to a blur event. Finish only once.
+    if (renameFinishedRef.current) return;
+    renameFinishedRef.current = true;
+    if (!cancelRenameRef.current && renamingId !== null && renameValue.trim()) {
       onRename(renamingId, renameValue.trim());
     }
     setRenamingId(null);
@@ -120,7 +127,11 @@ export function ScriptListPanel({
                 onBlur={handleFinishRename}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleFinishRename();
-                  if (e.key === "Escape") setRenamingId(null);
+                  if (e.key === "Escape") {
+                    cancelRenameRef.current = true;
+                    renameFinishedRef.current = true;
+                    setRenamingId(null);
+                  }
                 }}
                 autoFocus
               />

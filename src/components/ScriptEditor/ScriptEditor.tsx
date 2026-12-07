@@ -109,9 +109,10 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
       setLoadingSource(true);
       try {
         const source = await loadScriptSource(projectPath, id);
+        if (selectionRequestRef.current !== requestId) return;
         cacheRef.current.set(id, source);
         originalsRef.current.set(id, source);
-        if (selectionRequestRef.current === requestId) setCurrentSource(source);
+        setCurrentSource(source);
       } catch (err) {
         if (selectionRequestRef.current === requestId) {
           setCurrentSource(`# Error loading script: ${err}`);

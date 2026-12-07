@@ -113,25 +113,23 @@ pub async fn validate_project(path: String) -> Result<ProjectValidation, String>
                     essentials_version = Some("22.x".to_string());
                     version_detection = "inferred".to_string();
                 } else if saw_legacy && !saw_v22 {
-                    essentials_version = Some("21.1 or earlier".to_string());
+                    essentials_version = Some("21.1-era".to_string());
                     version_detection = "inferred".to_string();
                 }
             }
         }
 
         match essentials_version.as_deref() {
-            Some("21.1") | Some("22") | Some("22.0") | Some("22.x") => {
-                if version_detection == "inferred" {
-                    warnings.push("The project appears to use v22-era PBS formatting. This is an estimate; verify the Essentials version before saving.".to_string());
-                }
-            }
-            Some("21.1 or earlier") => warnings.push("The project appears to use a legacy Essentials PBS format. AUBOES targets v21.1 and v22; older releases may not be fully compatible.".to_string()),
+            Some("21.1-era") => warnings.push("The PBS format resembles Pokémon Essentials v21.1, but this signature is also used by some older releases. Verify the exact version; older versions may not be fully compatible.".to_string()),
             Some(version) => {
-                let major = version.split('.').next().and_then(|part| part.parse::<u32>().ok());
-                if major.is_some_and(|value| value < 21 || value > 22) {
-                    warnings.push(format!("Detected Pokémon Essentials {}. AUBOES officially targets v21.1 and v22. Compatibility is not guaranteed.", version));
+                let mut parts = version.split('.');
+                let major = parts.next().and_then(|part| part.parse::<u32>().ok());
+                let minor = parts.next().and_then(|part| part.parse::<u32>().ok()).unwrap_or(0);
+                let supported = matches!((major, minor), (Some(21), 1) | (Some(22), 0));
+                if !supported && version != "22.x" {
+                    warnings.push(format!("Detected Pokémon Essentials {}. AUBOES officially supports v21.1 and v22. Compatibility is not guaranteed for this version.", version));
                 } else if version_detection == "inferred" {
-                    warnings.push(format!("The Essentials version could only be estimated as {}. Verify it before editing.", version));
+                    warnings.push("The version was inferred from PBS formatting rather than an explicit version marker. Verify it before editing.".to_string());
                 }
             }
             None => warnings.push("Could not reliably identify the Pokémon Essentials version. AUBOES supports v21.1 and v22; check your version before editing.".to_string()),

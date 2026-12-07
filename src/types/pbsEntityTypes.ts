@@ -239,8 +239,7 @@ export interface MapMetaEntry {
   showArea: boolean;
   canBicycle: boolean;
   bicycleAlways?: boolean;  // cycling always allowed (overrides outdoor restriction)
-  bicycleBridge?: boolean;  // cycling only on bridge tiles
-  canFly: boolean;
+  canFly: boolean; // retained for non-standard project extensions
   diveMap?: number;             // v21.1: DiveMap = map ID of underwater layer
   healingSpot?: [number, number, number]; // [mapId, x, y] — Poké Center teleport destination
   weather?: string;
@@ -250,10 +249,10 @@ export interface MapMetaEntry {
   mapPosition?: [number, number]; // region map pin (x, y)
   mapSize?: [number, number];     // width, height for connection display
   battleBacks?: BattleBack;
-  defaultFlyTo?: number;
-  parent?: number;
+  defaultFlyTo?: number;      // retained for non-standard project extensions
+  parent?: number;             // retained for non-standard project extensions
   safariMap?: boolean;          // v21.1 PBS key: SafariMap
-  safariBattle?: boolean;       // retained for projects using this alternate key
+  safariBattle?: boolean;     // retained for non-standard project extensions
   snapEdges?: boolean;
   stillReflections?: boolean;
   dungeon?: boolean;

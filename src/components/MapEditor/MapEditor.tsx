@@ -569,7 +569,7 @@ export function MapEditor({
 
   // Right-click erase is a continuous stroke, grouped into one undo action.
   const eraseWithRightClick = useCallback((x: number, y: number) => {
-    if (!mapData || selectedLayer < 0 || selectedLayer > 2) return;
+    if (!mapData || selectedLayer < 0 || selectedLayer > 2 || x < 0 || x >= mapData.width || y < 0 || y >= mapData.height) return;
     const changes = eraseTile(mapData, x, y, selectedLayer);
     if (changes.length === 0) return;
     rightClickEraseChanges.current.push(...changes);

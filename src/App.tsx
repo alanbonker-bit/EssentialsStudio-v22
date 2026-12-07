@@ -598,6 +598,13 @@ function AppContent() {
         if (!proceed) return;
       }
 
+      // Do not abandon unsaved edits when switching to a different project.
+      // Save every registered editor before changing the active project; if any
+      // save fails, the catch below keeps the current project open.
+      if (projectRef.current?.path && projectRef.current.path !== path && dirtyCount > 0) {
+        await saveAll();
+      }
+
       const openedProject = await openProject(path);
       const proj = {
         ...openedProject,
@@ -646,8 +653,7 @@ function AppContent() {
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [dirtyCount, saveAll]);
 
   const handleBrowseProject = useCallback(async () => {
     try {

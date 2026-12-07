@@ -187,6 +187,9 @@ export function PokemonPanel() {
                   <Field label="Hidden Ability">
                     <input list={abilitiesDlId} value={selected.hiddenAbility ?? ""} onChange={(e) => update(selected.id, { hiddenAbility: e.target.value || undefined })} placeholder="(none)" style={inp} />
                   </Field>
+                  <Field label="Flags">
+                    <ChipListEditor values={selected.flags ?? []} onChange={(v) => update(selected.id, { flags: v })} placeholder="Legendary, Mythical…" />
+                  </Field>
                     </div>
                   </details>
                   <details className="pokemon-editor-section">
@@ -242,28 +245,8 @@ export function PokemonPanel() {
                     </div>
                   </details>
                   <details className="pokemon-editor-section">
-                    <summary>Move Access</summary>
-                    <div className="pokemon-editor-section-content">
-                  <Field label="Tutor Moves">
-                    <ChipListEditor values={selected.tutorMoves} options={moveNames} onChange={(v) => update(selected.id, { tutorMoves: v })} placeholder="Add tutor move…" />
-                  </Field>
-                  <Field label="Egg Moves">
-                    <ChipListEditor values={selected.eggMoves} options={moveNames} onChange={(v) => update(selected.id, { eggMoves: v })} placeholder="Add egg move…" />
-                  </Field>
-                    </div>
-                  </details>
-                  <details className="pokemon-editor-section">
                     <summary>Training & Traits</summary>
                     <div className="pokemon-editor-section-content">
-                  <Field label="Flags">
-                    <ChipListEditor values={selected.flags ?? []} onChange={(v) => update(selected.id, { flags: v })} placeholder="Legendary, Mythical…" />
-                  </Field>
-                  <Field label="EV Yield">
-                    <EvYieldEditor
-                      value={selected.evYield ?? ""}
-                      onChange={(v) => update(selected.id, { evYield: v })}
-                    />
-                  </Field>
                     </div>
                   </details>
                   <details className="pokemon-editor-section">
@@ -318,19 +301,34 @@ export function PokemonPanel() {
               {tab === "stats" && (
                 <StatsTab
                   stats={selected.baseStats}
-                  onChange={(s) => update(selected.id, { baseStats: s })}
+                  evYield={selected.evYield ?? ""}
+                  onStatsChange={(s) => update(selected.id, { baseStats: s })}
+                  onEvYieldChange={(v) => update(selected.id, { evYield: v })}
                 />
               )}
 
               {/* Moves tab */}
               {tab === "moves" && (
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 12, color: "var(--color-subtext1)", marginBottom: 8 }}>Level-Up Moves</div>
-                  <LearnsetTable
-                    moves={selected.moves}
-                    moveNames={moveNames}
-                    onChange={(m) => update(selected.id, { moves: m })}
-                  />
+                <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 680 }}>
+                  <section>
+                    <div style={{ fontWeight: 600, fontSize: 12, color: "var(--color-subtext1)", marginBottom: 8 }}>Level-Up Moves</div>
+                    <LearnsetTable
+                      moves={selected.moves}
+                      moveNames={moveNames}
+                      onChange={(m) => update(selected.id, { moves: m })}
+                    />
+                  </section>
+                  <details className="pokemon-editor-section" open>
+                    <summary>Tutor & Egg Moves</summary>
+                    <div className="pokemon-editor-section-content">
+                      <Field label="Tutor Moves">
+                        <ChipListEditor values={selected.tutorMoves} options={moveNames} onChange={(v) => update(selected.id, { tutorMoves: v })} placeholder="Add tutor move…" />
+                      </Field>
+                      <Field label="Egg Moves">
+                        <ChipListEditor values={selected.eggMoves} options={moveNames} onChange={(v) => update(selected.id, { eggMoves: v })} placeholder="Add egg move…" />
+                      </Field>
+                    </div>
+                  </details>
                 </div>
               )}
 

@@ -614,6 +614,7 @@ export async function loadMapMeta(
     // MapPosition = regionMapIndex,x,y  (3 values)
     const posRaw = field(sec.fields, "MapPosition");
     const posParts = posRaw ? posRaw.split(",").map((s) => parseIntOr(s.trim(), 0)) : null;
+    const mapRegion = posParts && posParts.length >= 3 ? posParts[0] : undefined;
     const mapPos: [number, number] | undefined =
       posParts && posParts.length >= 3 ? [posParts[1], posParts[2]] : undefined;
 
@@ -646,17 +647,22 @@ export async function loadMapMeta(
       bicycleAlways: fieldBool(sec.fields, "BicycleAlways") || undefined,
       bicycleBridge: fieldBool(sec.fields, "BicycleBridge") || undefined,
       canFly: fieldBool(sec.fields, "Fly"),
-      canDigEscape: fieldBool(sec.fields, "Diving") || fieldBool(sec.fields, "DigEscape"),
+      diveMap: parseOptionalInt(field(sec.fields, "DiveMap")),
       healingSpot,
       weather: weatherParts[0] || undefined,
       weatherChance: parseOptionalInt(weatherParts[1] ?? ""),
       environment: field(sec.fields, "Environment") || undefined,
+      mapRegion,
       mapPosition: mapPos,
       mapSize,
       battleBacks: battleback ? { ground: battleback } : undefined,
       defaultFlyTo: parseOptionalInt(field(sec.fields, "DefaultFlyTo")),
       parent: parseOptionalInt(field(sec.fields, "Parent")),
+      safariMap: fieldBool(sec.fields, "SafariMap") || undefined,
       safariBattle: fieldBool(sec.fields, "SafariBattle") || undefined,
+      snapEdges: fieldBool(sec.fields, "SnapEdges") || undefined,
+      stillReflections: fieldBool(sec.fields, "StillReflections") || undefined,
+      dungeon: fieldBool(sec.fields, "Dungeon") || undefined,
       darkMap: fieldBool(sec.fields, "DarkMap") || undefined,
       mapFlags: mapFlags.length ? mapFlags : undefined,
     };

@@ -287,10 +287,22 @@ export function EventEditor({
         {/* Header */}
         <div className="event-editor-header">
           <div>
-            <h3>
-              Event [{String(eventId).padStart(3, "0")}] {event?.name ?? eventName}
-              {dirty && <span style={{ color: "#df8e1d", marginLeft: 8 }}>*</span>}
-            </h3>
+            <div className="event-editor-title-row">
+              <span className="event-editor-id">Event [{String(eventId).padStart(3, "0")}]</span>
+              <input
+                className="event-name-input"
+                aria-label="Event name"
+                value={event?.name ?? eventName}
+                disabled={!event || loading}
+                onChange={(e) => {
+                  if (!event) return;
+                  setEvent({ ...event, name: e.target.value });
+                  setDirty(true);
+                }}
+                title="Rename this event"
+              />
+              {dirty && <span style={{ color: "#df8e1d" }} title="Unsaved changes">*</span>}
+            </div>
             <span className="event-editor-header-info">
               Map [{String(mapId).padStart(3, "0")}] · Position ({event?.x ?? "?"},{" "}
               {event?.y ?? "?"})

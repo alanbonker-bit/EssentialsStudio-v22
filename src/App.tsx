@@ -99,6 +99,12 @@ function AppContent() {
   const [defaultMapZoom, setDefaultMapZoom] = useState(() => {
     try { return Number(localStorage.getItem("essentials-studio-default-map-zoom")) || 1; } catch { return 1; }
   });
+  const [mapRightClickAction, setMapRightClickAction] = useState<"pick" | "erase" | "none">(() => {
+    try {
+      const saved = localStorage.getItem("essentials-studio-map-right-click");
+      return saved === "erase" || saved === "none" ? saved : "pick";
+    } catch { return "pick"; }
+  });
   const [showEventPresetGraphics, setShowEventPresetGraphics] = useState(() => {
     try { return localStorage.getItem("essentials-studio-preset-graphics") !== "off"; } catch { return true; }
   });
@@ -310,6 +316,21 @@ function AppContent() {
               <option value="1.25">125%</option>
               <option value="1.5">150%</option>
               <option value="2">200%</option>
+            </select>
+          </div>
+          <div className="app-settings-row app-settings-select-row">
+            <div>
+              <strong>Map right-click action</strong>
+              <p>Choose what right-click does on map tiles. Event-layer context menus remain available.</p>
+            </div>
+            <select value={mapRightClickAction} onChange={(e) => {
+              const value = e.target.value as "pick" | "erase" | "none";
+              setMapRightClickAction(value);
+              try { localStorage.setItem("essentials-studio-map-right-click", value); } catch {}
+            }}>
+              <option value="pick">Pick tile</option>
+              <option value="erase">Erase tile</option>
+              <option value="none">Disabled</option>
             </select>
           </div>
         </div>
@@ -1089,6 +1110,7 @@ function AppContent() {
           animateAutotiles={animateAutotiles}
           darkMode={darkMode}
           showMapGridByDefault={showMapGridByDefault}
+          rightClickAction={mapRightClickAction}
           defaultZoom={defaultMapZoom}
           keybinds={keybinds}
           projectPath={project.path}

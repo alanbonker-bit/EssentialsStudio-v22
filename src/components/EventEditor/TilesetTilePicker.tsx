@@ -55,7 +55,7 @@ export function TilesetTilePicker({
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0);
-    const columns = Math.max(1, Math.floor(image.width / TILE_SIZE));
+    const columns = 8;
     const rows = Math.max(1, Math.floor(image.height / TILE_SIZE));
     ctx.strokeStyle = "rgba(90, 160, 255, 0.55)";
     ctx.lineWidth = 1;
@@ -145,7 +145,7 @@ export function TilesetTilePicker({
         <div className="character-picker-footer">
           <span className="character-picker-info">{tilesetName || "No tileset"} · Select a 32×32 tile</span>
           <div style={{ display: "flex", gap: 8 }}>
-            <button className="event-editor-btn" onClick={() => setSelectedTileId(0)}>Clear</button>
+            <button className="event-editor-btn" onClick={() => { onSelect(0); onClose(); }}>Clear</button>
             <button className="event-editor-btn event-editor-btn-primary" disabled={selectedTileId < FIRST_TILE_ID} onClick={() => { onSelect(selectedTileId); onClose(); }}>OK</button>
             <button className="event-editor-btn" onClick={onClose}>Cancel</button>
           </div>

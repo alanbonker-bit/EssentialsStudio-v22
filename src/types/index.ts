@@ -62,6 +62,7 @@ export interface EventInfo {
   y: number;
   page_count: number;
   graphic_name: string;
+  graphic_tile_id: number;
   graphic_direction: number;
   graphic_pattern: number;
 }

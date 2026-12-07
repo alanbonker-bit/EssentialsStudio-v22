@@ -88,6 +88,7 @@ export function CharacterPicker({ projectPath, currentName, currentDirection, cu
         ctx.strokeRect(x * TILE_SIZE + 1.5, y * TILE_SIZE + 1.5, TILE_SIZE - 3, TILE_SIZE - 3);
       }
     } else {
+      if (previewImage.width <= TILE_SIZE && previewImage.height <= TILE_SIZE) return;
       const frameW = previewImage.width / 4, frameH = previewImage.height / 4;
       ctx.strokeStyle = "rgba(90, 160, 255, .72)"; ctx.lineWidth = 1;
       for (let x = 0; x <= 4; x++) {
@@ -104,12 +105,12 @@ export function CharacterPicker({ projectPath, currentName, currentDirection, cu
       ctx.strokeStyle = "#48a4ff"; ctx.lineWidth = 2;
       ctx.strokeRect(1, row * frameH + 1, previewImage.width - 2, frameH - 2);
     }
-  }, [previewImage, isTileset, selectedTileId, currentDirection]);
+  }, [previewImage, isTileset, selectedTileId, currentDirection, loadingPreview]);
 
   const chooseGraphic = (name: string) => {
     setSelectedName(name);
     if (name !== "__tileset__") setSelectedTileId(0);
-    else if (selectedTileId < FIRST_TILE_ID) setSelectedTileId(FIRST_TILE_ID);
+    else if (selectedTileId < FIRST_TILE_ID) setSelectedTileId(0);
   };
   const handlePreviewClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
     if (!isTileset || !previewImage || !canvasRef.current) return;

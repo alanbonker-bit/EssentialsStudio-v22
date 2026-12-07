@@ -116,7 +116,7 @@ export function TilesetTilePicker({
             </div>
             <div className={viewMode === "grid" ? "tileset-picker-graphic-grid" : "tileset-picker-graphic-list"}>
               <button className="tileset-picker-graphic selected" title={tilesetName || "No tileset graphic"}>
-                {viewMode === "grid" && <span className="tileset-picker-graphic-icon">▧</span>}
+                {viewMode === "grid" && (image ? <img className="tileset-picker-graphic-thumbnail" src={image.src} alt="" /> : <span className="tileset-picker-graphic-icon">▧</span>)}
                 <span>{tilesetName || "(No tileset assigned)"}</span>
                 <small>Current map</small>
               </button>

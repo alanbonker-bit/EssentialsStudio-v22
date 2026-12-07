@@ -241,17 +241,22 @@ export interface MapMetaEntry {
   bicycleAlways?: boolean;  // cycling always allowed (overrides outdoor restriction)
   bicycleBridge?: boolean;  // cycling only on bridge tiles
   canFly: boolean;
-  canDigEscape: boolean;
+  diveMap?: number;             // v21.1: DiveMap = map ID of underwater layer
   healingSpot?: [number, number, number]; // [mapId, x, y] — Poké Center teleport destination
   weather?: string;
   weatherChance?: number;
   environment?: string;     // None|Grass|TallGrass|Rock|Cave|Sand|Underwater|Snow|Ice|Volcano|Sky
+  mapRegion?: number;           // MapPosition's region-map index (v21.1+)
   mapPosition?: [number, number]; // region map pin (x, y)
   mapSize?: [number, number];     // width, height for connection display
   battleBacks?: BattleBack;
   defaultFlyTo?: number;
   parent?: number;
-  safariBattle?: boolean;
+  safariMap?: boolean;          // v21.1 PBS key: SafariMap
+  safariBattle?: boolean;       // retained for projects using this alternate key
+  snapEdges?: boolean;
+  stillReflections?: boolean;
+  dungeon?: boolean;
   darkMap?: boolean;
   mapFlags?: string[];      // DisableBoxLink | HideEncountersInPokedex | MossRock | etc.
 }

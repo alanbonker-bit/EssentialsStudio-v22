@@ -25,6 +25,7 @@ export function EntityListPanel<T>({
 }: Props<T>) {
   const [search, setSearch] = useState("");
   const [scrollTop, setScrollTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(560);
   const listRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(() => {
@@ -34,7 +35,6 @@ export function EntityListPanel<T>({
 
   // Keep large PBS lists responsive by only mounting the visible rows.
   const rowHeight = renderPrefix ? 42 : 28;
-  const viewportHeight = 560;
   const overscan = 8;
   const virtualize = filtered.length > 60;
   const startIndex = virtualize ? Math.max(0, Math.floor(scrollTop / rowHeight) - overscan) : 0;
@@ -54,7 +54,7 @@ export function EntityListPanel<T>({
       <div style={{ padding: "6px 8px", borderBottom: "1px solid var(--color-surface0)" }}>
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setScrollTop(0); if (listRef.current) listRef.current.scrollTop = 0; }}
           placeholder="Search..."
           style={{
             width: "100%", padding: "3px 6px", fontSize: 11,
@@ -65,7 +65,7 @@ export function EntityListPanel<T>({
       </div>
 
       {/* List */}
-      <div ref={listRef} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} style={{ flex: 1, overflowY: "auto" }}>
+      <div ref={listRef} onScroll={(e) => { setScrollTop(e.currentTarget.scrollTop); setViewportHeight(e.currentTarget.clientHeight); }} style={{ flex: 1, overflowY: "auto" }}>
         {loading && (
           <div style={{ padding: 12, fontSize: 11, color: "#8c8fa1" }}>Loading...</div>
         )}

@@ -70,7 +70,7 @@ function RegionPinCanvas({
     else { ctx.fillStyle = "#2d2d3f"; ctx.fillRect(0, 0, w, h); }
 
     for (const entry of entries) {
-      if (!entry.mapPosition) continue;
+      if (!entry.mapPosition || (entry.mapRegion ?? 0) !== regionIndex) continue;
       const [x, y] = entry.mapPosition;
       const isSelected = entry.mapId === selectedMapId;
       ctx.beginPath();
@@ -98,7 +98,7 @@ function RegionPinCanvas({
 
   const findPin = (x: number, y: number): number | null => {
     for (const entry of entries) {
-      if (!entry.mapPosition) continue;
+      if (!entry.mapPosition || (entry.mapRegion ?? 0) !== regionIndex) continue;
       const dx = entry.mapPosition[0] - x;
       const dy = entry.mapPosition[1] - y;
       if (Math.sqrt(dx * dx + dy * dy) < 8) return entry.mapId;
@@ -160,13 +160,13 @@ export function WorldPanel() {
     const mapId = Math.max(0, ...items.map((m) => m.mapId)) + 1;
     add({
       mapId, mapName: mapNames.get(mapId) ?? `Map ${mapId}`,
-      outdoor: false, showArea: false, canBicycle: false, canFly: false, canDigEscape: false,
+      outdoor: false, showArea: false, canBicycle: false, canFly: false,
     });
   };
 
   const updatePin = (mapId: number, pos: [number, number]) => {
     const entry = items.find((m) => m.mapId === mapId);
-    if (entry) update(String(mapId), { mapPosition: pos });
+    if (entry) update(String(mapId), { mapRegion: regionIndex, mapPosition: pos });
   };
 
   return (
@@ -247,8 +247,11 @@ export function WorldPanel() {
                       ["bicycleAlways", "Bicycle (Always)"],
                       ["bicycleBridge", "Bicycle (Bridge only)"],
                       ["canFly", "Fly"],
-                      ["canDigEscape", "Dig/Escape Rope"],
-                      ["safariBattle", "Safari Battle"],
+                      ["safariMap", "Safari Map"],
+                      ["safariBattle", "Safari Battle (alternate key)"],
+                      ["snapEdges", "Snap Edges"],
+                      ["stillReflections", "Still Reflections"],
+                      ["dungeon", "Dungeon"],
                       ["darkMap", "Dark Map"],
                     ] as [keyof MapMetaEntry, string][]).map(([key, label]) => (
                       <label key={key} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "#4c4f69" }}>
@@ -317,6 +320,16 @@ export function WorldPanel() {
                     </div>
                   </Field>
 
+                  <Field label="Region Map Index">
+                    <input
+                      type="number"
+                      min="0"
+                      value={selected.mapRegion ?? 0}
+                      onChange={(e) => update(getId(selected), { mapRegion: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                      style={{ ...inp, width: 80 }}
+                    />
+                  </Field>
+
                   <Field label="Region Map Position (x, y)">
                     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                       <input
@@ -353,6 +366,15 @@ export function WorldPanel() {
                   </Field>
 
                   <div style={{ display: "flex", gap: 12 }}>
+                    <Field label="Dive Map ID">
+                      <input
+                        type="number"
+                        min="0"
+                        value={selected.diveMap ?? ""}
+                        onChange={(e) => update(getId(selected), { diveMap: e.target.value === "" ? undefined : Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                        style={{ ...inp, width: 80 }}
+                      />
+                    </Field>
                     <Field label="Default Fly Destination (Map ID)">
                       <input
                         type="number"

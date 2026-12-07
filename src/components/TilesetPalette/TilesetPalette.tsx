@@ -13,6 +13,7 @@ interface Props {
   selectedTileId: number;
   onSelectTile: (tileId: number) => void;
   onSelectTileBrush?: (brush: { width: number; height: number; tiles: number[] } | null) => void;
+  onSelectAutotilePattern?: (exact: boolean) => void;
   keybinds?: Record<string, string>;
   projectPath?: string;
   showEventPresetGraphics?: boolean;
@@ -36,6 +37,7 @@ export function TilesetPalette({
   selectedTileId,
   onSelectTile,
   onSelectTileBrush,
+  onSelectAutotilePattern,
   keybinds = {},
   projectPath,
   showEventPresetGraphics = true,
@@ -55,6 +57,7 @@ export function TilesetPalette({
   const tileSelectionStart = useRef<{ x: number; y: number } | null>(null);
   const [eventPresets, setEventPresets] = useState<Array<{ id: string; name: string; event: RpgEvent }>>([]);
   const [presetSearch, setPresetSearch] = useState("");
+  const [expandedAutotileSlot, setExpandedAutotileSlot] = useState<number | null>(null);
   const [viewingPreset, setViewingPreset] = useState<{ id: string; name: string; event: RpgEvent } | null>(null);
   const [presetContextMenu, setPresetContextMenu] = useState<{ x: number; y: number; preset: { id: string; name: string; event: RpgEvent } } | null>(null);
 
@@ -249,9 +252,11 @@ export function TilesetPalette({
       // Select the "full" autotile pattern (pattern 0 = all same)
       // tileId = (slot + 1) * 48
       const tileId = (slot + 1) * 48;
+      onSelectAutotilePattern?.(false);
       onSelectTile(tileId);
+      setExpandedAutotileSlot((current) => current === slot ? null : slot);
     },
-    [onSelectTile]
+    [onSelectTile, onSelectAutotilePattern]
   );
 
   if (!tilesetInfo) {
@@ -367,6 +372,24 @@ export function TilesetPalette({
                   </span>
                 </div>
               </div>
+              {expandedAutotileSlot === idx && autotileImages[idx] && (
+                <div className="autotile-pattern-grid">
+                  {Array.from({ length: 48 }, (_, pattern) => (
+                    <button
+                      key={pattern}
+                      className={selectedTileId === (idx + 1) * 48 + pattern ? "selected" : ""}
+                      title={`Autotile #${idx} · Pattern ${pattern}`}
+                      onClick={() => {
+                        onSelectAutotilePattern?.(true);
+                        onSelectTile((idx + 1) * 48 + pattern);
+                      }}
+                    >
+                      <AutotilePatternPreview image={autotileImages[idx]!} pattern={pattern} />
+                      <span>{pattern}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             ))}
           </div>
         </div>
@@ -596,6 +619,20 @@ function EventPresetThumbnail({ projectPath, event }: { projectPath?: string; ev
 }
 
 /** Renders a 32×32 preview of autotile pattern 0 (all neighbors match). */
+function AutotilePatternPreview({ image, pattern }: { image: HTMLImageElement; pattern: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d")!;
+    ctx.imageSmoothingEnabled = false;
+    canvas.width = 32;
+    canvas.height = 32;
+    renderAutotilePattern(ctx, image, pattern, 0, 0);
+  }, [image, pattern]);
+  return <canvas ref={canvasRef} className="autotile-pattern-canvas" />;
+}
+
 function AutotilePreview({ image }: { image: HTMLImageElement }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 

@@ -4,6 +4,7 @@ import { MapRenderer, type EventMarker, type RenderOptions } from "../../service
 import { TILE_SIZE, getTile } from "../../types";
 import {
   paintTile,
+  paintTileExact,
   paintRectangle,
   floodFill,
   eraseTile,
@@ -36,6 +37,7 @@ interface Props {
   projectPath?: string;
   selectedTileId: number;
   selectedTileBrush?: { width: number; height: number; tiles: number[] } | null;
+  selectedAutotilePattern?: boolean;
   onSelectTile: (tileId: number) => void;
   currentMapId?: number;
   startPosition?: { mapId: number; x: number; y: number };
@@ -65,6 +67,7 @@ export function MapEditor({
   projectPath: _projectPath,
   selectedTileId,
   selectedTileBrush = null,
+  selectedAutotilePattern = false,
   onSelectTile,
   currentMapId,
   startPosition,
@@ -531,7 +534,9 @@ export function MapEditor({
               height: selectedTileBrush.height,
               layers: [[], [], []].map((_, layer) => layer === selectedLayer ? selectedTileBrush.tiles : []),
             }, { x, y }, selectedLayer)
-          : paintTile(mapData, x, y, selectedLayer, selectedTileId);
+          : selectedAutotilePattern
+            ? paintTileExact(mapData, x, y, selectedLayer, selectedTileId)
+            : paintTile(mapData, x, y, selectedLayer, selectedTileId);
         if (changes.length > 0) {
           paintChanges.current.push(...changes);
           rendererRef.current?.setMapData(
@@ -554,7 +559,7 @@ export function MapEditor({
         }
       }
     },
-    [mapData, paintTool, selectedLayer, selectedTileId, selectedTileBrush]
+    [mapData, paintTool, selectedLayer, selectedTileId, selectedTileBrush, selectedAutotilePattern]
   );
 
   // Fit the whole map into the visible canvas with a small margin.

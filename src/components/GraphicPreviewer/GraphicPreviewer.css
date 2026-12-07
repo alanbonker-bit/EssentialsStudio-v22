@@ -1,0 +1,204 @@
+.graphic-previewer-overlay {
+  z-index: 1200;
+  padding: 2vh 2vw;
+}
+
+.graphic-previewer {
+  width: min(1500px, 96vw);
+  height: min(900px, 94vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-base);
+  border: 1px solid var(--color-surface1);
+  border-radius: 10px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+}
+
+.graphic-previewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-surface0);
+  flex-shrink: 0;
+}
+
+.graphic-previewer-header h2 { margin: 0; font-size: 19px; }
+.graphic-previewer-header p { margin: 4px 0 0; color: var(--color-subtext0); font-size: 12px; }
+
+.graphic-previewer-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-surface0);
+  flex-shrink: 0;
+}
+
+.graphic-previewer-toolbar label,
+.graphic-previewer-grid-select {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--color-subtext0);
+  font-size: 11px;
+}
+
+.graphic-previewer-toolbar select,
+.graphic-previewer-toolbar input,
+.graphic-previewer-image-actions select,
+.graphic-previewer-grid-size input {
+  min-height: 30px;
+  padding: 5px 8px;
+  color: var(--color-text);
+  background: var(--color-mantle);
+  border: 1px solid var(--color-surface1);
+  border-radius: 5px;
+  font: inherit;
+}
+
+.graphic-previewer-search { flex: 1; min-width: 150px; }
+.graphic-previewer-search input { width: 100%; box-sizing: border-box; }
+.graphic-previewer-count { padding-bottom: 7px; color: var(--color-overlay0); font-size: 11px; }
+
+.graphic-previewer-body { display: flex; flex: 1; min-height: 0; }
+.graphic-previewer-file-list {
+  width: 245px;
+  flex: 0 0 245px;
+  overflow: auto;
+  padding: 8px;
+  border-right: 1px solid var(--color-surface0);
+  background: var(--color-mantle);
+}
+
+.graphic-previewer-file-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--color-subtext1);
+  background: transparent;
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.graphic-previewer-file-list button:hover { background: var(--color-surface0); }
+.graphic-previewer-file-list button.selected {
+  color: var(--color-text);
+  background: var(--color-surface0);
+  border-color: var(--color-accent);
+}
+.graphic-previewer-file-list button span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graphic-previewer-file-icon { color: var(--color-accent); font-size: 16px; }
+
+.graphic-previewer-empty {
+  padding: 18px 10px;
+  color: var(--color-overlay0);
+  font-size: 12px;
+  text-align: center;
+}
+
+.graphic-previewer-main { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.graphic-previewer-image-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--color-surface0);
+  flex-shrink: 0;
+}
+.graphic-previewer-selected-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.graphic-previewer-image-actions { display: flex; align-items: end; gap: 6px; flex-shrink: 0; }
+.graphic-previewer-image-actions button {
+  min-height: 29px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 5px;
+  color: var(--color-text);
+  background: var(--color-surface0);
+  font-size: 11px;
+  cursor: pointer;
+}
+.graphic-previewer-image-actions button:hover:not(:disabled) { background: var(--color-surface1); }
+.graphic-previewer-image-actions button:disabled { opacity: 0.4; cursor: default; }
+.graphic-previewer-grid-select { font-size: 10px; }
+.graphic-previewer-grid-select select { max-width: 190px; min-height: 29px; font-size: 11px; }
+.graphic-previewer-grid-size { display: flex; gap: 5px; }
+.graphic-previewer-grid-size label { display: flex; align-items: center; gap: 4px; color: var(--color-subtext0); font-size: 10px; }
+.graphic-previewer-grid-size input { width: 48px; min-height: 27px; padding: 3px 5px; }
+.graphic-previewer-zoom { min-width: 42px; color: var(--color-subtext0); font-size: 10px; text-align: center; }
+
+.graphic-previewer-stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  background-color: var(--color-crust);
+  background-image:
+    linear-gradient(45deg, var(--color-surface0) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--color-surface0) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--color-surface0) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--color-surface0) 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+.graphic-previewer-message { color: var(--color-overlay0); font-size: 13px; text-align: center; }
+.graphic-previewer-error { max-width: 600px; color: var(--color-red); }
+.graphic-previewer-image-wrap { position: relative; flex: 0 0 auto; line-height: 0; }
+.graphic-previewer-image-wrap img {
+  display: block;
+  max-width: none;
+  image-rendering: pixelated;
+  user-select: none;
+}
+.graphic-previewer-grid-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  pointer-events: none;
+}
+.graphic-previewer-grid-overlay span {
+  border-right: 1px solid rgba(30, 102, 245, 0.75);
+  border-bottom: 1px solid rgba(30, 102, 245, 0.75);
+  box-sizing: border-box;
+}
+.graphic-previewer-grid-overlay span:nth-child(1) { border-top: 1px solid rgba(30, 102, 245, 0.75); border-left: 1px solid rgba(30, 102, 245, 0.75); }
+
+.graphic-previewer-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  color: var(--color-overlay0);
+  background: var(--color-mantle);
+  border-top: 1px solid var(--color-surface0);
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .graphic-previewer-file-list { width: 185px; flex-basis: 185px; }
+  .graphic-previewer-image-toolbar { align-items: flex-start; flex-direction: column; }
+  .graphic-previewer-image-actions { flex-wrap: wrap; }
+}

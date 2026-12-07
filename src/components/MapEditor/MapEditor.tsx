@@ -277,6 +277,9 @@ export function MapEditor({
   const selectionRect = (selectionStart && selectionEnd)
     ? { x1: selectionStart.x, y1: selectionStart.y, x2: selectionEnd.x, y2: selectionEnd.y }
     : null;
+  const rectanglePreviewRect = paintTool === "rectangle" && isPainting.current && rectStart.current && cursorTile
+    ? { x1: rectStart.current.x, y1: rectStart.current.y, x2: cursorTile.x, y2: cursorTile.y }
+    : null;
   const brushPreviewRect = cursorTile
     && selectedLayer >= 0 && selectedLayer <= 2
     && selectedTileBrush && selectedTileBrush.width * selectedTileBrush.height > 1
@@ -300,6 +303,7 @@ export function MapEditor({
       workspaceBackground: darkMode ? "#252536" : "#e0e2ea",
       startMarker,
       selectionRect,
+      rectanglePreviewRect,
       brushPreviewRect,
     },
     events,
@@ -325,7 +329,7 @@ export function MapEditor({
     };
     animFrameRef.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animFrameRef.current);
-  }, [mapData, tilesetImage, autotileImages, tilesetInfo, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2, brushPreviewRect?.x1, brushPreviewRect?.y1, brushPreviewRect?.x2, brushPreviewRect?.y2, renderTick, darkMode]);
+  }, [mapData, tilesetImage, autotileImages, tilesetInfo, animateAutotiles, showGrid, showLayers, selectedLayer, zoom, viewportX, viewportY, events, startMarker?.x, startMarker?.y, selectionRect?.x1, selectionRect?.y1, selectionRect?.x2, selectionRect?.y2, rectanglePreviewRect?.x1, rectanglePreviewRect?.y1, rectanglePreviewRect?.x2, rectanglePreviewRect?.y2, brushPreviewRect?.x1, brushPreviewRect?.y1, brushPreviewRect?.x2, brushPreviewRect?.y2, renderTick, darkMode]);
 
   // Resize canvas to fill container
   useEffect(() => {
@@ -806,6 +810,7 @@ export function MapEditor({
         if (paintTool === "rectangle") {
           rectStart.current = pos;
           isPainting.current = true;
+          setCursorTile(pos);
           return;
         }
 
@@ -931,6 +936,7 @@ export function MapEditor({
             }
           }
           rectStart.current = null;
+          setRenderTick((tick) => tick + 1);
         } else if (paintChanges.current.length > 0) {
           undoStackRef.current.push({
             type: paintTool === "eraser" ? "erase" : "paint",
@@ -1012,6 +1018,8 @@ export function MapEditor({
             finishRightClickErase();
             if (isPainting.current) {
               isPainting.current = false;
+              rectStart.current = null;
+              setRenderTick((tick) => tick + 1);
               if (paintChanges.current.length > 0) {
                 undoStackRef.current.push({
                   type: "paint",

@@ -156,9 +156,17 @@ fn find_essentials_version(text: &str) -> Option<String> {
         while let Some(found) = lower[offset..].find(marker) {
             let end = offset + found + marker.len();
             let tail = &lower[end..];
-            if let Some(pos) = tail.find('v') {
-                let candidate = tail[pos + 1..].trim_start();
-                let version: String = candidate.chars()
+            let version_start = tail.char_indices().find_map(|(index, ch)| {
+                if ch == 'v' && tail[index + 1..].chars().next().is_some_and(|next| next.is_ascii_digit()) {
+                    Some(index + 1)
+                } else if ch.is_ascii_digit() {
+                    Some(index)
+                } else {
+                    None
+                }
+            });
+            if let Some(pos) = version_start {
+                let version: String = tail[pos..].chars()
                     .take_while(|ch| ch.is_ascii_digit() || *ch == '.')
                     .collect();
                 if version.contains('.') && version.chars().any(|ch| ch.is_ascii_digit()) {

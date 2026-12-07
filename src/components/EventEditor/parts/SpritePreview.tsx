@@ -19,7 +19,7 @@ export function SpritePreview({
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if ((!characterName && tileId < 384) || !canvasRef.current) {
+    if ((!characterName && tileId <= 0) || !canvasRef.current) {
       setError(false);
       return;
     }
@@ -51,7 +51,7 @@ export function SpritePreview({
         let sh = img.height;
 
         if (tileId >= 384) {
-          const columns = Math.max(1, Math.floor(img.width / 32));
+          const columns = 8;
           const index = tileId - 384;
           sx = (index % columns) * 32;
           sy = Math.floor(index / columns) * 32;
@@ -86,7 +86,8 @@ export function SpritePreview({
     return () => { cancelled = true; };
   }, [projectPath, characterName, direction, tileId, tilesetName]);
 
-  if (!characterName && tileId < 384) return <span>(none)</span>;
+  if (!characterName && tileId <= 0) return <span>(none)</span>;
+  if (!characterName && tileId > 0 && tileId < 384) return <span>Tile {tileId}</span>;
   if (error) {
     return (
       <span style={{ fontSize: 8, textAlign: "center", padding: 2 }}>

@@ -118,6 +118,7 @@ export function MapEditor({
   const isPainting = useRef(false);
   const paintChanges = useRef<MapAction["changes"]>([]);
   const isRightClickErasing = useRef(false);
+  const isRightClickPicking = useRef(false);
   const rightClickEraseChanges = useRef<MapAction["changes"]>([]);
   const rectStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -593,28 +594,44 @@ export function MapEditor({
 
   // Use pointer capture for right-click erasing so the stroke continues reliably
   // while the mouse is held, including when the pointer briefly leaves the canvas.
+  const pickWithRightClick = useCallback((x: number, y: number) => {
+    if (!mapData || selectedLayer < 0 || selectedLayer > 2 || x < 0 || x >= mapData.width || y < 0 || y >= mapData.height) return;
+    onSelectTile(getTile(mapData.tiles, x, y, selectedLayer, mapData.width, mapData.height));
+    onSelectTileBrush?.(null);
+  }, [mapData, selectedLayer, onSelectTile, onSelectTileBrush]);
+
   const handleRightClickPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button !== 2 || rightClickAction !== "erase" || !mapData || selectedLayer < 0 || selectedLayer > 2) return;
+    if (e.button !== 2 || rightClickAction === "none" || !mapData || selectedLayer < 0 || selectedLayer > 2) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
-    isRightClickErasing.current = true;
-    rightClickEraseChanges.current = [];
     const pos = screenToTile(e.clientX, e.clientY);
-    if (pos) eraseWithRightClick(pos.x, pos.y);
-  }, [rightClickAction, mapData, selectedLayer, screenToTile, eraseWithRightClick]);
+    if (rightClickAction === "erase") {
+      isRightClickErasing.current = true;
+      rightClickEraseChanges.current = [];
+      if (pos) eraseWithRightClick(pos.x, pos.y);
+    } else {
+      isRightClickPicking.current = true;
+      if (pos) pickWithRightClick(pos.x, pos.y);
+    }
+  }, [rightClickAction, mapData, selectedLayer, screenToTile, eraseWithRightClick, pickWithRightClick]);
 
   const handleRightClickPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!isRightClickErasing.current) return;
+    if (!isRightClickErasing.current && !isRightClickPicking.current) return;
     e.preventDefault();
     const pos = screenToTile(e.clientX, e.clientY);
-    if (pos) eraseWithRightClick(pos.x, pos.y);
-  }, [screenToTile, eraseWithRightClick]);
+    if (!pos) return;
+    if (isRightClickErasing.current) eraseWithRightClick(pos.x, pos.y);
+    if (isRightClickPicking.current) pickWithRightClick(pos.x, pos.y);
+  }, [screenToTile, eraseWithRightClick, pickWithRightClick]);
 
   const handleRightClickPointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button === 2) finishRightClickErase();
+    if (e.button !== 2) return;
+    isRightClickPicking.current = false;
+    finishRightClickErase();
   }, [finishRightClickErase]);
 
   const handleRightClickLostPointerCapture = useCallback(() => {
+    isRightClickPicking.current = false;
     finishRightClickErase();
   }, [finishRightClickErase]);
 
@@ -960,10 +977,8 @@ export function MapEditor({
             // Right-click is configurable in Settings: sample a tile, erase it,
             // or leave the native context action disabled.
             if (selectedLayer >= 0 && selectedLayer <= 2 && rightClickAction !== "none") {
-              if (rightClickAction === "pick") {
-                onSelectTile(getTile(mapData.tiles, pos.x, pos.y, selectedLayer, mapData.width, mapData.height));
-              }
-              // Erase is handled on right-button down/move/up so it can be held.
+              // Picking and erasing are handled on right-button down/move/up
+              // so both actions can be held and dragged across the map.
               return;
             }
 

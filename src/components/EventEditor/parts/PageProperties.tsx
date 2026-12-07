@@ -7,7 +7,6 @@ import {
 import { MOVE_COMMAND_NAMES } from "../../../services/eventCommands";
 import { MoveRouteEditor } from "../MoveRouteEditor";
 import { CharacterPicker } from "../CharacterPicker";
-import { TilesetTilePicker } from "../TilesetTilePicker";
 import { AssetPicker } from "../../shared/AssetPicker";
 import { SpritePreview } from "./SpritePreview";
 import { EditableCondition, NamedIdSelector, NumberInput, ToggleBadge } from "./fields";
@@ -15,7 +14,6 @@ import { EditableCondition, NamedIdSelector, NumberInput, ToggleBadge } from "./
 export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, switchNames, variableNames }: { page: EventPage; onUpdatePage: (updater: (p: EventPage) => EventPage) => void; projectPath: string; tilesetName: string; switchNames: string[]; variableNames: string[] }) {
   const [showMoveRoute, setShowMoveRoute] = useState(false);
   const [showCharPicker, setShowCharPicker] = useState(false);
-  const [showTilesetPicker, setShowTilesetPicker] = useState(false);
 
   const updateCondition = (field: string, value: unknown) => {
     onUpdatePage((p) => ({
@@ -102,8 +100,8 @@ export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, s
           <div
             className="event-graphic-preview"
             style={{ cursor: "pointer" }}
-            onClick={() => page.graphic.tile_id > 0 ? setShowTilesetPicker(true) : setShowCharPicker(true)}
-            title={page.graphic.tile_id > 0 ? "Click to change tileset tile" : "Click to change character graphic"}
+            onClick={() => setShowCharPicker(true)}
+            title="Click to choose a character or tileset graphic"
           >
             <SpritePreview
               projectPath={projectPath}
@@ -135,7 +133,7 @@ export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, s
             <button
               className="event-editor-btn"
               style={{ width: "100%", padding: "6px 8px", fontSize: 11, marginBottom: 6 }}
-              onClick={() => setShowTilesetPicker(true)}
+              onClick={() => setShowCharPicker(true)}
               title="Choose a tile from this map's assigned tileset"
             >
               ▦  Choose Tileset Tile…
@@ -162,17 +160,10 @@ export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, s
             projectPath={projectPath}
             currentName={page.graphic.character_name}
             currentDirection={page.graphic.direction}
-            onSelect={(name) => updateGraphicFields({ character_name: name, tile_id: 0 })}
-            onClose={() => setShowCharPicker(false)}
-          />
-        )}
-        {showTilesetPicker && (
-          <TilesetTilePicker
-            projectPath={projectPath}
-            tilesetName={tilesetName}
             currentTileId={page.graphic.tile_id}
-            onSelect={(tileId) => updateGraphicFields({ tile_id: tileId, character_name: "" })}
-            onClose={() => setShowTilesetPicker(false)}
+            tilesetName={tilesetName}
+            onSelect={(name, tileId) => updateGraphicFields({ character_name: name, tile_id: tileId })}
+            onClose={() => setShowCharPicker(false)}
           />
         )}
       </div>

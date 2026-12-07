@@ -30,14 +30,13 @@ function getEffectiveness(attacker: TypeEntry, defenders: TypeEntry[]): Map<stri
 }
 
 function effectivenessColor(mult: number): string {
-  if (mult === 0) return "#242438";       // immune
-  if (mult >= 4) return "#9f4654";        // 4× — muted red
-  if (mult >= 2) return "#9b5b32";        // 2× — muted orange
-  if (mult <= 0.25) return "#286b70";     // 0.25× — muted teal
-  if (mult <= 0.5) return "#62458d";      // 0.5× — muted purple
-  return "#343746";                        // 1× — dark neutral
+  if (mult === 0) return "var(--color-mantle)"; // immune
+  if (mult >= 4) return "#c65362";              // 4×
+  if (mult >= 2) return "#d17a43";              // 2×
+  if (mult <= 0.25) return "#32969a";           // 0.25×
+  if (mult <= 0.5) return "#9870c9";            // 0.5×
+  return "var(--color-surface0)";               // 1×
 }
-
 function effectivenessLabel(mult: number): string {
   if (mult === 0) return "0";
   if (mult === 0.25) return "¼";
@@ -95,7 +94,7 @@ function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
                         key={def.id}
                         style={{
                           width: CELL, height: CELL, padding: 0,
-                          background: effectivenessColor(mult),
+                          background: `color-mix(in srgb, ${effectivenessColor(mult)} 55%, var(--color-base))`,
                           textAlign: "center", verticalAlign: "middle",
                           color: mult === 1 ? "transparent" : "#fff",
                           fontSize: 9, fontWeight: 700,

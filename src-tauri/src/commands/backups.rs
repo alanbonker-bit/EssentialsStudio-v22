@@ -185,8 +185,25 @@ pub async fn restore_project_backup(project_path: String, backup_id: String) -> 
         return Err("Invalid backup identifier".into());
     }
     let root = backup_root(&project_path)?;
+    let canonical_root = std::fs::canonicalize(&root)
+        .map_err(|e| format!("Could not resolve recovery storage: {e}"))?;
     let snapshot_dir = root.join(&backup_id);
-    let manifest_path = snapshot_dir.join("manifest.json");
+    let snapshot_metadata = std::fs::symlink_metadata(&snapshot_dir)
+        .map_err(|e| format!("Could not open recovery point: {e}"))?;
+    if snapshot_metadata.file_type().is_symlink() || !snapshot_metadata.is_dir() {
+        return Err("Recovery point folder is not a safe directory".into());
+    }
+    let snapshot_dir = std::fs::canonicalize(&snapshot_dir)
+        .map_err(|e| format!("Could not resolve recovery point: {e}"))?;
+    if !snapshot_dir.starts_with(&canonical_root) {
+        return Err("Recovery point resolves outside the backup storage folder".into());
+    }
+    let manifest_path = checked_path_without_symlinks(&snapshot_dir, Path::new("manifest.json"))?;
+    let manifest_metadata = std::fs::symlink_metadata(&manifest_path)
+        .map_err(|e| format!("Could not open recovery point manifest: {e}"))?;
+    if manifest_metadata.file_type().is_symlink() || !manifest_metadata.is_file() {
+        return Err("Recovery point manifest is not a safe file".into());
+    }
     let bytes = std::fs::read(&manifest_path).map_err(|e| format!("Could not open recovery point: {e}"))?;
     let manifest: BackupManifest = serde_json::from_slice(&bytes).map_err(|e| format!("Invalid recovery point: {e}"))?;
     if manifest.id != backup_id || manifest.project_path != project_path {
@@ -195,8 +212,17 @@ pub async fn restore_project_backup(project_path: String, backup_id: String) -> 
 
     let project = std::fs::canonicalize(PathBuf::from(&project_path))
         .map_err(|e| format!("Could not resolve project folder: {e}"))?;
-    let snapshot_files = std::fs::canonicalize(snapshot_dir.join("files"))
+    let snapshot_files_path = snapshot_dir.join("files");
+    let files_metadata = std::fs::symlink_metadata(&snapshot_files_path)
         .map_err(|e| format!("Recovery point files are unavailable: {e}"))?;
+    if files_metadata.file_type().is_symlink() || !files_metadata.is_dir() {
+        return Err("Recovery point files folder is not a safe directory".into());
+    }
+    let snapshot_files = std::fs::canonicalize(&snapshot_files_path)
+        .map_err(|e| format!("Recovery point files are unavailable: {e}"))?;
+    if !snapshot_files.starts_with(&snapshot_dir) {
+        return Err("Recovery point files resolve outside the selected snapshot".into());
+    }
     let mut restore_files = Vec::new();
     for relative in &manifest.files {
         let safe = safe_relative_path(relative)?;

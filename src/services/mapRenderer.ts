@@ -50,6 +50,8 @@ export interface EventMarker {
   y: number;
   /** Character sprite sheet name (e.g., "trainer_POKEMONTRAINER_Red") */
   graphicName: string;
+  /** RMXP tileset tile ID; takes precedence over characterName when non-zero. */
+  graphicTileId: number;
   /** Direction: 2=down, 4=left, 6=right, 8=up */
   graphicDirection: number;
   /** Pattern/frame (0-3) */
@@ -341,8 +343,10 @@ export class MapRenderer {
       const screenX = (event.x - viewportX) * tileSize;
       const screenY = (event.y - viewportY) * tileSize;
 
-      // Try to render character sprite if available
-      if (event.graphicImage && event.graphicName) {
+      // RMXP tile graphics use the exact same tileset renderer as map tiles.
+      if (event.graphicTileId > 0) {
+        this.renderTile(screenX, screenY, event.graphicTileId, tileSize);
+      } else if (event.graphicImage && event.graphicName) {
         this.renderCharacterSprite(
           event.graphicImage,
           event.graphicDirection,

@@ -257,6 +257,7 @@ export function MapEditor({
             x: draggingEvent?.id === e.id ? draggingEvent.x : e.x,
             y: draggingEvent?.id === e.id ? draggingEvent.y : e.y,
             graphicName: e.graphic_name,
+            graphicTileId: e.graphic_tile_id,
             graphicDirection: e.graphic_direction,
             graphicPattern: e.graphic_pattern,
             graphicImage: e.graphic_name ? characterImages.get(e.graphic_name) : null,

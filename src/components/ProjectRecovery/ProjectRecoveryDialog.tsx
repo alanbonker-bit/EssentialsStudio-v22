@@ -59,7 +59,7 @@ export function ProjectRecoveryDialog({ projectPath, onClose, onRestored, confir
   const handleDelete = async (backup: ProjectBackup) => {
     if (confirmDeleteBackups) {
       const approved = await confirm(
-        `Permanently delete the recovery point from ${formatBackupDate(backup.created_at)}?\\n\\nThis removes its ${backup.file_count} backed-up project file(s) from AUBOES recovery storage. It does NOT delete files from your project.\\n\\nThis action cannot be undone.`
+        `Permanently delete the recovery point from ${formatBackupDate(backup.created_at)}?\n\nThis removes its ${backup.file_count} backed-up project file(s) from AUBOES recovery storage. It does NOT delete files from your project.\n\nThis action cannot be undone.`
       );
       if (!approved) return;
     }

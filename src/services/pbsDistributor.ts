@@ -389,9 +389,9 @@ export async function saveMapMeta(projectPath: string, entries: MapMetaEntry[]):
       e.bicycleAlways ? f("BicycleAlways", "true") : null,
       e.bicycleBridge ? f("BicycleBridge", "true") : null,
       e.canFly ? f("Fly", "true") : null,
-      e.canDigEscape ? f("Diving", "true") : null,
+      e.diveMap != null ? f("DiveMap", e.diveMap) : null,
       e.healingSpot ? f("HealingSpot", e.healingSpot.join(",")) : null,
-      e.mapPosition ? f("MapPosition", `0,${e.mapPosition[0]},${e.mapPosition[1]}`) : null,
+      e.mapPosition ? f("MapPosition", `${e.mapRegion ?? 0},${e.mapPosition[0]},${e.mapPosition[1]}`) : null,
       e.mapSize ? f("MapSize", e.mapSize.join(",")) : null,
       e.weather
         ? f("Weather", e.weatherChance != null ? `${e.weather},${e.weatherChance}` : e.weather)
@@ -400,13 +400,17 @@ export async function saveMapMeta(projectPath: string, entries: MapMetaEntry[]):
       e.battleBacks?.ground ? f("BattleBack", e.battleBacks.ground) : null,
       e.defaultFlyTo != null ? f("DefaultFlyTo", e.defaultFlyTo) : null,
       e.parent != null ? f("Parent", e.parent) : null,
+      e.safariMap ? f("SafariMap", "true") : null,
       e.safariBattle ? f("SafariBattle", "true") : null,
+      e.snapEdges ? f("SnapEdges", "true") : null,
+      e.stillReflections ? f("StillReflections", "true") : null,
+      e.dungeon ? f("Dungeon", "true") : null,
       e.darkMap ? f("DarkMap", "true") : null,
       e.mapFlags?.length ? f("Flags", e.mapFlags.join(",")) : null,
     ),
   }));
   const existing = await loadPbsFile(projectPath, "map_metadata.txt");
-  const known = new Set(["Name", "Outdoor", "ShowArea", "Bicycle", "BicycleAlways", "BicycleBridge", "Fly", "Diving", "DigEscape", "HealingSpot", "MapPosition", "MapSize", "Weather", "Environment", "BattleBack", "DefaultFlyTo", "Parent", "SafariBattle", "DarkMap", "Flags"]);
+  const known = new Set(["Name", "Outdoor", "ShowArea", "Bicycle", "BicycleAlways", "BicycleBridge", "Fly", "DiveMap", "HealingSpot", "MapPosition", "MapSize", "Weather", "Environment", "BattleBack", "DefaultFlyTo", "Parent", "SafariMap", "SafariBattle", "SnapEdges", "StillReflections", "Dungeon", "DarkMap", "Flags"]);
   await savePbsFile(projectPath, "map_metadata.txt", mergeUnknownFields(sections, existing, known));
 }
 

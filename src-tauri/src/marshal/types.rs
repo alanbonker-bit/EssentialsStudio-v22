@@ -192,7 +192,8 @@ impl RubyValue {
                     }
                     return Value::Object(map);
                 }
-                // Table — decode full binary data to JSON with i16 data array
+                // Table — decode only structurally valid binary data. Invalid tables remain
+                // opaque so the database merge can preserve their original bytes.
                 if class_name == "Table" {
                     let mut map = serde_json::Map::new();
                     map.insert("__class".into(), Value::String("Table".into()));
@@ -202,22 +203,20 @@ impl RubyValue {
                         let y = i32::from_le_bytes(data[8..12].try_into().unwrap_or([0; 4]));
                         let z = i32::from_le_bytes(data[12..16].try_into().unwrap_or([0; 4]));
                         let total = i32::from_le_bytes(data[16..20].try_into().unwrap_or([0; 4]));
-                        map.insert("dims".into(), Value::Number(serde_json::Number::from(dims)));
-                        map.insert("x_size".into(), Value::Number(serde_json::Number::from(x)));
-                        map.insert("y_size".into(), Value::Number(serde_json::Number::from(y)));
-                        map.insert("z_size".into(), Value::Number(serde_json::Number::from(z)));
-                        // Decode i16 data array
-                        let mut values = Vec::with_capacity(total as usize);
-                        for i in 0..(total as usize) {
-                            let offset = 20 + i * 2;
-                            if offset + 1 < data.len() {
-                                let val = i16::from_le_bytes([data[offset], data[offset + 1]]);
-                                values.push(Value::Number(serde_json::Number::from(val)));
-                            } else {
-                                values.push(Value::Number(serde_json::Number::from(0)));
+                        let expected = table_element_count(dims, x, y, z);
+                        let byte_count = usize::try_from(total).ok().and_then(|n| n.checked_mul(2));
+                        if let (Some(expected), Some(byte_count)) = (expected, byte_count) {
+                            if expected == total as usize && data.len() == 20 + byte_count {
+                                map.insert("dims".into(), Value::Number(serde_json::Number::from(dims)));
+                                map.insert("x_size".into(), Value::Number(serde_json::Number::from(x)));
+                                map.insert("y_size".into(), Value::Number(serde_json::Number::from(y)));
+                                map.insert("z_size".into(), Value::Number(serde_json::Number::from(z)));
+                                let values = data[20..].chunks_exact(2).map(|chunk| {
+                                    Value::Number(serde_json::Number::from(i16::from_le_bytes([chunk[0], chunk[1]])))
+                                }).collect();
+                                map.insert("data".into(), Value::Array(values));
                             }
                         }
-                        map.insert("data".into(), Value::Array(values));
                     }
                     return Value::Object(map);
                 }
@@ -295,38 +294,11 @@ impl RubyValue {
                             data,
                         };
                     }
-                    // Table → reconstruct UserDefined binary from JSON data
+                    // Table → reconstruct only if dimensions and data are consistent.
                     if class_name == "Table" {
-                        let dims = map.get("dims").and_then(|v| v.as_i64()).unwrap_or(1) as i32;
-                        let x_size = map.get("x_size").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-                        let y_size = map.get("y_size").and_then(|v| v.as_i64()).unwrap_or(1) as i32;
-                        let z_size = map.get("z_size").and_then(|v| v.as_i64()).unwrap_or(1) as i32;
-                        let total = (x_size * y_size * z_size) as usize;
-                        let mut binary = Vec::with_capacity(20 + total * 2);
-                        binary.extend_from_slice(&dims.to_le_bytes());
-                        binary.extend_from_slice(&x_size.to_le_bytes());
-                        binary.extend_from_slice(&y_size.to_le_bytes());
-                        binary.extend_from_slice(&z_size.to_le_bytes());
-                        binary.extend_from_slice(&(total as i32).to_le_bytes());
-                        if let Some(Value::Array(data_arr)) = map.get("data") {
-                            for (i, v) in data_arr.iter().enumerate() {
-                                if i >= total { break; }
-                                let val = v.as_i64().unwrap_or(0) as i16;
-                                binary.extend_from_slice(&val.to_le_bytes());
-                            }
-                            // Pad with zeros if data_arr is shorter than total
-                            for _ in data_arr.len()..total {
-                                binary.extend_from_slice(&0i16.to_le_bytes());
-                            }
-                        } else {
-                            // No data array — fill with zeros
-                            for _ in 0..total {
-                                binary.extend_from_slice(&0i16.to_le_bytes());
-                            }
-                        }
                         return RubyValue::UserDefined {
                             class_name: "Table".to_string(),
-                            data: binary,
+                            data: table_binary_from_json(map).unwrap_or_default(),
                         };
                     }
                     // Other __class → reconstruct as RubyObject
@@ -405,6 +377,45 @@ impl RubyValue {
             _ => None,
         }
     }
+}
+
+/// Maximum table cell count accepted from editor JSON or a Marshal stream.
+const MAX_TABLE_ELEMENTS: usize = 16_777_216;
+
+fn table_element_count(dims: i32, x: i32, y: i32, z: i32) -> Option<usize> {
+    if !(1..=3).contains(&dims) || x < 0 || y < 0 || z < 0 { return None; }
+    let count = usize::try_from(x).ok()?
+        .checked_mul(usize::try_from(y).ok()?)?
+        .checked_mul(usize::try_from(z).ok()?)?;
+    if count > MAX_TABLE_ELEMENTS { return None; }
+    Some(count)
+}
+
+/// Rebuild a Table payload only when its dimensions and cell data agree.
+pub fn table_binary_from_json(map: &serde_json::Map<String, serde_json::Value>) -> Option<Vec<u8>> {
+    use serde_json::Value;
+    let as_i32 = |key: &str, default: i32| -> Option<i32> {
+        let value = map.get(key).and_then(Value::as_i64).unwrap_or(default as i64);
+        i32::try_from(value).ok()
+    };
+    let dims = as_i32("dims", 1)?;
+    let x = as_i32("x_size", 0)?;
+    let y = as_i32("y_size", 1)?;
+    let z = as_i32("z_size", 1)?;
+    let total = table_element_count(dims, x, y, z)?;
+    let values = match map.get("data")? {
+        Value::Array(values) if values.len() == total => values,
+        _ => return None,
+    };
+    let mut binary = Vec::with_capacity(20usize.checked_add(total.checked_mul(2)?)?);
+    for value in [dims, x, y, z, i32::try_from(total).ok()?] {
+        binary.extend_from_slice(&value.to_le_bytes());
+    }
+    for value in values {
+        let value = i16::try_from(value.as_i64()?).ok()?;
+        binary.extend_from_slice(&value.to_le_bytes());
+    }
+    Some(binary)
 }
 
 /// Build a UTF-8 encoded Ruby string value.

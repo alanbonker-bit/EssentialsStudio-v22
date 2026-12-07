@@ -239,7 +239,6 @@ export interface MapMetaEntry {
   showArea: boolean;
   canBicycle: boolean;
   bicycleAlways?: boolean;  // cycling always allowed (overrides outdoor restriction)
-  canFly: boolean; // retained for non-standard project extensions
   diveMap?: number;             // v21.1: DiveMap = map ID of underwater layer
   healingSpot?: [number, number, number]; // [mapId, x, y] — Poké Center teleport destination
   weather?: string;

@@ -61,6 +61,14 @@ function parseFloatOr(value: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+// Optional database fields should stay undefined when absent or malformed;
+// never leak NaN into editor controls or serialized PBS output.
+function parseOptionalInt(value: string): number | undefined {
+  if (!value.trim()) return undefined;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 function fieldBool(fields: PbsField[], key: string): boolean {
   const v = (fieldMap(fields).get(key) ?? "").toLowerCase();
   return v === "true" || v === "yes" || v === "1";
@@ -500,8 +508,8 @@ export async function loadItems(projectPath: string): Promise<ItemEntry[]> {
       namePlural: fieldOr(sec.fields, "NamePlural", fieldOr(sec.fields, "Name", sec.header)),
       pocket: parseIntOr(fieldOr(sec.fields, "Pocket", "1"), 1),
       price,
-      sellPrice: sellRaw ? parseInt(sellRaw, 10) : undefined,
-      bpPrice: bpRaw ? parseInt(bpRaw, 10) : undefined,
+      sellPrice: parseOptionalInt(sellRaw),
+      bpPrice: parseOptionalInt(bpRaw),
       fieldUse: field(sec.fields, "FieldUse") || undefined,
       battleUse: field(sec.fields, "BattleUse") || undefined,
       consumable: consumableRaw ? consumableRaw.toLowerCase() !== "false" : undefined,

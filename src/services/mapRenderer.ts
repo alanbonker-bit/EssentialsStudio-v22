@@ -582,13 +582,17 @@ export class MapRenderer {
     const screenH = (rect.y2 - rect.y1 + 1) * tileSize;
 
     this.ctx.save();
-    this.ctx.fillStyle = "rgba(64, 160, 43, 0.10)";
+    // Match RMXP's high-contrast selection marquee so the brush footprint is
+    // visible over both empty and already-painted map tiles.
+    this.ctx.fillStyle = "rgba(30, 102, 245, 0.14)";
     this.ctx.fillRect(screenX, screenY, screenW, screenH);
-    this.ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+    this.ctx.strokeStyle = "#ffffff";
+    this.ctx.lineWidth = 3;
+    this.ctx.setLineDash([6, 4]);
+    this.ctx.strokeRect(screenX + 1, screenY + 1, Math.max(0, screenW - 2), Math.max(0, screenH - 2));
+    this.ctx.strokeStyle = "#1e66f5";
     this.ctx.lineWidth = 2;
-    this.ctx.strokeRect(screenX, screenY, screenW, screenH);
-    this.ctx.strokeStyle = "rgba(64, 160, 43, 0.95)";
-    this.ctx.lineWidth = 1;
+    this.ctx.lineDashOffset = 5;
     this.ctx.strokeRect(screenX + 1, screenY + 1, Math.max(0, screenW - 2), Math.max(0, screenH - 2));
     this.ctx.restore();
   }

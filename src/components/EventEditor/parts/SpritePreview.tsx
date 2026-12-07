@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { loadCharacterImage, loadTilesetImage } from "../../../services/imageLoader";
+import { getRegularTilePos, TILE_SIZE } from "../../../types";
 
 /** Renders either a character frame or a regular tileset tile in the event preview. */
 export function SpritePreview({
@@ -27,7 +28,7 @@ export function SpritePreview({
     let cancelled = false;
     (async () => {
       try {
-        const img = tileId >= 384
+        const img = tileId > 0
           ? await loadTilesetImage(projectPath, tilesetName)
           : await loadCharacterImage(projectPath, characterName);
         if (cancelled || !img || !canvasRef.current) return;
@@ -51,13 +52,12 @@ export function SpritePreview({
         let sh = img.height;
 
         if (tileId >= 384) {
-          const columns = 8;
-          const index = tileId - 384;
-          sx = (index % columns) * 32;
-          sy = Math.floor(index / columns) * 32;
-          sw = 32;
-          sh = 32;
-          if (sy + sh > img.height) throw new Error("Tile is outside the tileset image");
+          const tilePos = getRegularTilePos(tileId);
+          sx = tilePos.x * TILE_SIZE;
+          sy = tilePos.y * TILE_SIZE;
+          sw = TILE_SIZE;
+          sh = TILE_SIZE;
+          if (sy + sh > img.height || sx + sw > img.width) throw new Error("Tile is outside the tileset image");
         } else {
           const isSingle = img.width <= 32 && img.height <= 32;
           const cols = isSingle ? 1 : 4;
@@ -87,7 +87,7 @@ export function SpritePreview({
   }, [projectPath, characterName, direction, tileId, tilesetName]);
 
   if (!characterName && tileId <= 0) return <span>(none)</span>;
-  if (!characterName && tileId > 0 && tileId < 384) return <span>Tile {tileId}</span>;
+  if (!characterName && tileId > 0 && tileId < 384) return <span>Autotile {tileId}</span>;
   if (error) {
     return (
       <span style={{ fontSize: 8, textAlign: "center", padding: 2 }}>

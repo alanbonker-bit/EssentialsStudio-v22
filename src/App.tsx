@@ -1143,6 +1143,7 @@ function AppContent() {
           tilesetImage={tilesetImage}
           autotileImages={autotileImages}
           selectedTileId={selectedTileId}
+          selectedTileBrush={selectedTileBrush}
           onSelectTile={(tileId) => { setSelectedTileId(tileId); setSelectedTileBrush(null); }}
           onSelectTileBrush={setSelectedTileBrush}
           onSelectAutotilePattern={setSelectedAutotilePattern}

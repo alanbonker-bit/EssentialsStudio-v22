@@ -291,8 +291,8 @@ export function parseEncountersRaw(text: string): EncounterEntry[] {
       if (currentTable && current) current.tables.push(currentTable);
       if (current) entries.push(current);
       currentTable = null;
-      const mapId = parseInt(headerMatch[1], 10);
-      const mapVersion = headerMatch[2] ? parseInt(headerMatch[2], 10) : undefined;
+      const mapId = parseIntOr(headerMatch[1], 0);
+      const mapVersion = headerMatch[2] ? parseIntOr(headerMatch[2], 0) : undefined;
       current = { mapId, mapVersion, mapName: `Map ${mapId}`, tables: [] };
       continue;
     }
@@ -398,8 +398,8 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
   for (const sec of metricSections) {
     const [speciesId] = sec.header.split(",").map((s) => s.trim());
     if (!speciesId) continue;
-    const foParts = fieldOr(sec.fields, "FrontSprite", "0,0").split(",").map((s) => parseInt(s.trim(), 10));
-    const boParts = fieldOr(sec.fields, "BackSprite", "0,0").split(",").map((s) => parseInt(s.trim(), 10));
+    const foParts = fieldOr(sec.fields, "FrontSprite", "0,0").split(",").map((s) => parseIntOr(s.trim(), 0));
+    const boParts = fieldOr(sec.fields, "BackSprite", "0,0").split(",").map((s) => parseIntOr(s.trim(), 0));
     metricsMap.set(speciesId, {
       frontSpriteOffset: [foParts[0] ?? 0, foParts[1] ?? 0],
       backSpriteOffset:  [boParts[0] ?? 0, boParts[1] ?? 0],
@@ -451,7 +451,7 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
       habitat: field(sec.fields, "Habitat") || undefined,
       category: field(sec.fields, "Category") || undefined,
       pokedex: field(sec.fields, "Pokedex") || undefined,
-      generation: field(sec.fields, "Generation") ? parseInt(field(sec.fields, "Generation"), 10) : undefined,
+      generation: parseOptionalInt(field(sec.fields, "Generation")),
       flags: fieldList(sec.fields, "Flags"),
       wildItems,
       incense: field(sec.fields, "Incense") || undefined,

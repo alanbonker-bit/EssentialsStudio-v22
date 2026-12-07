@@ -245,10 +245,7 @@ export function WorldPanel() {
                       ["showArea", "Show Area Name"],
                       ["canBicycle", "Bicycle"],
                       ["bicycleAlways", "Bicycle (Always)"],
-                      ["bicycleBridge", "Bicycle (Bridge only)"],
-                      ["canFly", "Fly"],
                       ["safariMap", "Safari Map"],
-                      ["safariBattle", "Safari Battle (alternate key)"],
                       ["snapEdges", "Snap Edges"],
                       ["stillReflections", "Still Reflections"],
                       ["dungeon", "Dungeon"],
@@ -348,7 +345,7 @@ export function WorldPanel() {
                     </div>
                   </Field>
 
-                  <Field label="Battle Background (ground, sky)">
+                  <Field label="Battle Background">
                     <div style={{ display: "flex", gap: 6 }}>
                       <input
                         value={selected.battleBacks?.ground ?? ""}
@@ -356,13 +353,7 @@ export function WorldPanel() {
                         placeholder="Ground"
                         style={inp}
                       />
-                      <input
-                        value={selected.battleBacks?.sky ?? ""}
-                        onChange={(e) => update(getId(selected), { battleBacks: { ...selected.battleBacks, sky: e.target.value } })}
-                        placeholder="Sky"
-                        style={inp}
-                      />
-                    </div>
+                     </div>
                   </Field>
 
                   <div style={{ display: "flex", gap: 12 }}>
@@ -372,22 +363,6 @@ export function WorldPanel() {
                         min="0"
                         value={selected.diveMap ?? ""}
                         onChange={(e) => update(getId(selected), { diveMap: e.target.value === "" ? undefined : Math.max(0, parseInt(e.target.value, 10) || 0) })}
-                        style={{ ...inp, width: 80 }}
-                      />
-                    </Field>
-                    <Field label="Default Fly Destination (Map ID)">
-                      <input
-                        type="number"
-                        value={selected.defaultFlyTo ?? ""}
-                        onChange={(e) => update(getId(selected), { defaultFlyTo: parseInt(e.target.value, 10) || undefined })}
-                        style={{ ...inp, width: 80 }}
-                      />
-                    </Field>
-                    <Field label="Parent Map ID">
-                      <input
-                        type="number"
-                        value={selected.parent ?? ""}
-                        onChange={(e) => update(getId(selected), { parent: parseInt(e.target.value, 10) || undefined })}
                         style={{ ...inp, width: 80 }}
                       />
                     </Field>

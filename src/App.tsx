@@ -499,6 +499,7 @@ function AppContent() {
   const mapIsDirtyRef = useRef(false);
   const currentMapIdRef = useRef<number | null>(null);
   const projectRef = useRef<ProjectInfo | null>(null);
+  const pbsIndexLoadRef = useRef(0);
 
   useEffect(() => { mapDataRef.current = mapData; }, [mapData]);
   useEffect(() => { projectRef.current = project; }, [project]);
@@ -577,6 +578,7 @@ function AppContent() {
   // ── Project loading ────────────────────────────────────────────────────────
 
   const handleOpenProject = useCallback(async (path: string) => {
+    const pbsIndexRequest = ++pbsIndexLoadRef.current;
     try {
       setLoading(true);
       setError(null);
@@ -619,7 +621,13 @@ function AppContent() {
         { name: proj.name, path: proj.path },
         ...previous.filter((item) => item.path !== proj.path),
       ].slice(0, 8));
-      buildPbsIndex(proj.path).then(setPbsIndex).catch(() => {});
+      buildPbsIndex(proj.path)
+        .then((index) => {
+          if (pbsIndexLoadRef.current === pbsIndexRequest && projectRef.current?.path === proj.path) {
+            setPbsIndex(index);
+          }
+        })
+        .catch(() => {});
 
       setMapData(null);
       mapDataRef.current = null;
@@ -1195,7 +1203,12 @@ function AppContent() {
           onRestored={async () => {
             const mapId = currentMapIdRef.current;
             if (mapId !== null) await handleSelectMap(mapId, true);
-            await buildPbsIndex(project.path).then(setPbsIndex);
+            const restoredProjectPath = project.path;
+            const pbsIndexRequest = ++pbsIndexLoadRef.current;
+            const restoredPbsIndex = await buildPbsIndex(restoredProjectPath);
+            if (pbsIndexLoadRef.current === pbsIndexRequest && projectRef.current?.path === restoredProjectPath) {
+              setPbsIndex(restoredPbsIndex);
+            }
             setShowDatabase(false);
             setShowScripts(false);
             setShowPbs(false);

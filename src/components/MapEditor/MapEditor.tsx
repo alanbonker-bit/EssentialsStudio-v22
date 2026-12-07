@@ -39,6 +39,7 @@ interface Props {
   selectedTileBrush?: { width: number; height: number; tiles: number[] } | null;
   selectedAutotilePattern?: boolean;
   onSelectTile: (tileId: number) => void;
+  onSelectTileBrush?: (brush: { width: number; height: number; tiles: number[] } | null) => void;
   currentMapId?: number;
   startPosition?: { mapId: number; x: number; y: number };
   hasClipboardEvent?: boolean;
@@ -69,6 +70,7 @@ export function MapEditor({
   selectedTileBrush = null,
   selectedAutotilePattern = false,
   onSelectTile,
+  onSelectTileBrush,
   currentMapId,
   startPosition,
   hasClipboardEvent,
@@ -126,6 +128,7 @@ export function MapEditor({
   const [selectionStart, setSelectionStart] = useState<{ x: number; y: number } | null>(null);
   const [selectionEnd, setSelectionEnd] = useState<{ x: number; y: number } | null>(null);
   const isSelecting = useRef(false);
+  const isPickingSelection = useRef(false);
   const [tileClipboard, setTileClipboard] = useState<TileClipboard | null>(null);
 
   // Force re-render trigger (the value is unused; setting it re-runs the
@@ -628,17 +631,11 @@ export function MapEditor({
           return;
         }
 
-        if (paintTool === "select") {
+        if (paintTool === "select" || paintTool === "eyedropper") {
           setSelectionStart(pos);
           setSelectionEnd(pos);
           isSelecting.current = true;
-          return;
-        }
-
-        if (paintTool === "eyedropper") {
-          const sampledTile = getTile(mapData.tiles, pos.x, pos.y, selectedLayer, mapData.width, mapData.height);
-          onSelectTile(sampledTile);
-          setPaintTool("pencil");
+          isPickingSelection.current = paintTool === "eyedropper";
           return;
         }
 
@@ -716,7 +713,7 @@ export function MapEditor({
           setCursorTile(null);
         }
 
-        if (isSelecting.current && paintTool === "select") {
+        if (isSelecting.current && (paintTool === "select" || paintTool === "eyedropper")) {
           setSelectionEnd(pos);
         }
 
@@ -741,6 +738,20 @@ export function MapEditor({
 
       if (e.button === 0 && isSelecting.current) {
         isSelecting.current = false;
+        if (isPickingSelection.current && mapData && selectionStart && selectionEnd) {
+          const clipboard = copyTileRegion(
+            mapData,
+            { x1: selectionStart.x, y1: selectionStart.y, x2: selectionEnd.x, y2: selectionEnd.y },
+            selectedLayer
+          );
+          const tiles = clipboard.layers[selectedLayer] ?? [];
+          onSelectTile(tiles[0] ?? 0);
+          onSelectTileBrush?.(clipboard.width * clipboard.height > 1
+            ? { width: clipboard.width, height: clipboard.height, tiles }
+            : null);
+          setPaintTool("pencil");
+        }
+        isPickingSelection.current = false;
         return;
       }
 
@@ -793,6 +804,10 @@ export function MapEditor({
       selectedTileId,
       screenToTile,
       onMapDirty,
+      selectionStart,
+      selectionEnd,
+      onSelectTile,
+      onSelectTileBrush,
     ]
   );
 

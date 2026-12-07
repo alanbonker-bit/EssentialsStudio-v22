@@ -652,11 +652,15 @@ export function MapEditor({
     const handleWindowMouseUp = (event: MouseEvent) => {
       if (event.button === 2) finishRightClickErase();
     };
+    const handleWindowBlur = () => {
+      isRightClickPicking.current = false;
+      finishRightClickErase();
+    };
     window.addEventListener("mouseup", handleWindowMouseUp);
-    window.addEventListener("blur", finishRightClickErase);
+    window.addEventListener("blur", handleWindowBlur);
     return () => {
       window.removeEventListener("mouseup", handleWindowMouseUp);
-      window.removeEventListener("blur", finishRightClickErase);
+      window.removeEventListener("blur", handleWindowBlur);
     };
   }, [finishRightClickErase]);
 

@@ -58,9 +58,21 @@ export function PbsEntityEditor({ projectPath, essentialsVersion = null, mapName
 
   const hasDirty = Array.from(dirtyIds).some((id) => id.startsWith("pbs-"));
 
-  // Build cross-reference index on mount
+  // Build the cross-reference index for the active project. Ignore an older
+  // request if the editor switches projects before indexing has finished.
   useEffect(() => {
-    buildPbsIndex(projectPath).then(setPbsIndex).catch(() => {});
+    let cancelled = false;
+    setPbsIndex(new Map());
+    buildPbsIndex(projectPath)
+      .then((index) => {
+        if (!cancelled) setPbsIndex(index);
+      })
+      .catch(() => {
+        if (!cancelled) setPbsIndex(new Map());
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [projectPath]);
 
   const handleApply = useCallback(async (): Promise<boolean> => {

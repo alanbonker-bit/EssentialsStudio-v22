@@ -130,7 +130,8 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
   };
   const buildRules = (mode:"rules"|"trainer"|"wild") => {
     const prefix=mode+"_";
-    return ruleSpecs(mode).filter(r=>flags[prefix+r.key]).map(r=>{
+    const selected = ruleSpecs(mode).filter(r=>flags[prefix+r.key]);
+    const lines = selected.map(r=>{
       let arg="";
       if(ruleValueKeys.has(r.key)) {
         let raw=(values[prefix+r.key]??"").trim(); if(PRESETS[r.key] && raw==="__custom__") raw=(values[prefix+r.key+"_custom"]??"").trim();
@@ -142,7 +143,9 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
         return 'setBattleRule('+rubyString(CANONICAL[r.key]??r.key)+', '+arg+')';
       }
       return 'setBattleRule('+rubyString(CANONICAL[r.key]??r.key)+')';
-    }).filter(Boolean);
+    });
+    // Do not silently omit a selected rule when its required value is invalid.
+    return lines.some(line=>!line) ? null : lines;
   };
   const ruleEditor = (mode:"rules"|"trainer"|"wild") => {
     const specs=ruleSpecs(mode);
@@ -166,21 +169,21 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
       if(color) formatted="<c="+color.replace(/^#/,"").toUpperCase()+">"+formatted+"</c>";
       outputs.push({label:"Formatted message text",code:formatted,insertCode:"pbMessage(_INTL("+rubyString(formatted)+"))",valid:!!raw.trim() && (!color || /^[0-9A-F]{6}([0-9A-F]{2})?$/i.test(color.replace(/^#/,"")))});
     } else if(category==="rules") {
-      const lines=rulesOut("rules"); outputs.push({label:"Battle Rules entry",code:lines.join("\n")||"# Select one or more battle rules above.",valid:lines.length>0});
+      const lines=rulesOut("rules"); const safeLines=lines??[]; outputs.push({label:"Battle Rules entry",code:safeLines.join("\n")||"# Select one or more battle rules above.",valid:lines!==null&&lines.length>0});
     } else if(category==="trainer") {
       const type=cleanId(v.trainerType??"").replace(/[^A-Z0-9_]/g,""),name=v.trainerName??"",version=(v.trainerVersion??"").trim();
       const valid=!!type && !!name.trim() && (!version || intValue(version,0)!==null);
       const args=[":"+ (type||"TRAINER_TYPE"),rubyString(name)];
       if(version) args.push(String(Number(version)));
-      const lines=f.trainerUseRules?rulesOut("trainer"):[];
-      outputs.push({label:"Entry 1 · Battle Rules",code:lines.join("\n")||"# Optional. Enable properties above to generate this entry.",valid:lines.length>0});
-      outputs.push({label:"Entry 2 · Trainer Battle",code:valid?"TrainerBattle.start("+args.join(", ")+")":"# Enter a trainer type ID and trainer name.",valid});
+      const lines=f.trainerUseRules?rulesOut("trainer"):[]; const safeLines=lines??[]; const rulesValid=lines!==null;
+      outputs.push({label:"Entry 1 · Battle Rules",code:safeLines.join("\n")||"# Optional. Enable properties above to generate this entry.",valid:rulesValid&&safeLines.length>0});
+      outputs.push({label:"Entry 2 · Trainer Battle",code:valid?"TrainerBattle.start("+args.join(", ")+")":"# Enter a trainer type ID and trainer name.",valid:valid&&rulesValid});
     } else if(category==="wild") {
       const count=Number(v.wildFormat??"1"),args:string[]=[]; let valid=[1,2,3].includes(count);
       for(let i=1;i<=count;i++){const species=cleanId(v["wildSpecies"+i]??"");const level=intValue(v["wildLevel"+i]??"",1,100);if(!VALID_ID.test(species)||level===null)valid=false;args.push(":"+(species||"SPECIES"),String(level??"LEVEL"));}
-      const lines=f.wildUseRules?rulesOut("wild"):[];
-      outputs.push({label:"Entry 1 · Battle Rules",code:lines.join("\n")||"# Optional. Enable properties above to generate this entry.",valid:lines.length>0});
-      outputs.push({label:"Entry 2 · Wild Battle",code:valid?"WildBattle.start("+args.join(", ")+")":"# Enter a valid species ID and level for each wild Pokémon.",valid});
+      const lines=f.wildUseRules?rulesOut("wild"):[]; const safeLines=lines??[]; const rulesValid=lines!==null;
+      outputs.push({label:"Entry 1 · Battle Rules",code:safeLines.join("\n")||"# Optional. Enable properties above to generate this entry.",valid:rulesValid&&safeLines.length>0});
+      outputs.push({label:"Entry 2 · Wild Battle",code:valid?"WildBattle.start("+args.join(", ")+")":"# Enter a valid species ID and level for each wild Pokémon.",valid:valid&&rulesValid});
     } else if(category==="conditions") {
       let condition="",valid=true;
       if(v.conditionType==="switch"){const id=intValue(v.conditionSwitch??"",1);valid=id!==null;condition="$game_switches["+(id??"SWITCH_ID")+"]";}

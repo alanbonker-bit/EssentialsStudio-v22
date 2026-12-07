@@ -117,6 +117,8 @@ export function MapEditor({
   // Painting state
   const isPainting = useRef(false);
   const paintChanges = useRef<MapAction["changes"]>([]);
+  const isRightClickErasing = useRef(false);
+  const rightClickEraseChanges = useRef<MapAction["changes"]>([]);
   const rectStart = useRef<{ x: number; y: number } | null>(null);
 
   // Panning state
@@ -565,6 +567,30 @@ export function MapEditor({
     [mapData, paintTool, selectedLayer, selectedTileId, selectedTileBrush, selectedAutotilePattern]
   );
 
+  // Right-click erase is a continuous stroke, grouped into one undo action.
+  const eraseWithRightClick = useCallback((x: number, y: number) => {
+    if (!mapData || selectedLayer < 0 || selectedLayer > 2) return;
+    const changes = eraseTile(mapData, x, y, selectedLayer);
+    if (changes.length === 0) return;
+    rightClickEraseChanges.current.push(...changes);
+    rendererRef.current?.setMapData(mapData.tiles, mapData.width, mapData.height);
+    setRenderTick((tick) => tick + 1);
+  }, [mapData, selectedLayer]);
+
+  const finishRightClickErase = useCallback(() => {
+    if (!isRightClickErasing.current) return;
+    isRightClickErasing.current = false;
+    if (rightClickEraseChanges.current.length > 0) {
+      undoStackRef.current.push({
+        type: "erase",
+        changes: [...rightClickEraseChanges.current],
+        timestamp: Date.now(),
+      });
+      rightClickEraseChanges.current = [];
+      onMapDirty();
+    }
+  }, [onMapDirty]);
+
   // Fit the whole map into the visible canvas with a small margin.
   const fitMapToView = useCallback(() => {
     if (!mapData || !canvasRef.current) return;
@@ -608,6 +634,15 @@ export function MapEditor({
   // Mouse down: start painting or panning
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
+      if (e.button === 2 && rightClickAction === "erase" && mapData && selectedLayer >= 0 && selectedLayer <= 2) {
+        e.preventDefault();
+        isRightClickErasing.current = true;
+        rightClickEraseChanges.current = [];
+        const pos = screenToTile(e.clientX, e.clientY);
+        if (pos) eraseWithRightClick(pos.x, pos.y);
+        return;
+      }
+
       if (e.button === 1) {
         e.preventDefault();
         isPanning.current = true;
@@ -687,6 +722,8 @@ export function MapEditor({
       screenToTile,
       doPaint,
       onMapDirty,
+      rightClickAction,
+      eraseWithRightClick,
     ]
   );
 
@@ -703,6 +740,7 @@ export function MapEditor({
 
       const pos = screenToTile(e.clientX, e.clientY);
       if (pos && mapData) {
+        if (isRightClickErasing.current) eraseWithRightClick(pos.x, pos.y);
         if (
           pos.x >= 0 &&
           pos.x < mapData.width &&
@@ -726,12 +764,16 @@ export function MapEditor({
         }
       }
     },
-    [mapData, zoom, screenToTile, paintTool, doPaint]
+    [mapData, zoom, screenToTile, paintTool, doPaint, eraseWithRightClick]
   );
 
   // Mouse up: finish painting
   const handleMouseUp = useCallback(
     (e: React.MouseEvent) => {
+      if (e.button === 2) {
+        finishRightClickErase();
+        return;
+      }
       if (e.button === 1) {
         isPanning.current = false;
         return;
@@ -809,6 +851,7 @@ export function MapEditor({
       selectionEnd,
       onSelectTile,
       onSelectTileBrush,
+      finishRightClickErase,
     ]
   );
 
@@ -860,6 +903,7 @@ export function MapEditor({
           onMouseLeave={() => {
             setCursorTile(null);
             isPanning.current = false;
+            finishRightClickErase();
             if (isPainting.current) {
               isPainting.current = false;
               if (paintChanges.current.length > 0) {
@@ -884,15 +928,8 @@ export function MapEditor({
             if (selectedLayer >= 0 && selectedLayer <= 2 && rightClickAction !== "none") {
               if (rightClickAction === "pick") {
                 onSelectTile(getTile(mapData.tiles, pos.x, pos.y, selectedLayer, mapData.width, mapData.height));
-              } else {
-                const changes = eraseTile(mapData, pos.x, pos.y, selectedLayer);
-                if (changes.length > 0) {
-                  undoStackRef.current.push({ type: "erase", changes, timestamp: Date.now() });
-                  rendererRef.current?.setMapData(mapData.tiles, mapData.width, mapData.height);
-                  setRenderTick((tick) => tick + 1);
-                  onMapDirty();
-                }
               }
+              // Erase is handled on right-button down/move/up so it can be held.
               return;
             }
 

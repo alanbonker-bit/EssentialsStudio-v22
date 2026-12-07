@@ -30,6 +30,8 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
   const [loadingSource, setLoadingSource] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const scriptsRef = useRef(scripts);
+  scriptsRef.current = scripts;
   // Prevent slower script loads from overwriting a more recent selection.
   const selectionRequestRef = useRef(0);
 
@@ -175,6 +177,7 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
       // Record exactly what was written. If the user edited a script while the
       // asynchronous save was in progress, keep that newer version marked dirty.
       const savedSources = new Map(allScripts.map((script) => [script.id, script.source]));
+      const savedTitles = new Map(allScripts.map((script) => [script.id, script.title]));
       for (const script of allScripts) {
         originalsRef.current.set(script.id, script.source);
       }
@@ -184,6 +187,14 @@ export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) 
           const savedSource = savedSources.get(id);
           if (savedSource !== undefined && currentSource !== savedSource) {
             remaining.add(id);
+          }
+        }
+        // Renames (or newly-created entries) made while saving must not be
+        // cleared just because the source text itself did not change.
+        for (const script of scriptsRef.current) {
+          const savedTitle = savedTitles.get(script.id);
+          if (savedTitle === undefined || script.title !== savedTitle) {
+            remaining.add(script.id);
           }
         }
         return remaining;

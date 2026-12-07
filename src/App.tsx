@@ -1120,6 +1120,7 @@ function AppContent() {
           selectedTileBrush={selectedTileBrush}
           selectedAutotilePattern={selectedAutotilePattern}
           onSelectTile={(tileId) => { setSelectedTileId(tileId); setSelectedTileBrush(null); }}
+          onSelectTileBrush={setSelectedTileBrush}
           currentMapId={currentMapId ?? undefined}
           startPosition={startPosition ?? undefined}
           hasClipboardEvent={clipboardEvent !== null}

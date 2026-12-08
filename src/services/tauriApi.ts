@@ -7,6 +7,7 @@
 
 import type {
   ProjectInfo,
+  ProjectValidation,
   MapRenderData,
   TilesetRenderInfo,
   RpgEvent,
@@ -25,6 +26,15 @@ import type { PbsSection } from "../types/pbsTypes";
 type InvokeFn = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
 let _invoke: InvokeFn | null = null;
 let _resolving: Promise<InvokeFn> | null = null;
+
+export interface PluginArchive {
+  id: string;
+  filename: string;
+  size_bytes: number;
+  imported_at: string;
+}
+
+let mockPluginArchives: PluginArchive[] = [];
 
 async function invoke<T = unknown>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!_invoke) {
@@ -46,11 +56,67 @@ async function invoke<T = unknown>(cmd: string, args?: Record<string, unknown>):
   return _invoke(cmd, args) as Promise<T>;
 }
 
+
+// Create a recovery point immediately before changing project files. Backups are
+// enabled by default and can be disabled from Settings.
+async function backupBefore(projectPath: string, files: string[]): Promise<void> {
+  let enabled = true;
+  try {
+    enabled = localStorage.getItem("auboes-automatic-backups") !== "off";
+  } catch {
+    // Keep the safe default if browser storage is unavailable.
+  }
+  if (enabled) {
+    await invoke("backup_project_files", { projectPath, files });
+  }
+}
+
+export interface ProjectBackup {
+  id: string;
+  created_at: string;
+  file_count: number;
+  files: string[];
+}
+
+export async function listProjectBackups(projectPath: string): Promise<ProjectBackup[]> {
+  return await invoke<ProjectBackup[]>("list_project_backups", { projectPath });
+}
+
+export async function restoreProjectBackup(projectPath: string, backupId: string): Promise<ProjectBackup> {
+  return await invoke<ProjectBackup>("restore_project_backup", { projectPath, backupId });
+}
+
+/** Permanently delete one recovery point. */
+export async function deleteProjectBackup(projectPath: string, backupId: string): Promise<void> {
+  await invoke("delete_project_backup", { projectPath, backupId });
+}
+
+/** Store a selected ZIP in the AUBOES plugin library without modifying a game project. */
+export async function importPluginArchive(sourcePath: string): Promise<PluginArchive> {
+  return await invoke<PluginArchive>("import_plugin_archive", { sourcePath });
+}
+
+export async function listPluginArchives(): Promise<PluginArchive[]> {
+  return await invoke<PluginArchive[]>("list_plugin_archives");
+}
+
+export async function deletePluginArchive(archiveId: string): Promise<void> {
+  await invoke("delete_plugin_archive", { archiveId });
+}
+
 /**
  * Open an RMXP project directory.
  */
 export async function openProject(path: string): Promise<ProjectInfo> {
   return (await invoke("open_project", { path })) as ProjectInfo;
+}
+
+/**
+ * Check the selected folder's RPG Maker XP / Essentials structure without
+ * opening it or changing any files.
+ */
+export async function validateProject(path: string): Promise<ProjectValidation> {
+  return await invoke<ProjectValidation>("validate_project", { path });
 }
 
 /**
@@ -76,6 +142,7 @@ export async function saveMap(
   width: number,
   height: number
 ): Promise<void> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`]);
   await invoke("save_map", {
     projectPath,
     mapId,
@@ -121,6 +188,7 @@ export async function saveEvent(
   mapId: number,
   event: RpgEvent
 ): Promise<void> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`]);
   await invoke("save_event", {
     projectPath,
     mapId,
@@ -138,6 +206,7 @@ export async function createEvent(
   x: number,
   y: number
 ): Promise<[RpgEvent, EventInfo[]]> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`]);
   return (await invoke("create_event", {
     projectPath,
     mapId,
@@ -154,6 +223,7 @@ export async function deleteEvent(
   mapId: number,
   eventId: number
 ): Promise<EventInfo[]> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`]);
   return (await invoke("delete_event", {
     projectPath,
     mapId,
@@ -209,6 +279,7 @@ export async function saveMapProperties(
   projectPath: string,
   props: MapProperties
 ): Promise<void> {
+  await backupBefore(projectPath, [`Data/Map${String(props.id).padStart(3, "0")}.rxdata`, "Data/MapInfos.rxdata"]);
   await invoke("save_map_properties", {
     projectPath,
     props,
@@ -226,6 +297,7 @@ export async function createMap(
   height: number,
   tilesetId: number
 ): Promise<[number, Record<number, MapInfo>]> {
+  await backupBefore(projectPath, ["Data/MapInfos.rxdata"]);
   return (await invoke("create_map", {
     projectPath,
     name,
@@ -243,6 +315,7 @@ export async function deleteMap(
   projectPath: string,
   mapId: number
 ): Promise<Record<number, MapInfo>> {
+  await backupBefore(projectPath, [`Data/Map${String(mapId).padStart(3, "0")}.rxdata`, "Data/MapInfos.rxdata"]);
   return (await invoke("delete_map", {
     projectPath,
     mapId,
@@ -257,6 +330,7 @@ export async function renameMap(
   mapId: number,
   newName: string
 ): Promise<void> {
+  await backupBefore(projectPath, ["Data/MapInfos.rxdata"]);
   await invoke("rename_map", {
     projectPath,
     mapId,
@@ -332,6 +406,7 @@ export async function saveAllScripts(
   projectPath: string,
   scripts: ScriptData[]
 ): Promise<void> {
+  await backupBefore(projectPath, ["Data/Scripts.rxdata"]);
   await invoke("save_all_scripts", { projectPath, scripts });
 }
 
@@ -341,6 +416,7 @@ export async function createScript(
   title: string,
   afterId: number
 ): Promise<ScriptEntry[]> {
+  await backupBefore(projectPath, ["Data/Scripts.rxdata"]);
   return await invoke<ScriptEntry[]>("create_script", {
     projectPath,
     title,
@@ -353,6 +429,7 @@ export async function deleteScript(
   projectPath: string,
   scriptId: number
 ): Promise<ScriptEntry[]> {
+  await backupBefore(projectPath, ["Data/Scripts.rxdata"]);
   return await invoke<ScriptEntry[]>("delete_script", {
     projectPath,
     scriptId,
@@ -380,6 +457,7 @@ export async function saveDatabase<K extends DatabaseFilename>(
   filename: K,
   data: Array<DatabaseFiles[K] | null>
 ): Promise<void> {
+  await backupBefore(projectPath, [`Data/${filename}`]);
   await invoke("save_database", { projectPath, filename, data });
 }
 
@@ -399,10 +477,11 @@ export async function saveSystemData(
   projectPath: string,
   data: RpgSystemData
 ): Promise<void> {
+  await backupBefore(projectPath, ["Data/System.rxdata"]);
   await invoke("save_system", { projectPath, data });
 }
 
-/** Launch the game process (stub — custom player TBD). */
+/** Launch the current RMXP project's Game.exe. */
 export async function launchGame(projectPath: string): Promise<void> {
   await invoke("launch_game", { projectPath });
 }
@@ -428,6 +507,7 @@ export async function savePbsFile(
   filename: string,
   sections: PbsSection[]
 ): Promise<void> {
+  await backupBefore(projectPath, [`PBS/${filename}`]);
   await invoke("save_pbs_file", { projectPath, filename, sections });
 }
 
@@ -450,6 +530,7 @@ export async function writeRawPbsFile(
   filename: string,
   content: string
 ): Promise<void> {
+  await backupBefore(projectPath, [`PBS/${filename}`]);
   await invoke("write_raw_pbs_file", { projectPath, filename, content });
 }
 
@@ -463,6 +544,39 @@ async function mockInvoke(
   console.log(`[mock] invoke: ${cmd}`, args);
 
   switch (cmd) {
+    case "backup_project_files":
+      console.log("[mock] Created project recovery point:", args?.files);
+      return null;
+
+    case "list_project_backups":
+      return [];
+
+    case "restore_project_backup":
+      return { id: args?.backupId as string, created_at: String(Math.floor(Date.now() / 1000)), file_count: 0, files: [] };
+    case "delete_project_backup":
+      return null;
+
+    case "import_plugin_archive": {
+      const sourcePath = String(args?.sourcePath ?? "");
+      const filename = sourcePath.split(/[\\\\/]/).pop() || "plugin.zip";
+      if (!/\.(zip|rar)$/i.test(filename)) throw new Error("Please select a .zip or .rar plugin archive");
+      const archive: PluginArchive = {
+        id: `mock-${Date.now()}-${filename.replace(/[^a-zA-Z0-9_.-]/g, "_")}`,
+        filename,
+        size_bytes: 0,
+        imported_at: String(Math.floor(Date.now() / 1000)),
+      };
+      mockPluginArchives = [archive, ...mockPluginArchives];
+      return archive;
+    }
+
+    case "list_plugin_archives":
+      return mockPluginArchives;
+
+    case "delete_plugin_archive":
+      mockPluginArchives = mockPluginArchives.filter((archive) => archive.id !== args?.archiveId);
+      return null;
+
     case "open_project":
       return {
         name: "Pokemon Essentials v21.1 (Mock)",

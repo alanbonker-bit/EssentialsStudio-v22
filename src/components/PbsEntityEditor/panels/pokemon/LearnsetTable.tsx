@@ -31,24 +31,24 @@ export function LearnsetTable({
   return (
     <div>
       <datalist id={dlId}>{moveNames.map((n) => <option key={n} value={n} />)}</datalist>
-      <div style={{ maxHeight: 240, overflowY: "auto", border: "1px solid #ccd0da", borderRadius: 4 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+      <div style={{ maxHeight: 240, overflowY: "auto", border: "1px solid var(--color-surface1)", borderRadius: 4, background: "var(--color-base)" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, color: "var(--color-text)" }}>
           <thead>
-            <tr style={{ background: "#e6e9ef", position: "sticky", top: 0 }}>
-              <th style={{ padding: "4px 8px", textAlign: "left", width: 60 }}>Level</th>
-              <th style={{ padding: "4px 8px", textAlign: "left" }}>Move</th>
-              <th style={{ width: 24 }} />
+            <tr style={{ background: "var(--color-surface0)", color: "var(--color-text)", position: "sticky", top: 0, zIndex: 1 }}>
+              <th style={{ padding: "4px 8px", textAlign: "left", width: 60, background: "var(--color-surface0)" }}>Level</th>
+              <th style={{ padding: "4px 8px", textAlign: "left", background: "var(--color-surface0)" }}>Move</th>
+              <th style={{ width: 24, background: "var(--color-surface0)" }} />
             </tr>
           </thead>
           <tbody>
             {order.map(({ m, i }, row) => (
-              <tr key={i} style={{ borderTop: "1px solid #e6e9ef", background: row % 2 ? "#f8f9fb" : "#fff" }}>
+              <tr key={i} style={{ borderTop: "1px solid var(--color-surface1)", background: row % 2 ? "var(--color-surface0)" : "var(--color-base)" }}>
                 <td style={{ padding: "2px 8px" }}>
                   <input
                     type="number"
                     value={m.level}
                     onChange={(e) => updateMove(i, { level: parseInt(e.target.value, 10) || 0 })}
-                    style={{ width: 48, padding: "1px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#fff", color: "#4c4f69" }}
+                    style={{ width: 48, padding: "1px 4px", fontSize: 11, border: "1px solid var(--color-surface1)", borderRadius: 3, background: "var(--color-mantle)", color: "var(--color-text)" }}
                   />
                 </td>
                 <td style={{ padding: "2px 8px" }}>
@@ -56,7 +56,7 @@ export function LearnsetTable({
                     list={dlId}
                     value={m.move}
                     onChange={(e) => updateMove(i, { move: e.target.value })}
-                    style={{ width: "100%", padding: "1px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#fff", color: "#4c4f69", boxSizing: "border-box" }}
+                    style={{ width: "100%", padding: "1px 4px", fontSize: 11, border: "1px solid var(--color-surface1)", borderRadius: 3, background: "var(--color-mantle)", color: "var(--color-text)", boxSizing: "border-box" }}
                   />
                 </td>
                 <td style={{ padding: "2px 4px", textAlign: "center" }}>

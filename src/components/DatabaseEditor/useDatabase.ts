@@ -110,14 +110,20 @@ export function useDatabase<K extends DatabaseFilename>(
   }, [selectedId]);
 
   const save = useCallback(async () => {
+    // Save an immutable snapshot. The user may continue editing while the
+    // native file write is in flight, so never treat newer state as saved.
+    const saveSnapshot = items;
     try {
       setLoading(true);
       setError(null);
-      await saveDatabase(projectPath, filenameRef.current, items);
-      snapshotRef.current = items; // update snapshot after successful save
-      setDirty(false);
+      await saveDatabase(projectPath, filenameRef.current, saveSnapshot);
+      snapshotRef.current = saveSnapshot;
+      // If the current array changed during the write, those newer edits are
+      // still unsaved and must remain dirty for the next Apply/Save.
+      setDirty(itemsRef.current !== saveSnapshot);
     } catch (err) {
       setError(`Save failed: ${err}`);
+      throw err;
     } finally {
       setLoading(false);
     }

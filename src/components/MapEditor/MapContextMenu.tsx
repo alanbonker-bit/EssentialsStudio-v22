@@ -15,6 +15,7 @@ interface MapContextMenuProps {
   onDeleteEvent?: (eventId: number, eventName: string) => void;
   onPasteEvent?: (x: number, y: number) => Promise<void>;
   onSetStartPosition?: (x: number, y: number) => Promise<void>;
+  allowSetStartPosition?: boolean;
 }
 
 export function MapContextMenu({
@@ -26,6 +27,7 @@ export function MapContextMenu({
   onDeleteEvent,
   onPasteEvent,
   onSetStartPosition,
+  allowSetStartPosition = false,
 }: MapContextMenuProps) {
   return (
     <div
@@ -82,14 +84,16 @@ export function MapContextMenu({
             <div className="map-tree-context-separator" />
           </>
         )}
-        <button
-          onClick={async () => {
-            if (onSetStartPosition) await onSetStartPosition(contextMenu.tileX, contextMenu.tileY);
-            setContextMenu(null);
-          }}
-        >
-          Set as Starting Point
-        </button>
+        {allowSetStartPosition && onSetStartPosition && (
+          <button
+            onClick={async () => {
+              await onSetStartPosition(contextMenu.tileX, contextMenu.tileY);
+              setContextMenu(null);
+            }}
+          >
+            Set as Starting Point
+          </button>
+        )}
       </div>
     </div>
   );

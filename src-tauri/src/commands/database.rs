@@ -143,6 +143,46 @@ fn merge_database_value(original: &RubyValue, json: &serde_json::Value) -> RubyV
             }).collect();
             RubyValue::Array(merged)
         }
+        // Hash: retain original Ruby key types while merging JSON object values.
+        (RubyValue::Hash(orig_pairs), serde_json::Value::Object(json_map)) => {
+            let mut merged = Vec::with_capacity(orig_pairs.len() + json_map.len());
+            let mut matched_json_keys = std::collections::HashSet::new();
+
+            for (orig_key, orig_value) in orig_pairs {
+                let json_key = match orig_key {
+                    RubyValue::String(value) => Some(value.to_string_lossy()),
+                    RubyValue::Symbol(value) => Some(value.clone()),
+                    RubyValue::Integer(value) => Some(value.to_string()),
+                    _ => None,
+                };
+
+                if let Some(json_key) = json_key {
+                    if let Some(json_value) = json_map.get(&json_key) {
+                        matched_json_keys.insert(json_key);
+                        merged.push((
+                            orig_key.clone(),
+                            merge_database_value(orig_value, json_value),
+                        ));
+                        continue;
+                    }
+                }
+
+                // No corresponding JSON property: keep the original pair unchanged.
+                merged.push((orig_key.clone(), orig_value.clone()));
+            }
+
+            // JSON properties not represented by an existing key are new string keys.
+            for (key, json_value) in json_map {
+                if !matched_json_keys.contains(key) {
+                    merged.push((
+                        crate::marshal::types::ruby_str(key),
+                        RubyValue::from_json_value(json_value),
+                    ));
+                }
+            }
+
+            RubyValue::Hash(merged)
+        }
         // Object: merge instance variable by instance variable
         (RubyValue::Object(orig_obj), serde_json::Value::Object(json_map)) => {
             let mut new_obj = crate::marshal::types::RubyObject::new(orig_obj.class_name.clone());
@@ -156,13 +196,16 @@ fn merge_database_value(original: &RubyValue, json: &serde_json::Value) -> RubyV
                         RubyValue::UserDefined { class_name, .. } if class_name == "Table" => {
                             if let serde_json::Value::Object(tmap) = json_val {
                                 if tmap.contains_key("data") {
-                                    // Table was edited — reconstruct from JSON
-                                    new_obj.instance_vars.push((
-                                        ivar_name.clone(),
-                                        RubyValue::from_json_value(json_val),
-                                    ));
+                                    // Replace binary only when the edited table is valid.
+                                    if let Some(binary) = crate::marshal::types::table_binary_from_json(tmap) {
+                                        new_obj.instance_vars.push((
+                                            ivar_name.clone(),
+                                            RubyValue::UserDefined { class_name: "Table".to_string(), data: binary },
+                                        ));
+                                    } else {
+                                        new_obj.instance_vars.push((ivar_name.clone(), orig_val.clone()));
+                                    }
                                 } else {
-                                    // No data array — preserve original binary
                                     new_obj.instance_vars.push((ivar_name.clone(), orig_val.clone()));
                                 }
                             } else {
@@ -199,5 +242,58 @@ fn merge_database_value(original: &RubyValue, json: &serde_json::Value) -> RubyV
         }
         // Default: convert JSON to RubyValue directly
         (_, json_val) => RubyValue::from_json_value(json_val),
+    }
+}
+
+#[cfg(test)]
+mod database_merge_tests {
+    use super::*;
+    use crate::marshal::types::{ruby_str, RubyString};
+
+    #[test]
+    fn hash_merge_preserves_existing_ruby_key_types() {
+        let original = RubyValue::Hash(vec![
+            (RubyValue::Integer(1), RubyValue::Integer(10)),
+            (RubyValue::Symbol("name".into()), ruby_str("Old")),
+            (
+                RubyValue::String(RubyString::with_encoding(b"active".to_vec(), "UTF-8".into())),
+                RubyValue::True,
+            ),
+        ]);
+        let json = serde_json::json!({
+            "1": 99,
+            "name": "New",
+            "active": false,
+            "added": "value"
+        });
+
+        let merged = merge_database_value(&original, &json);
+        let pairs = merged.as_hash().expect("merged value remains a Ruby hash");
+
+        assert!(matches!(&pairs[0].0, RubyValue::Integer(1)));
+        assert_eq!(pairs[0].1.as_int(), Some(99));
+        assert!(matches!(&pairs[1].0, RubyValue::Symbol(name) if name == "name"));
+        assert_eq!(pairs[1].1.as_string().as_deref(), Some("New"));
+        assert!(matches!(&pairs[2].0, RubyValue::String(_)));
+        assert_eq!(pairs[2].1.as_bool(), Some(false));
+        assert!(matches!(&pairs[3].0, RubyValue::String(_)));
+        assert_eq!(pairs[3].1.as_string().as_deref(), Some("value"));
+    }
+
+    #[test]
+    fn hash_merge_keeps_unrepresented_original_pairs() {
+        let original = RubyValue::Hash(vec![
+            (RubyValue::Integer(7), RubyValue::Integer(70)),
+            (RubyValue::Symbol("untouched".into()), RubyValue::True),
+        ]);
+        let json = serde_json::json!({"7": 71});
+
+        let merged = merge_database_value(&original, &json);
+        let pairs = merged.as_hash().expect("merged value remains a Ruby hash");
+        assert_eq!(pairs.len(), 2);
+        assert!(matches!(&pairs[0].0, RubyValue::Integer(7)));
+        assert_eq!(pairs[0].1.as_int(), Some(71));
+        assert!(matches!(&pairs[1].0, RubyValue::Symbol(name) if name == "untouched"));
+        assert_eq!(pairs[1].1.as_bool(), Some(true));
     }
 }

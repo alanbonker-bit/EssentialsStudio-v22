@@ -34,9 +34,12 @@ export interface PokemonMetrics {
   backSpriteOffset: [number, number];
   shadowX: number;
   shadowSize: number; // 0=XS 1=S 2=M 3=L 4=XL
+  frontSpriteAltitude: number; // additional vertical lift for the front sprite
 }
 
 export interface PokemonForm {
+  /** Original numeric PBS form ID; kept stable if forms are reordered or removed. */
+  formId?: number;
   formName: string;
   type1: string;
   type2?: string;
@@ -48,6 +51,7 @@ export interface PokemonForm {
   moves?: LearnMove[];
   evolutions?: Evolution[];
   megaStone?: string;   // item ID for Mega Stone
+  unmegaForm?: number;  // form number to revert to after Mega Evolution
   pokedex?: string;     // form-specific Pokédex entry
   color?: string;
   generation?: number;
@@ -169,6 +173,8 @@ export interface TrainerPokemon {
   nickname?: string;      // custom nickname, up to 10 chars
   ball?: string;          // Poké Ball item ID
   shadow?: boolean;       // Shadow Pokémon
+  /** PBS properties not yet exposed in the trainer Pokémon editor. */
+  extraFields?: { key: string; value: string }[];
 }
 
 export interface TrainerEntry {
@@ -179,6 +185,8 @@ export interface TrainerEntry {
   loseText: string;
   items: string[];
   team: TrainerPokemon[];
+  /** Trainer-level PBS properties not yet exposed in the editor. */
+  extraFields?: { key: string; value: string }[];
 }
 
 export interface TrainerTypeEntry {
@@ -191,6 +199,7 @@ export interface TrainerTypeEntry {
   victoryBGM?: string;    // was victorySE — wiki says VictoryBGM
   introBGM?: string;      // was introSE — wiki says IntroBGM
   maxSize?: number;
+  pokeBall?: string;      // default Poké Ball item for this trainer type (v22)
   flags?: string[];       // AI flags
 }
 
@@ -205,7 +214,7 @@ export interface EncounterSlot {
 
 export interface EncounterTable {
   type: string;   // Land|LandMorning|LandDay|LandNight|LandDusk|Water|Cave|CaveNight|OldRod|GoodRod|SuperRod|PokeRadar|BugContest|HeadbuttLow|HeadbuttHigh|RockSmash
-  density?: number; // some tables (OldRod etc.) have no density
+  density?: number; // Encounter trigger chance from the PBS type line (e.g. Land,21); absent for methods such as OldRod
   slots: EncounterSlot[];
 }
 
@@ -230,19 +239,22 @@ export interface MapMetaEntry {
   showArea: boolean;
   canBicycle: boolean;
   bicycleAlways?: boolean;  // cycling always allowed (overrides outdoor restriction)
-  bicycleBridge?: boolean;  // cycling only on bridge tiles
-  canFly: boolean;
-  canDigEscape: boolean;
+  diveMap?: number;             // v21.1: DiveMap = map ID of underwater layer
   healingSpot?: [number, number, number]; // [mapId, x, y] — Poké Center teleport destination
   weather?: string;
   weatherChance?: number;
   environment?: string;     // None|Grass|TallGrass|Rock|Cave|Sand|Underwater|Snow|Ice|Volcano|Sky
+  mapRegion?: number;           // MapPosition's region-map index (v21.1+)
   mapPosition?: [number, number]; // region map pin (x, y)
   mapSize?: [number, number];     // width, height for connection display
   battleBacks?: BattleBack;
-  defaultFlyTo?: number;
-  parent?: number;
-  safariBattle?: boolean;
+  defaultFlyTo?: number;      // retained for non-standard project extensions
+  parent?: number;             // retained for non-standard project extensions
+  safariMap?: boolean;          // v21.1 PBS key: SafariMap
+  safariBattle?: boolean;     // retained for non-standard project extensions
+  snapEdges?: boolean;
+  stillReflections?: boolean;
+  dungeon?: boolean;
   darkMap?: boolean;
   mapFlags?: string[];      // DisableBoxLink | HideEncountersInPokedex | MossRock | etc.
 }

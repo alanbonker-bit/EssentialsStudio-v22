@@ -10,6 +10,8 @@ interface Props {
   onDelete: (id: number) => void;
   onRename: (id: number, newTitle: string) => void;
   onSearchOpen: () => void;
+  onSnippetsOpen: () => void;
+  onGeneratorOpen: () => void;
 }
 
 export function ScriptListPanel({
@@ -21,6 +23,8 @@ export function ScriptListPanel({
   onDelete,
   onRename,
   onSearchOpen,
+  onSnippetsOpen,
+  onGeneratorOpen,
 }: Props) {
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -30,6 +34,8 @@ export function ScriptListPanel({
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const renameRef = useRef<HTMLInputElement>(null);
+  const renameFinishedRef = useRef(false);
+  const cancelRenameRef = useRef(false);
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent, scriptId: number) => {
@@ -45,6 +51,8 @@ export function ScriptListPanel({
     (id: number) => {
       const script = scripts.find((s) => s.id === id);
       if (script) {
+        renameFinishedRef.current = false;
+        cancelRenameRef.current = false;
         setRenamingId(id);
         setRenameValue(script.title);
         setContextMenu(null);
@@ -55,7 +63,10 @@ export function ScriptListPanel({
   );
 
   const handleFinishRename = useCallback(() => {
-    if (renamingId !== null && renameValue.trim()) {
+    // Enter, blur and Escape can all lead to a blur event. Finish only once.
+    if (renameFinishedRef.current) return;
+    renameFinishedRef.current = true;
+    if (!cancelRenameRef.current && renamingId !== null && renameValue.trim()) {
       onRename(renamingId, renameValue.trim());
     }
     setRenamingId(null);
@@ -68,6 +79,20 @@ export function ScriptListPanel({
       <div className="script-list-header">
         <span>Scripts</span>
         <div style={{ display: "flex", gap: 4 }}>
+          <button
+            className="script-list-add-btn snippet-library-open-btn"
+            title="Open the Essentials Script Generator"
+            onClick={onGeneratorOpen}
+          >
+            ⚙
+          </button>
+          <button
+            className="script-list-add-btn snippet-library-open-btn"
+            title="Open the script and plugin snippet library"
+            onClick={onSnippetsOpen}
+          >
+            {"</>"}
+          </button>
           <button
             className="script-list-add-btn"
             title="Find in all scripts (Ctrl+Shift+F)"
@@ -102,7 +127,11 @@ export function ScriptListPanel({
                 onBlur={handleFinishRename}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleFinishRename();
-                  if (e.key === "Escape") setRenamingId(null);
+                  if (e.key === "Escape") {
+                    cancelRenameRef.current = true;
+                    renameFinishedRef.current = true;
+                    setRenamingId(null);
+                  }
                 }}
                 autoFocus
               />

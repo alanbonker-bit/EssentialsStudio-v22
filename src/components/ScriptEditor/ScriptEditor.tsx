@@ -12,14 +12,17 @@ import { useEditorRegistration } from "../../context/ProjectSaveContext";
 import { ScriptListPanel } from "./ScriptListPanel";
 import { CodeEditorPanel, type JumpTarget } from "./CodeEditorPanel";
 import { GlobalSearchPanel, type SearchResult } from "./GlobalSearchPanel";
+import { ScriptSnippetLibrary } from "./ScriptSnippetLibrary";
+import { ScriptGeneratorPanel } from "./ScriptGeneratorPanel";
 import "./ScriptEditor.css";
 
 interface Props {
   projectPath: string;
   onClose?: () => void;
+  darkMode?: boolean;
 }
 
-export function ScriptEditor({ projectPath, onClose }: Props) {
+export function ScriptEditor({ projectPath, onClose, darkMode = false }: Props) {
   const [scripts, setScripts] = useState<ScriptEntry[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [currentSource, setCurrentSource] = useState<string | null>(null);
@@ -27,6 +30,10 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
   const [loadingSource, setLoadingSource] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const scriptsRef = useRef(scripts);
+  scriptsRef.current = scripts;
+  // Prevent slower script loads from overwriting a more recent selection.
+  const selectionRequestRef = useRef(0);
 
   // Cache: scriptId → source (both loaded originals and edits)
   const cacheRef = useRef<Map<number, string>>(new Map());
@@ -37,6 +44,10 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
 
   // ── Global search state ────────────────────────────────────────
   const [searchActive, setSearchActive] = useState(false);
+  const [snippetLibraryOpen, setSnippetLibraryOpen] = useState(false);
+  const [scriptGeneratorOpen, setScriptGeneratorOpen] = useState(false);
+  const [insertRequest, setInsertRequest] = useState<{ key: number; text: string } | null>(null);
+  const insertKeyRef = useRef(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -71,12 +82,16 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
       });
     return () => {
       cancelled = true;
+      // Invalidate any script load started for the previous project.
+      selectionRequestRef.current += 1;
     };
   }, [projectPath]);
 
   // Select a script: load from cache or backend
   const handleSelect = useCallback(
     async (id: number) => {
+      const requestId = ++selectionRequestRef.current;
+
       // Save current editor state to cache before switching
       if (selectedId !== null && currentSource !== null) {
         cacheRef.current.set(selectedId, currentSource);
@@ -88,20 +103,24 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
       const cached = cacheRef.current.get(id);
       if (cached !== undefined) {
         setCurrentSource(cached);
+        setLoadingSource(false);
         return;
       }
 
-      // Load from backend
+      // Load from backend. Ignore stale responses if another script was selected.
       setLoadingSource(true);
       try {
         const source = await loadScriptSource(projectPath, id);
+        if (selectionRequestRef.current !== requestId) return;
         cacheRef.current.set(id, source);
         originalsRef.current.set(id, source);
         setCurrentSource(source);
       } catch (err) {
-        setCurrentSource(`# Error loading script: ${err}`);
+        if (selectionRequestRef.current === requestId) {
+          setCurrentSource(`# Error loading script: ${err}`);
+        }
       } finally {
-        setLoadingSource(false);
+        if (selectionRequestRef.current === requestId) setLoadingSource(false);
       }
     },
     [projectPath, selectedId, currentSource]
@@ -155,11 +174,31 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
 
       await saveAllScripts(projectPath, allScripts);
 
-      // Update originals and clear dirty state
+      // Record exactly what was written. If the user edited a script while the
+      // asynchronous save was in progress, keep that newer version marked dirty.
+      const savedSources = new Map(allScripts.map((script) => [script.id, script.source] as const));
+      const savedTitles = new Map(allScripts.map((script) => [script.id, script.title] as const));
       for (const script of allScripts) {
         originalsRef.current.set(script.id, script.source);
       }
-      setDirtyIds(new Set());
+      setDirtyIds(() => {
+        const remaining = new Set<number>();
+        for (const [id, currentSource] of cacheRef.current) {
+          const savedSource = savedSources.get(id);
+          if (savedSource !== undefined && currentSource !== savedSource) {
+            remaining.add(id);
+          }
+        }
+        // Renames (or newly-created entries) made while saving must not be
+        // cleared just because the source text itself did not change.
+        for (const script of scriptsRef.current) {
+          const savedTitle = savedTitles.get(script.id);
+          if (savedTitle === undefined || script.title !== savedTitle) {
+            remaining.add(script.id);
+          }
+        }
+        return remaining;
+      });
       return true;
     } catch (err) {
       setError(`Save failed: ${err}`);
@@ -324,6 +363,18 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
     setJumpTo({ line, ch, length: matchLength, key: ++jumpKeyRef.current });
   }, [handleSelect]);
 
+  const handleInsertGeneratedCode = useCallback((code: string) => {
+    if (selectedId === null || currentSource === null) return;
+    setInsertRequest({ key: ++insertKeyRef.current, text: code });
+    setScriptGeneratorOpen(false);
+  }, [selectedId, currentSource]);
+
+  const handleInsertSnippet = useCallback((code: string) => {
+    if (selectedId === null || currentSource === null) return;
+    setInsertRequest({ key: ++insertKeyRef.current, text: code });
+    setSnippetLibraryOpen(false);
+  }, [selectedId, currentSource]);
+
   // ── Keyboard shortcuts ─────────────────────────────────────────
 
   // Keyboard shortcut: Ctrl+S
@@ -378,6 +429,18 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
             onClose={() => setSearchActive(false)}
             onNavigate={handleNavigate}
           />
+        ) : snippetLibraryOpen ? (
+          <ScriptSnippetLibrary
+            onBack={() => setSnippetLibraryOpen(false)}
+            onInsert={handleInsertSnippet}
+            canInsert={selectedId !== null && currentSource !== null && !loadingSource}
+          />
+        ) : scriptGeneratorOpen ? (
+          <ScriptGeneratorPanel
+            onBack={() => setScriptGeneratorOpen(false)}
+            onInsert={handleInsertGeneratedCode}
+            canInsert={selectedId !== null && currentSource !== null && !loadingSource}
+          />
         ) : (
           <ScriptListPanel
             scripts={scripts}
@@ -388,6 +451,8 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
             onDelete={handleDelete}
             onRename={handleRename}
             onSearchOpen={() => setSearchActive(true)}
+            onSnippetsOpen={() => { setSnippetLibraryOpen(true); setScriptGeneratorOpen(false); }}
+            onGeneratorOpen={() => { setScriptGeneratorOpen(true); setSnippetLibraryOpen(false); }}
           />
         )}
         <CodeEditorPanel
@@ -395,6 +460,8 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
           loading={loadingSource}
           onSourceChange={handleSourceChange}
           jumpTo={jumpTo}
+          insertRequest={insertRequest}
+          darkMode={darkMode}
         />
         {saving && <div className="script-saving-indicator">Saving...</div>}
       </div>

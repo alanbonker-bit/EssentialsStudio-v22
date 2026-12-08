@@ -70,7 +70,7 @@ function RegionPinCanvas({
     else { ctx.fillStyle = "#2d2d3f"; ctx.fillRect(0, 0, w, h); }
 
     for (const entry of entries) {
-      if (!entry.mapPosition) continue;
+      if (!entry.mapPosition || (entry.mapRegion ?? 0) !== regionIndex) continue;
       const [x, y] = entry.mapPosition;
       const isSelected = entry.mapId === selectedMapId;
       ctx.beginPath();
@@ -84,7 +84,7 @@ function RegionPinCanvas({
       ctx.font = `${isSelected ? "bold " : ""}9px sans-serif`;
       ctx.fillText(String(entry.mapId), x + 7, y + 4);
     }
-  }, [entries, imgLoaded, imgDims, selectedMapId]);
+  }, [entries, imgLoaded, imgDims, selectedMapId, regionIndex]);
 
   // Convert mouse event position to image-space coordinates
   const getPos = (e: React.MouseEvent<HTMLCanvasElement>): [number, number] => {
@@ -98,7 +98,7 @@ function RegionPinCanvas({
 
   const findPin = (x: number, y: number): number | null => {
     for (const entry of entries) {
-      if (!entry.mapPosition) continue;
+      if (!entry.mapPosition || (entry.mapRegion ?? 0) !== regionIndex) continue;
       const dx = entry.mapPosition[0] - x;
       const dy = entry.mapPosition[1] - y;
       if (Math.sqrt(dx * dx + dy * dy) < 8) return entry.mapId;
@@ -160,13 +160,13 @@ export function WorldPanel() {
     const mapId = Math.max(0, ...items.map((m) => m.mapId)) + 1;
     add({
       mapId, mapName: mapNames.get(mapId) ?? `Map ${mapId}`,
-      outdoor: false, showArea: false, canBicycle: false, canFly: false, canDigEscape: false,
+      outdoor: false, showArea: false, canBicycle: false,
     });
   };
 
   const updatePin = (mapId: number, pos: [number, number]) => {
     const entry = items.find((m) => m.mapId === mapId);
-    if (entry) update(String(mapId), { mapPosition: pos });
+    if (entry) update(String(mapId), { mapRegion: regionIndex, mapPosition: pos });
   };
 
   return (
@@ -185,14 +185,14 @@ export function WorldPanel() {
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* Tab bar */}
-        <div style={{ display: "flex", borderBottom: "1px solid #ccd0da", padding: "4px 12px 0", background: "#dce0e8", flexShrink: 0 }}>
+        <div style={{ display: "flex", borderBottom: "1px solid var(--color-surface0)", padding: "4px 12px 0", background: "var(--color-mantle)", flexShrink: 0 }}>
           {(["props", "pins", "connections"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} style={{
-              padding: "4px 12px", fontSize: 11, background: tab === t ? "#eff1f5" : "transparent",
-              border: "1px solid", borderColor: tab === t ? "#ccd0da" : "transparent",
-              borderBottom: tab === t ? "1px solid #eff1f5" : "1px solid transparent",
+              padding: "4px 12px", fontSize: 11, background: tab === t ? "var(--color-base)" : "transparent",
+              border: "1px solid", borderColor: tab === t ? "var(--color-surface0)" : "transparent",
+              borderBottom: tab === t ? "1px solid var(--color-base)" : "1px solid transparent",
               borderRadius: "4px 4px 0 0", cursor: "pointer",
-              color: tab === t ? "#4c4f69" : "#8c8fa1", fontWeight: tab === t ? 600 : 400,
+              color: tab === t ? "var(--color-text)" : "var(--color-overlay0)", fontWeight: tab === t ? 600 : 400,
             }}>
               {t === "props" ? "Properties" : t === "pins" ? "Region Map" : "Connections"}
             </button>
@@ -245,10 +245,10 @@ export function WorldPanel() {
                       ["showArea", "Show Area Name"],
                       ["canBicycle", "Bicycle"],
                       ["bicycleAlways", "Bicycle (Always)"],
-                      ["bicycleBridge", "Bicycle (Bridge only)"],
-                      ["canFly", "Fly"],
-                      ["canDigEscape", "Dig/Escape Rope"],
-                      ["safariBattle", "Safari Battle"],
+                      ["safariMap", "Safari Map"],
+                      ["snapEdges", "Snap Edges"],
+                      ["stillReflections", "Still Reflections"],
+                      ["dungeon", "Dungeon"],
                       ["darkMap", "Dark Map"],
                     ] as [keyof MapMetaEntry, string][]).map(([key, label]) => (
                       <label key={key} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "#4c4f69" }}>
@@ -317,6 +317,16 @@ export function WorldPanel() {
                     </div>
                   </Field>
 
+                  <Field label="Region Map Index">
+                    <input
+                      type="number"
+                      min="0"
+                      value={selected.mapRegion ?? 0}
+                      onChange={(e) => update(getId(selected), { mapRegion: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                      style={{ ...inp, width: 80 }}
+                    />
+                  </Field>
+
                   <Field label="Region Map Position (x, y)">
                     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                       <input
@@ -335,7 +345,7 @@ export function WorldPanel() {
                     </div>
                   </Field>
 
-                  <Field label="Battle Background (ground, sky)">
+                  <Field label="Battle Background">
                     <div style={{ display: "flex", gap: 6 }}>
                       <input
                         value={selected.battleBacks?.ground ?? ""}
@@ -343,29 +353,16 @@ export function WorldPanel() {
                         placeholder="Ground"
                         style={inp}
                       />
-                      <input
-                        value={selected.battleBacks?.sky ?? ""}
-                        onChange={(e) => update(getId(selected), { battleBacks: { ...selected.battleBacks, sky: e.target.value } })}
-                        placeholder="Sky"
-                        style={inp}
-                      />
-                    </div>
+                     </div>
                   </Field>
 
                   <div style={{ display: "flex", gap: 12 }}>
-                    <Field label="Default Fly Destination (Map ID)">
+                    <Field label="Dive Map ID">
                       <input
                         type="number"
-                        value={selected.defaultFlyTo ?? ""}
-                        onChange={(e) => update(getId(selected), { defaultFlyTo: parseInt(e.target.value, 10) || undefined })}
-                        style={{ ...inp, width: 80 }}
-                      />
-                    </Field>
-                    <Field label="Parent Map ID">
-                      <input
-                        type="number"
-                        value={selected.parent ?? ""}
-                        onChange={(e) => update(getId(selected), { parent: parseInt(e.target.value, 10) || undefined })}
+                        min="0"
+                        value={selected.diveMap ?? ""}
+                        onChange={(e) => update(getId(selected), { diveMap: e.target.value === "" ? undefined : Math.max(0, parseInt(e.target.value, 10) || 0) })}
                         style={{ ...inp, width: 80 }}
                       />
                     </Field>
@@ -705,15 +702,15 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
         <div style={{ overflowX: "auto" }}>
           <table style={{ borderCollapse: "collapse", fontSize: 11, width: "100%" }}>
             <thead>
-              <tr style={{ background: "#dce0e8" }}>
+              <tr style={{ background: "var(--color-surface0)" }}>
                 {["Map A", "Dir", "Offset", "Map B", "Dir", "Offset", ""].map((h, i) => (
-                  <th key={i} style={{ padding: "4px 8px", textAlign: "left", fontWeight: 600, color: "#5c5f77", borderBottom: "1px solid #ccd0da", whiteSpace: "nowrap" }}>{h}</th>
+                  <th key={i} style={{ padding: "4px 8px", textAlign: "left", fontWeight: 600, color: "var(--color-text)", borderBottom: "1px solid var(--color-surface1)", background: "var(--color-surface0)", whiteSpace: "nowrap" }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {connections.map((c, i) => (
-                <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#f8f9fc" }}>
+                <tr key={i} style={{ background: i % 2 === 0 ? "var(--color-base)" : "var(--color-surface0)" }}>
                   <td style={{ padding: "3px 6px" }}>
                     <select value={c.map1} onChange={(e) => update(i, { map1: parseInt(e.target.value, 10) })} style={cellSel}>
                       {mapIds.map((id) => <option key={id} value={id}>{mapLabel(id)}</option>)}
@@ -760,7 +757,7 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
 
 const cellSel: React.CSSProperties = {
   padding: "2px 5px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3,
-  background: "#fff", color: "#4c4f69", boxSizing: "border-box", width: "100%",
+  background: "var(--color-mantle)", color: "var(--color-text)", boxSizing: "border-box", width: "100%",
 };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

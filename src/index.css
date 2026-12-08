@@ -2,6 +2,7 @@
 :root {
   /* Base surfaces (lightest → darkest) */
   --color-crust: #dce0e8;
+  --map-canvas-background: #e0e2ea;
   --color-mantle: #e6e9ef;
   --color-base: #eff1f5;
   --color-surface0: #ccd0da;
@@ -49,4 +50,47 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+
+/* Catppuccin Mocha — dark theme */
+:root[data-theme="dark"] {
+  --color-crust: #11111b;
+  --map-canvas-background: #252536;
+  --color-mantle: #181825;
+  --color-base: #1e1e2e;
+  --color-surface0: #313244;
+  --color-surface1: #45475a;
+  --color-surface2: #585b70;
+
+  --color-text: #cdd6f4;
+  --color-subtext1: #bac2de;
+  --color-subtext0: #a6adc8;
+  --color-overlay0: #7f849c;
+
+  --color-blue: #89b4fa;
+  --color-sapphire: #74c7ec;
+  --color-green: #a6e3a1;
+  --color-red: #f38ba8;
+  --color-yellow: #f9e2af;
+  --color-mauve: #cba6f7;
+  --color-peach: #fab387;
+
+  --color-accent: #89b4fa;
+  --color-accent-hover: #74c7ec;
+  --color-success: #a6e3a1;
+  --color-danger: #f38ba8;
+  --color-warning: #f9e2af;
+
+  --color-green-bg: #263b35;
+  --color-red-bg: #442936;
+  --color-blue-bg: #26364d;
+  --color-danger-hover-bg: #55303b;
+
+  --overlay-bg: rgba(0, 0, 0, 0.58);
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.38);
+
+  color-scheme: dark;
+  color: var(--color-text);
+  background-color: var(--color-crust);
 }

@@ -12,6 +12,14 @@ pub fn run() {
         .manage(Mutex::new(AudioHandle::new()))
         .invoke_handler(tauri::generate_handler![
             open_project,
+            validate_project,
+            backup_project_files,
+            list_project_backups,
+            restore_project_backup,
+            delete_project_backup,
+            import_plugin_archive,
+            list_plugin_archives,
+            delete_plugin_archive,
             load_map,
             load_tileset,
             get_asset_path,

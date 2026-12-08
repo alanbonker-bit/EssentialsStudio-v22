@@ -8,7 +8,7 @@ import type {
 import {
   type CommandDef,
 } from "../../services/eventCommands";
-import { loadEvent, saveEvent, loadSystemData } from "../../services/tauriApi";
+import { loadEvent, saveEvent, loadSystemData, getMapProperties, loadTileset } from "../../services/tauriApi";
 import { useUndoable } from "../../hooks/useUndoable";
 import { EventCommandPicker } from "./EventCommandPicker";
 import type { PbsIndex } from "../../services/pbsIndex";
@@ -49,6 +49,23 @@ export function EventEditor({
   const [clipboard, setClipboard] = useState<EventCommand[] | null>(null);
   const [switchNames, setSwitchNames] = useState<string[]>([]);
   const [variableNames, setVariableNames] = useState<string[]>([]);
+  const [mapTilesetName, setMapTilesetName] = useState("");
+
+  // Resolve the map's assigned tileset for RMXP event tile graphics.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const properties = await getMapProperties(projectPath, mapId);
+        const tileset = await loadTileset(projectPath, properties.tileset_id);
+        if (!cancelled) setMapTilesetName(tileset.tileset_name ?? "");
+      } catch (err) {
+        console.warn("Could not resolve map tileset for event graphics:", err);
+        if (!cancelled) setMapTilesetName("");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [projectPath, mapId]);
 
   // Load switch/variable names from System.rxdata
   useEffect(() => {
@@ -287,10 +304,22 @@ export function EventEditor({
         {/* Header */}
         <div className="event-editor-header">
           <div>
-            <h3>
-              Event [{String(eventId).padStart(3, "0")}] {event?.name ?? eventName}
-              {dirty && <span style={{ color: "#df8e1d", marginLeft: 8 }}>*</span>}
-            </h3>
+            <div className="event-editor-title-row">
+              <span className="event-editor-id">Event [{String(eventId).padStart(3, "0")}]</span>
+              <input
+                className="event-name-input"
+                aria-label="Event name"
+                value={event?.name ?? eventName}
+                disabled={!event || loading}
+                onChange={(e) => {
+                  if (!event) return;
+                  setEvent({ ...event, name: e.target.value });
+                  setDirty(true);
+                }}
+                title="Rename this event"
+              />
+              {dirty && <span style={{ color: "#df8e1d" }} title="Unsaved changes">*</span>}
+            </div>
             <span className="event-editor-header-info">
               Map [{String(mapId).padStart(3, "0")}] · Position ({event?.x ?? "?"},{" "}
               {event?.y ?? "?"})
@@ -372,7 +401,7 @@ export function EventEditor({
             <>
               {/* Left: Page properties */}
               <div className="event-page-properties">
-                <PageProperties page={page} onUpdatePage={updatePage} projectPath={projectPath} switchNames={switchNames} variableNames={variableNames} />
+                <PageProperties page={page} onUpdatePage={updatePage} projectPath={projectPath} tilesetName={mapTilesetName} switchNames={switchNames} variableNames={variableNames} />
               </div>
 
               {/* Right: Command list */}

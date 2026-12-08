@@ -6,6 +6,7 @@ export function PokemonIconSprite({ projectPath, id, size = 32 }: { projectPath:
   const imgRef = useRef<HTMLImageElement | null>(null);
   const frameRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const animateRef = useRef(document.documentElement.dataset.animatePokemonIcons !== "off");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -38,7 +39,7 @@ export function PokemonIconSprite({ projectPath, id, size = 32 }: { projectPath:
       draw(0);
       // Animate if multi-frame
       const numFrames = Math.max(1, Math.round(img.naturalWidth / img.naturalHeight));
-      if (numFrames > 1) {
+      if (numFrames > 1 && animateRef.current) {
         timerRef.current = setInterval(() => {
           frameRef.current = (frameRef.current + 1) % numFrames;
           draw(frameRef.current);
@@ -54,6 +55,42 @@ export function PokemonIconSprite({ projectPath, id, size = 32 }: { projectPath:
       if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
     };
   }, [projectPath, id, size]);
+
+  useEffect(() => {
+    const handleSettingsChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ animatePokemonIcons?: boolean }>).detail;
+      if (typeof detail?.animatePokemonIcons !== "boolean") return;
+      animateRef.current = detail.animatePokemonIcons;
+      if (!detail.animatePokemonIcons && timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+        frameRef.current = 0;
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext("2d");
+        if (ctx && imgRef.current) {
+          const img = imgRef.current;
+          ctx.clearRect(0, 0, size, size);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, 0, 0, img.naturalHeight, img.naturalHeight, 0, 0, size, size);
+        }
+      } else if (detail.animatePokemonIcons && imgRef.current && !timerRef.current) {
+        const img = imgRef.current;
+        const frames = Math.max(1, Math.round(img.naturalWidth / img.naturalHeight));
+        if (frames > 1) {
+          timerRef.current = setInterval(() => {
+            frameRef.current = (frameRef.current + 1) % frames;
+            const ctx = canvasRef.current?.getContext("2d");
+            if (!ctx) return;
+            ctx.clearRect(0, 0, size, size);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(img, frameRef.current * img.naturalHeight, 0, img.naturalHeight, img.naturalHeight, 0, 0, size, size);
+          }, 250);
+        }
+      }
+    };
+    window.addEventListener("essentials-studio-settings-change", handleSettingsChange);
+    return () => window.removeEventListener("essentials-studio-settings-change", handleSettingsChange);
+  }, [size]);
 
   return (
     <canvas

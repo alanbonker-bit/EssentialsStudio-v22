@@ -121,7 +121,7 @@ export function ProjectSaveProvider({ children }: { children: ReactNode }) {
     const jobs: { id: string; promise: Promise<void> }[] = [];
     editorsRef.current.forEach((entry, id) => {
       if (entry.isDirty && (!prefix || id.startsWith(prefix))) {
-        jobs.push({ id, promise: entry.save() });
+        jobs.push({ id, promise: Promise.resolve().then(() => entry.save()) });
       }
     });
     // allSettled so one failing editor doesn't abort the others, and we always

@@ -22,7 +22,6 @@ import { LearnsetTable } from "./pokemon/LearnsetTable";
 import { StatsTab } from "./pokemon/StatsTab";
 import { EvolutionsTab } from "./pokemon/EvolutionsTab";
 import { FormsTab } from "./pokemon/FormsTab";
-import { EvYieldEditor } from "./pokemon/EvYieldEditor";
 
 const getId = (p: PokemonEntry) => p.id;
 
@@ -31,7 +30,7 @@ const getId = (p: PokemonEntry) => p.id;
 type PokemonTab = "base" | "stats" | "moves" | "evolutions" | "forms" | "metrics";
 
 export function PokemonPanel() {
-  const { projectPath, pbsIndex } = usePbsEntityContext();
+  const { projectPath, pbsIndex, essentialsVersion } = usePbsEntityContext();
   const moveNames = pbsIndex.get("moves.txt") ?? [];
   const typeNames = pbsIndex.get("types.txt") ?? [];
   const abilityNames = pbsIndex.get("abilities.txt") ?? [];
@@ -103,7 +102,7 @@ export function PokemonPanel() {
             {/* Sprite header */}
             <div style={{
               display: "flex", alignItems: "center", gap: 16, padding: "12px 16px",
-              borderBottom: "1px solid #ccd0da", background: "#f0f2f5", flexShrink: 0,
+              borderBottom: "1px solid var(--color-surface0)", background: "var(--color-mantle)", flexShrink: 0,
             }}>
               <img
                 src={buildAssetUrl(`${projectPath}/Graphics/Pokemon/${shiny ? "Front shiny" : "Front"}/${selected.id}.png`)}
@@ -112,8 +111,8 @@ export function PokemonPanel() {
                 onError={(e) => { (e.target as HTMLImageElement).style.opacity = "0.1"; }}
               />
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 18, fontWeight: 800, color: "#4c4f69" }}>{selected.name}</div>
-                <div style={{ fontSize: 11, color: "#8c8fa1", marginBottom: 4 }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "var(--color-text)" }}>{selected.name}</div>
+                <div style={{ fontSize: 11, color: "var(--color-overlay0)", marginBottom: 4 }}>
                   {selected.id} · #{String(items.indexOf(selected) + 1).padStart(3, "0")}
                 </div>
                 <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>
@@ -126,9 +125,9 @@ export function PokemonPanel() {
                   onClick={() => setShiny((s) => !s)}
                   style={{
                     padding: "3px 10px", fontSize: 10,
-                    background: shiny ? "#df8e1d" : "#dce0e8",
-                    color: shiny ? "#fff" : "#4c4f69",
-                    border: "1px solid #ccd0da", borderRadius: 3, cursor: "pointer",
+                    background: shiny ? "#df8e1d" : "var(--color-surface0)",
+                    color: shiny ? "#fff" : "var(--color-text)",
+                    border: "1px solid var(--color-surface1)", borderRadius: 3, cursor: "pointer",
                   }}
                 >✨ Shiny</button>
                 <button
@@ -139,15 +138,15 @@ export function PokemonPanel() {
             </div>
 
             {/* Tab bar */}
-            <div style={{ display: "flex", borderBottom: "1px solid #ccd0da", padding: "4px 12px 0", background: "#e6e9ef", flexShrink: 0 }}>
+            <div style={{ display: "flex", borderBottom: "1px solid var(--color-surface1)", padding: "4px 12px 0", background: "var(--color-mantle)", flexShrink: 0 }}>
               {TABS.map((t) => (
                 <button key={t.id} onClick={() => setTab(t.id)} style={{
                   padding: "4px 12px", fontSize: 11,
-                  background: tab === t.id ? "#eff1f5" : "transparent",
-                  border: "1px solid", borderColor: tab === t.id ? "#ccd0da" : "transparent",
-                  borderBottom: tab === t.id ? "1px solid #eff1f5" : "1px solid transparent",
+                  background: tab === t.id ? "var(--color-base)" : "transparent",
+                  border: "1px solid", borderColor: tab === t.id ? "var(--color-surface1)" : "transparent",
+                  borderBottom: tab === t.id ? "1px solid var(--color-base)" : "1px solid transparent",
                   borderRadius: "4px 4px 0 0", cursor: "pointer",
-                  color: tab === t.id ? "#4c4f69" : "#8c8fa1", fontWeight: tab === t.id ? 600 : 400,
+                  color: tab === t.id ? "var(--color-text)" : "var(--color-subtext0)", fontWeight: tab === t.id ? 600 : 400,
                 }}>
                   {t.label}
                 </button>
@@ -162,6 +161,9 @@ export function PokemonPanel() {
               {/* Base tab */}
               {tab === "base" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 540 }}>
+                  <details className="pokemon-editor-section" open>
+                    <summary>Identity & Types</summary>
+                    <div className="pokemon-editor-section-content">
                   <Row2>
                     <Field label="Internal ID">
                       <input value={selected.id} onChange={(e) => update(selected.id, { id: e.target.value })} style={inp} />
@@ -184,6 +186,14 @@ export function PokemonPanel() {
                   <Field label="Hidden Ability">
                     <input list={abilitiesDlId} value={selected.hiddenAbility ?? ""} onChange={(e) => update(selected.id, { hiddenAbility: e.target.value || undefined })} placeholder="(none)" style={inp} />
                   </Field>
+                  <Field label="Flags">
+                    <ChipListEditor values={selected.flags ?? []} onChange={(v) => update(selected.id, { flags: v })} placeholder="Legendary, Mythical…" />
+                  </Field>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Growth & Battle Data</summary>
+                    <div className="pokemon-editor-section-content">
                   <Row2>
                     <Field label="Gender Ratio">
                       <select value={selected.genderRatio} onChange={(e) => update(selected.id, { genderRatio: e.target.value })} style={inp}>
@@ -223,24 +233,19 @@ export function PokemonPanel() {
                       </select>
                     </Field>
                   </Row2>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Breeding</summary>
+                    <div className="pokemon-editor-section-content">
                   <Field label="Egg Groups">
                     <ChipListEditor values={selected.eggGroups} options={EGG_GROUPS} maxItems={2} onChange={(v) => update(selected.id, { eggGroups: v })} placeholder="Add egg group…" />
                   </Field>
-                  <Field label="Tutor Moves">
-                    <ChipListEditor values={selected.tutorMoves} options={moveNames} onChange={(v) => update(selected.id, { tutorMoves: v })} placeholder="Add tutor move…" />
-                  </Field>
-                  <Field label="Egg Moves">
-                    <ChipListEditor values={selected.eggMoves} options={moveNames} onChange={(v) => update(selected.id, { eggMoves: v })} placeholder="Add egg move…" />
-                  </Field>
-                  <Field label="Flags">
-                    <ChipListEditor values={selected.flags ?? []} onChange={(v) => update(selected.id, { flags: v })} placeholder="Legendary, Mythical…" />
-                  </Field>
-                  <Field label="EV Yield">
-                    <EvYieldEditor
-                      value={selected.evYield ?? ""}
-                      onChange={(v) => update(selected.id, { evYield: v })}
-                    />
-                  </Field>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Pokédex</summary>
+                    <div className="pokemon-editor-section-content">
                   <Row2>
                     <Field label="Pokédex Category">
                       <input
@@ -265,6 +270,11 @@ export function PokemonPanel() {
                       style={{ ...inp, resize: "vertical", fontFamily: "inherit" }}
                     />
                   </Field>
+                    </div>
+                  </details>
+                  <details className="pokemon-editor-section">
+                    <summary>Wild Held Items</summary>
+                    <div className="pokemon-editor-section-content">
                   <div style={{ display: "flex", gap: 8 }}>
                     <Field label="Wild Item (Common)">
                       <input list={abilitiesDlId} value={selected.wildItems?.common ?? ""} onChange={(e) => update(selected.id, { wildItems: { ...selected.wildItems, common: e.target.value || undefined } })} placeholder="(none)" style={{ ...inp, width: 130 }} />
@@ -276,6 +286,8 @@ export function PokemonPanel() {
                       <input value={selected.wildItems?.rare ?? ""} onChange={(e) => update(selected.id, { wildItems: { ...selected.wildItems, rare: e.target.value || undefined } })} placeholder="(none)" style={{ ...inp, width: 130 }} />
                     </Field>
                   </div>
+                    </div>
+                  </details>
                 </div>
               )}
 
@@ -283,19 +295,34 @@ export function PokemonPanel() {
               {tab === "stats" && (
                 <StatsTab
                   stats={selected.baseStats}
-                  onChange={(s) => update(selected.id, { baseStats: s })}
+                  evYield={selected.evYield ?? ""}
+                  onStatsChange={(s) => update(selected.id, { baseStats: s })}
+                  onEvYieldChange={(v) => update(selected.id, { evYield: v })}
                 />
               )}
 
               {/* Moves tab */}
               {tab === "moves" && (
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 12, color: "#5c5f77", marginBottom: 8 }}>Level-Up Moves</div>
-                  <LearnsetTable
-                    moves={selected.moves}
-                    moveNames={moveNames}
-                    onChange={(m) => update(selected.id, { moves: m })}
-                  />
+                <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 680 }}>
+                  <section>
+                    <div style={{ fontWeight: 600, fontSize: 12, color: "var(--color-subtext1)", marginBottom: 8 }}>Level-Up Moves</div>
+                    <LearnsetTable
+                      moves={selected.moves}
+                      moveNames={moveNames}
+                      onChange={(m) => update(selected.id, { moves: m })}
+                    />
+                  </section>
+                  <details className="pokemon-editor-section" open>
+                    <summary>Tutor & Egg Moves</summary>
+                    <div className="pokemon-editor-section-content">
+                      <Field label="Tutor Moves">
+                        <ChipListEditor values={selected.tutorMoves} options={moveNames} onChange={(v) => update(selected.id, { tutorMoves: v })} placeholder="Add tutor move…" />
+                      </Field>
+                      <Field label="Egg Moves">
+                        <ChipListEditor values={selected.eggMoves} options={moveNames} onChange={(v) => update(selected.id, { eggMoves: v })} placeholder="Add egg move…" />
+                      </Field>
+                    </div>
+                  </details>
                 </div>
               )}
 
@@ -326,6 +353,7 @@ export function PokemonPanel() {
                   abilityNames={abilityNames}
                   moveNames={moveNames}
                   itemNames={itemNames}
+                  essentialsVersion={essentialsVersion}
                   onChange={(forms) => update(selected.id, { forms })}
                 />
               )}
@@ -336,6 +364,7 @@ export function PokemonPanel() {
                   pokemonId={selected.id}
                   projectPath={projectPath}
                   metrics={selected.metrics ?? DEFAULT_METRICS}
+                  essentialsVersion={essentialsVersion}
                   onChange={(m) => update(selected.id, { metrics: m })}
                 />
               )}

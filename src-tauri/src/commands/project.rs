@@ -36,6 +36,7 @@ pub struct EventInfo {
     pub y: i64,
     pub page_count: usize,
     pub graphic_name: String,
+    pub graphic_tile_id: i64,
     pub graphic_direction: i64,
     pub graphic_pattern: i64,
 }
@@ -705,6 +706,12 @@ pub async fn save_map_properties(
     project_path: String,
     props: MapProperties,
 ) -> Result<(), String> {
+    // Keep dimensions within the editor's supported range before converting
+    // them to unsigned Table dimensions.
+    if !(1..=500).contains(&props.width) || !(1..=500).contains(&props.height) {
+        return Err("Map width and height must be between 1 and 500".to_string());
+    }
+
     let path = PathBuf::from(&project_path);
     let map_file = path.join("Data").join(format!("Map{:03}.rxdata", props.id));
 
@@ -713,8 +720,7 @@ pub async fn save_map_properties(
         .map_err(|e| format!("Failed to read map: {}", e))?;
 
     if let marshal::types::RubyValue::Object(ref mut obj) = value {
-        // Capture the original dimensions BEFORE we overwrite @width/@height below,
-        // otherwise the resize check always compares a value against itself.
+        // Capture the original dimensions BEFORE we overwrite @width/@height below.
         let old_width = obj.instance_vars.iter()
             .find(|(n, _)| n == "@width")
             .and_then(|(_, v)| v.as_int())
@@ -723,6 +729,38 @@ pub async fn save_map_properties(
             .find(|(n, _)| n == "@height")
             .and_then(|(_, v)| v.as_int())
             .unwrap_or(props.height);
+
+        // Resize the tile table before saving new dimensions. If the source
+        // table is missing or malformed, abort instead of saving a map whose
+        // declared dimensions no longer match its tile data.
+        if old_width != props.width || old_height != props.height {
+            let data_entry = obj.instance_vars.iter_mut()
+                .find(|(name, _)| name == "@data")
+                .ok_or_else(|| "Cannot resize map: @data table is missing".to_string())?;
+
+            if let marshal::types::RubyValue::UserDefined { class_name, data } = &mut data_entry.1 {
+                if class_name != "Table" {
+                    return Err(format!("Cannot resize map: @data is {}, not Table", class_name));
+                }
+                let mut table = Table::from_bytes(data)
+                    .ok_or_else(|| "Cannot resize map: @data table is invalid".to_string())?;
+                let expected_len = (table.x_size as usize)
+                    .checked_mul(table.y_size as usize)
+                    .and_then(|v| v.checked_mul(table.z_size as usize))
+                    .ok_or_else(|| "Cannot resize map: tile table dimensions overflow".to_string())?;
+                if table.x_size as i64 != old_width
+                    || table.y_size as i64 != old_height
+                    || table.z_size != 3
+                    || table.data.len() != expected_len
+                {
+                    return Err("Cannot resize map: tile table dimensions do not match the map".to_string());
+                }
+                table.resize(props.width as u32, props.height as u32, 3);
+                *data = table.to_bytes();
+            } else {
+                return Err("Cannot resize map: @data is not a Table".to_string());
+            }
+        }
 
         for (name, val) in obj.instance_vars.iter_mut() {
             match name.as_str() {
@@ -751,24 +789,8 @@ pub async fn save_map_properties(
                 _ => {}
             }
         }
-
-        // Handle resize — rebuild the Table if dimensions changed from the original.
-        if old_width != props.width || old_height != props.height {
-            // Find the @data ivar and resize the table
-            for (name, val) in obj.instance_vars.iter_mut() {
-                if name == "@data" {
-                    if let marshal::types::RubyValue::UserDefined { class_name, data } = val {
-                        if class_name == "Table" {
-                            if let Some(mut table) = Table::from_bytes(data) {
-                                table.resize(props.width as u32, props.height as u32, 3);
-                                *data = table.to_bytes();
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-        }
+    } else {
+        return Err("Cannot save map properties: map data is not an RPG::Map object".to_string());
     }
 
     marshal::dump_file(&map_file, &value)
@@ -807,7 +829,6 @@ pub async fn save_map_properties(
     eprintln!("[save_map_properties] Saved map {} properties", props.id);
     Ok(())
 }
-
 /// Create a new blank map. Returns the new map ID and updated map_infos.
 #[tauri::command]
 pub async fn create_map(
@@ -963,15 +984,16 @@ fn event_infos(map: &RpgMap) -> Vec<EventInfo> {
     map.events
         .values()
         .map(|e| {
-            let (graphic_name, graphic_dir, graphic_pattern) =
+            let (graphic_name, graphic_tile_id, graphic_dir, graphic_pattern) =
                 if let Some(page) = e.pages.first() {
                     (
                         page.graphic.character_name.clone(),
+                        page.graphic.tile_id,
                         page.graphic.direction,
                         page.graphic.pattern,
                     )
                 } else {
-                    (String::new(), 2, 0)
+                    (String::new(), 0, 2, 0)
                 };
 
             EventInfo {
@@ -981,6 +1003,7 @@ fn event_infos(map: &RpgMap) -> Vec<EventInfo> {
                 y: e.y,
                 page_count: e.pages.len(),
                 graphic_name,
+                graphic_tile_id,
                 graphic_direction: graphic_dir,
                 graphic_pattern,
             }

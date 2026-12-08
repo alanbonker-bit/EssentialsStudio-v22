@@ -96,7 +96,7 @@ export function MovesPanel() {
         {!selected && !loading && <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select a move.</div>}
         {selected && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 520 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)", borderBottom: "1px solid var(--color-surface1)", paddingBottom: 8 }}>
               {selected.name}
               <span style={{ fontSize: 11, fontWeight: 400, color: "#8c8fa1", marginLeft: 8 }}>{selected.id}</span>
             </div>
@@ -190,7 +190,7 @@ export function MovesPanel() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77" }}>{label}</label>
+      <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext1)" }}>{label}</label>
       {children}
     </div>
   );
@@ -202,7 +202,7 @@ function Row2({ children }: { children: React.ReactNode }) {
 
 const inp: React.CSSProperties = {
   padding: "4px 8px", fontSize: 12,
-  border: "1px solid #ccd0da", borderRadius: 4,
-  background: "#fff", color: "#4c4f69",
+  border: "1px solid var(--color-surface1)", borderRadius: 4,
+  background: "var(--color-base)", color: "var(--color-text)",
   width: "100%", boxSizing: "border-box",
 };

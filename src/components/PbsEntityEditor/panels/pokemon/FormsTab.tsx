@@ -4,13 +4,14 @@ import { ChipListEditor } from "../../shared/ChipListEditor";
 import { Field, inp, evInp } from "./shared";
 
 export function FormsTab({
-  forms, typeNames, abilityNames, itemNames, onChange,
+  forms, typeNames, abilityNames, itemNames, essentialsVersion, onChange,
 }: {
   forms: PokemonForm[];
   typeNames: string[];
   abilityNames: string[];
   moveNames: string[];
   itemNames: string[];
+  essentialsVersion?: string | null;
   onChange: (forms: PokemonForm[]) => void;
 }) {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(forms.length > 0 ? 0 : null);
@@ -23,7 +24,8 @@ export function FormsTab({
   };
 
   const addForm = () => {
-    const next = [...forms, { formName: `Form${forms.length + 1}`, type1: "NORMAL" }];
+    const nextFormId = Math.max(0, ...forms.map((form) => form.formId ?? 0)) + 1;
+    const next = [...forms, { formId: nextFormId, formName: `Form${nextFormId}`, type1: "NORMAL" }];
     onChange(next);
     setSelectedIdx(next.length - 1);
   };
@@ -115,6 +117,13 @@ export function FormsTab({
           )}
 
           <div style={{ display: "flex", gap: 8 }}>
+            {(essentialsVersion?.startsWith("22") || selected.unmegaForm != null) && (
+              <Field label="Unmega Form (v22)">
+                <input type="number" min={0} step={1} value={selected.unmegaForm ?? 0}
+                  onChange={(e) => updateForm({ unmegaForm: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                  style={{ ...evInp, width: 80 }} />
+              </Field>
+            )}
             <Field label="Height (m)">
               <input type="number" step="0.1" value={selected.height ?? ""} onChange={(e) => updateForm({ height: parseFloat(e.target.value) || undefined })} style={{ ...evInp, width: 70 }} />
             </Field>

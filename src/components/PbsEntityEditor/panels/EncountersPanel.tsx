@@ -11,7 +11,7 @@ import { usePbsEntityContext } from "../PbsEntityContext";
 import type { EncounterEntry, EncounterSlot, EncounterTable } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 
-const getId = (e: EncounterEntry) => String(e.mapId);
+const getId = (e: EncounterEntry) => `${e.mapId},${e.mapVersion == null ? "base" : e.mapVersion}`;
 
 const ENCOUNTER_TYPE_COLORS: Record<string, string> = {
   Land: "#78C850", LandMorning: "#a8e878", LandDay: "#78C850", LandNight: "#305098",
@@ -19,10 +19,23 @@ const ENCOUNTER_TYPE_COLORS: Record<string, string> = {
   SuperRod: "#3050d8", BugContest: "#A8B820", RockSmash: "#B8A038", Headbutt: "#A8A878",
 };
 
-function ProbabilityBar({ table, pokemonNames, onUpdate }: {
+// Defaults from Essentials' EncounterType registrations. Fishing and Headbutt
+// methods have no trigger chance on their PBS type line.
+const ENCOUNTER_TRIGGER_DEFAULTS: Record<string, number> = {
+  Land: 21, LandDay: 21, LandNight: 21, LandMorning: 21, LandAfternoon: 21, LandEvening: 21,
+  PokeRadar: 20,
+  Cave: 5, CaveDay: 5, CaveNight: 5, CaveMorning: 5, CaveAfternoon: 5, CaveEvening: 5,
+  Water: 2, WaterDay: 2, WaterNight: 2, WaterMorning: 2, WaterAfternoon: 2, WaterEvening: 2,
+  RockSmash: 50,
+  BugContest: 21,
+};
+
+function ProbabilityBar({ table, pokemonNames, onUpdate, onDensityChange, onRemove }: {
   table: EncounterTable;
   pokemonNames: string[];
   onUpdate: (slots: EncounterSlot[]) => void;
+  onDensityChange: (density: number | undefined) => void;
+  onRemove: () => void;
 }) {
   const datalistId = useId();
   const total = table.slots.reduce((s, sl) => s + sl.probability, 0) || 1;
@@ -56,13 +69,29 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
         color: "#fff", fontSize: 12, fontWeight: 700,
         borderRadius: "4px 4px 0 0",
       }}>
-        {table.type}
+        <span>{table.type}</span>
+        {(table.density != null || ENCOUNTER_TRIGGER_DEFAULTS[table.type] != null) && (
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: "auto", fontSize: 10, fontWeight: 400 }}>
+            Trigger %
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={table.density ?? ENCOUNTER_TRIGGER_DEFAULTS[table.type] ?? ""}
+              onChange={(event) => onDensityChange(event.target.value === "" ? undefined : Math.max(0, Math.min(100, Number(event.target.value))))}
+              title="Chance of triggering an encounter for this method"
+              aria-label={`${table.type} encounter trigger chance percentage`}
+              style={{ width: 48, padding: "2px 4px", border: "1px solid rgba(255,255,255,0.4)", borderRadius: 3, background: "rgba(0,0,0,0.15)", color: "#fff", fontSize: 11 }}
+            />
+          </label>
+        )}
         <span style={{ fontSize: 10, fontWeight: 400 }}>({table.slots.length} slots)</span>
+        <button onClick={onRemove} title={`Remove ${table.type} encounter table`} aria-label={`Remove ${table.type} encounter table`} style={{ marginLeft: 6, background: "rgba(0,0,0,0.18)", border: "1px solid rgba(255,255,255,0.35)", borderRadius: 3, color: "#fff", cursor: "pointer", padding: "1px 6px", fontSize: 11 }}>Remove</button>
       </div>
 
       {/* Probability stacked bar */}
       {table.slots.length > 0 && (
-        <div style={{ display: "flex", height: 16, borderRadius: 0, overflow: "hidden", border: "1px solid #ccd0da", borderTop: "none" }}>
+        <div style={{ display: "flex", height: 16, borderRadius: 0, overflow: "hidden", border: "1px solid var(--color-surface0)", borderTop: "none" }}>
           {table.slots.map((sl, i) => (
             <div
               key={i}
@@ -77,11 +106,11 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
       )}
 
       {/* Slot rows */}
-      <div style={{ border: "1px solid #ccd0da", borderTop: "none", borderRadius: "0 0 4px 4px", overflow: "hidden" }}>
+      <div style={{ border: "1px solid var(--color-surface0)", borderTop: "none", borderRadius: "0 0 4px 4px", overflow: "hidden", background: "var(--color-base)" }}>
         {table.slots.map((sl, i) => (
           <div key={i} style={{
             display: "flex", alignItems: "center", gap: 6, padding: "4px 8px",
-            background: i % 2 ? "#f0f2f5" : "#fff", borderTop: i > 0 ? "1px solid #e6e9ef" : "none",
+            background: i % 2 ? "var(--color-mantle)" : "var(--color-base)", borderTop: i > 0 ? "1px solid var(--color-surface0)" : "none",
             fontSize: 11,
           }}>
             <div style={{
@@ -122,7 +151,7 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
             <button onClick={() => removeSlot(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 13 }}>×</button>
           </div>
         ))}
-        <div style={{ padding: "4px 8px", background: "#f8f9fb" }}>
+        <div style={{ padding: "4px 8px", background: "var(--color-mantle)", borderTop: "1px solid var(--color-surface0)" }}>
           <button onClick={addSlot} style={{ fontSize: 10, padding: "2px 8px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
             + Add slot
           </button>
@@ -147,10 +176,19 @@ export function EncountersPanel() {
     add({ mapId, mapName: `Map ${mapId}`, tables: [] });
   };
 
+  const handleAddVersion = () => {
+    if (!selected) return;
+    const versions = items
+      .filter((entry) => entry.mapId === selected.mapId && entry.mapVersion != null)
+      .map((entry) => entry.mapVersion as number);
+    const mapVersion = Math.max(0, ...versions) + 1;
+    add({ mapId: selected.mapId, mapVersion, mapName: selected.mapName, tables: [] });
+  };
+
   const addTable = (type: string) => {
     if (!selected) return;
     if (selected.tables.some((t) => t.type === type)) return;
-    update(getId(selected), { tables: [...selected.tables, { type, slots: [] }] });
+    update(getId(selected), { tables: [...selected.tables, { type, density: ENCOUNTER_TRIGGER_DEFAULTS[type], slots: [] }] });
   };
 
   const updateTableSlots = (type: string, slots: EncounterSlot[]) => {
@@ -160,7 +198,19 @@ export function EncountersPanel() {
     });
   };
 
-  const AVAILABLE_TYPES = ["Land", "LandMorning", "LandDay", "LandNight", "Water", "Cave", "OldRod", "GoodRod", "SuperRod", "BugContest", "RockSmash", "Headbutt"];
+  const updateTableDensity = (type: string, density: number | undefined) => {
+    if (!selected) return;
+    update(getId(selected), {
+      tables: selected.tables.map((t) => t.type === type ? { ...t, density } : t),
+    });
+  };
+
+  const AVAILABLE_TYPES = [
+    "Land", "LandMorning", "LandDay", "LandAfternoon", "LandEvening", "LandNight", "LandDusk",
+    "Cave", "CaveDay", "CaveNight", "CaveMorning", "CaveAfternoon", "CaveEvening",
+    "Water", "WaterDay", "WaterNight", "WaterMorning", "WaterAfternoon", "WaterEvening",
+    "OldRod", "GoodRod", "SuperRod", "RockSmash", "Headbutt", "HeadbuttLow", "HeadbuttHigh", "BugContest", "PokeRadar", "Swarm", "SwarmMorning", "SwarmDay", "SwarmNight",
+  ];
 
   return (
     <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
@@ -168,7 +218,7 @@ export function EncountersPanel() {
         items={items}
         selectedId={selectedId}
         getId={getId}
-        getLabel={(e) => `${e.mapId} — ${e.mapName}`}
+        getLabel={(e) => `${e.mapId}${e.mapVersion != null ? ` (Version ${e.mapVersion})` : ""} — ${e.mapName}`}
         onSelect={select}
         onAdd={handleAdd}
         onDelete={remove}
@@ -181,16 +231,21 @@ export function EncountersPanel() {
         {!selected && !loading && <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select a map.</div>}
         {selected && (
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8, marginBottom: 12 }}>
-              Map {selected.mapId} — {selected.mapName}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, borderBottom: "1px solid #ccd0da", paddingBottom: 8, marginBottom: 12 }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69" }}>
+                Map {selected.mapId}{selected.mapVersion != null ? ` (Version ${selected.mapVersion})` : ""} — {selected.mapName}
+              </div>
+              <button onClick={handleAddVersion} style={{ fontSize: 10, padding: "3px 8px", background: "var(--color-surface0)", color: "var(--color-text)", border: "1px solid var(--color-surface1)", borderRadius: 3, cursor: "pointer" }}>
+                + Add map version
+              </button>
             </div>
 
             {/* Add encounter type */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 12 }}>
               {AVAILABLE_TYPES.filter((t) => !selected.tables.some((tb) => tb.type === t)).map((t) => (
                 <button key={t} onClick={() => addTable(t)} style={{
-                  fontSize: 10, padding: "2px 8px", background: "#e6e9ef",
-                  color: "#4c4f69", border: "1px solid #ccd0da", borderRadius: 3, cursor: "pointer",
+                  fontSize: 10, padding: "2px 8px", background: "var(--color-surface0)",
+                  color: "var(--color-text)", border: "1px solid var(--color-surface1)", borderRadius: 3, cursor: "pointer",
                 }}>
                   + {t}
                 </button>
@@ -203,6 +258,8 @@ export function EncountersPanel() {
                 table={table}
                 pokemonNames={pokemonNames}
                 onUpdate={(slots) => updateTableSlots(table.type, slots)}
+                onDensityChange={(density) => updateTableDensity(table.type, density)}
+                onRemove={() => update(getId(selected), { tables: selected.tables.filter((t) => t.type !== table.type) })}
               />
             ))}
           </div>
@@ -213,6 +270,6 @@ export function EncountersPanel() {
 }
 
 const slotInp: React.CSSProperties = {
-  padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3,
-  background: "#fff", color: "#4c4f69", boxSizing: "border-box",
+  padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface1)", borderRadius: 3,
+  background: "var(--color-mantle)", color: "var(--color-text)", boxSizing: "border-box",
 };

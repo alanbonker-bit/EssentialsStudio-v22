@@ -7,11 +7,10 @@ import {
 import { MOVE_COMMAND_NAMES } from "../../../services/eventCommands";
 import { MoveRouteEditor } from "../MoveRouteEditor";
 import { CharacterPicker } from "../CharacterPicker";
-import { AssetPicker } from "../../shared/AssetPicker";
 import { SpritePreview } from "./SpritePreview";
 import { EditableCondition, NamedIdSelector, NumberInput, ToggleBadge } from "./fields";
 
-export function PageProperties({ page, onUpdatePage, projectPath, switchNames, variableNames }: { page: EventPage; onUpdatePage: (updater: (p: EventPage) => EventPage) => void; projectPath: string; switchNames: string[]; variableNames: string[] }) {
+export function PageProperties({ page, onUpdatePage, projectPath, tilesetName, switchNames, variableNames }: { page: EventPage; onUpdatePage: (updater: (p: EventPage) => EventPage) => void; projectPath: string; tilesetName: string; switchNames: string[]; variableNames: string[] }) {
   const [showMoveRoute, setShowMoveRoute] = useState(false);
   const [showCharPicker, setShowCharPicker] = useState(false);
 
@@ -27,6 +26,10 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
       ...p,
       graphic: { ...p.graphic, [field]: value },
     }));
+  };
+
+  const updateGraphicFields = (fields: Partial<EventPage["graphic"]>) => {
+    onUpdatePage((p) => ({ ...p, graphic: { ...p.graphic, ...fields } }));
   };
 
   return (
@@ -95,34 +98,33 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
         <div className="prop-row">
           <div
             className="event-graphic-preview"
-            onClick={() => setShowCharPicker(true)}
             style={{ cursor: "pointer" }}
-            title="Click to change graphic"
+            onClick={() => setShowCharPicker(true)}
+            title="Click to choose a character or tileset graphic"
           >
             <SpritePreview
               projectPath={projectPath}
               characterName={page.graphic.character_name}
               direction={page.graphic.direction}
               tileId={page.graphic.tile_id}
+              tilesetName={tilesetName}
             />
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ display: "flex", gap: 4, marginBottom: 4, alignItems: "center" }}>
-              <AssetPicker
-                projectPath={projectPath}
-                assetType="character"
-                value={page.graphic.character_name}
-                onChange={(v) => updateGraphic("character_name", v)}
-                noneLabel="(no graphic)"
-                className="prop-select"
-              />
+            <div style={{ minWidth: 0, marginBottom: 6 }}>
+              <div style={{ color: "#8c8fa1", fontSize: 10, overflowWrap: "anywhere", marginBottom: 5 }}>
+                {page.graphic.tile_id > 0
+                  ? (tilesetName ? "Tileset: " + tilesetName + " · Tile " + page.graphic.tile_id : "Tile " + page.graphic.tile_id)
+                  : (page.graphic.character_name || "(None)")}
+              </div>
               <button
+                type="button"
                 className="event-editor-btn"
-                style={{ padding: "2px 6px", fontSize: 10 }}
+                style={{ width: "100%", padding: "6px 8px", fontSize: 11 }}
                 onClick={() => setShowCharPicker(true)}
-                title="Browse characters"
+                title="Choose a character graphic or a tile from this map's tileset"
               >
-                …
+                ▧  Choose Graphic…
               </button>
             </div>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -147,7 +149,9 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
             projectPath={projectPath}
             currentName={page.graphic.character_name}
             currentDirection={page.graphic.direction}
-            onSelect={(name) => updateGraphic("character_name", name)}
+            currentTileId={page.graphic.tile_id}
+            tilesetName={tilesetName}
+            onSelect={(name, tileId) => updateGraphicFields({ character_name: name, tile_id: tileId })}
             onClose={() => setShowCharPicker(false)}
           />
         )}

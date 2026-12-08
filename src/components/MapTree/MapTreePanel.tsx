@@ -15,7 +15,7 @@ interface Props {
 interface ContextMenuState {
   x: number;
   y: number;
-  mapId: number;
+  mapId: number | null;
   mapName: string;
 }
 
@@ -76,7 +76,10 @@ export function MapTreePanel({
           onMapProperties(contextMenu.mapId);
           break;
         case "create":
-          onCreateMap(contextMenu.mapId);
+          onCreateMap(contextMenu.mapId ?? 0);
+          break;
+        case "create-root":
+          onCreateMap(0);
           break;
         case "rename":
           onRenameMap(contextMenu.mapId, contextMenu.mapName);
@@ -104,7 +107,12 @@ export function MapTreePanel({
           +
         </button>
       </div>
-      <div className="map-tree-list">
+      <div className="map-tree-list" onContextMenu={(e) => {
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setContextMenu({ x: e.clientX, y: e.clientY, mapId: null, mapName: "" });
+      }}>
         {tree.map((node) => (
           <MapTreeNodeItem
             key={node.id}
@@ -132,15 +140,16 @@ export function MapTreePanel({
             style={{ left: contextMenu.x, top: contextMenu.y }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button onClick={() => handleMenuAction("open")}>Open Map</button>
-            <button onClick={() => handleMenuAction("properties")}>Properties...</button>
+            <button onClick={() => handleMenuAction("create-root")}>New Map...</button>
+            {contextMenu.mapId !== null && <button onClick={() => handleMenuAction("open")}>Open Map</button>}
+            {contextMenu.mapId !== null && <button onClick={() => handleMenuAction("properties")}>Properties...</button>}
             <div className="map-tree-context-separator" />
-            <button onClick={() => handleMenuAction("create")}>New Child Map...</button>
-            <button onClick={() => handleMenuAction("rename")}>Rename...</button>
-            <div className="map-tree-context-separator" />
-            <button className="map-tree-context-danger" onClick={() => handleMenuAction("delete")}>
-              Delete Map
-            </button>
+            {contextMenu.mapId !== null && <>
+              <button onClick={() => handleMenuAction("create")}>New Child Map...</button>
+              <button onClick={() => handleMenuAction("rename")}>Rename...</button>
+              <div className="map-tree-context-separator" />
+              <button className="map-tree-context-danger" onClick={() => handleMenuAction("delete")}>Delete Map</button>
+            </>}
           </div>
         </div>
       )}

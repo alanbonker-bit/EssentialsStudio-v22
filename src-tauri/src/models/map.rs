@@ -203,12 +203,9 @@ impl RpgMap {
 
     /// Create a default blank map with given dimensions.
     pub fn new_blank(width: i64, height: i64, tileset_id: i64) -> Self {
-        let mut data = Table::new_3d(width as u32, height as u32, 3);
-        for y in 0..height as u32 {
-            for x in 0..width as u32 {
-                data.set(x, y, 0, 384);
-            }
-        }
+        // Start with all three layers empty (tile ID 0). Users can paint
+        // their own ground; not every map should inherit a pre-filled tile.
+        let data = Table::new_3d(width as u32, height as u32, 3);
 
         Self {
             tileset_id,

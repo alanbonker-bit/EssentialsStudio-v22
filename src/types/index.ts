@@ -15,12 +15,23 @@ export type {
 
 // --- Project types ---
 
+export interface ProjectValidation {
+  path: string;
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  essentials_version: string | null;
+  version_detection: "confirmed" | "inferred" | "unknown";
+}
+
 export interface ProjectInfo {
   name: string;
   path: string;
   map_infos: Record<number, MapInfo>;
   tileset_count: number;
   edit_map_id: number;
+  essentials_version?: string | null;
+  version_detection?: "confirmed" | "inferred" | "unknown";
 }
 
 export interface MapInfo {
@@ -51,6 +62,7 @@ export interface EventInfo {
   y: number;
   page_count: number;
   graphic_name: string;
+  graphic_tile_id: number;
   graphic_direction: number;
   graphic_pattern: number;
 }
@@ -197,7 +209,7 @@ export const DIRECTIONS: Record<number, string> = {
 
 // --- Editor state ---
 
-export type PaintTool = "pencil" | "rectangle" | "bucket" | "eraser" | "event" | "select";
+export type PaintTool = "pencil" | "rectangle" | "bucket" | "eraser" | "event" | "select" | "eyedropper";
 
 export interface EditorState {
   project: ProjectInfo | null;

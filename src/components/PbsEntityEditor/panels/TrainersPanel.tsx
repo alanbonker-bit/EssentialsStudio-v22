@@ -6,7 +6,7 @@
  */
 import { useCallback, useState, useId, useRef, useEffect } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
-import { loadTrainers } from "../../../services/pbsUnified";
+import { loadPokemon, loadTrainers } from "../../../services/pbsUnified";
 import { saveTrainers } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
 import type { TrainerEntry, TrainerTypeEntry, TrainerPokemon } from "../../../types/pbsEntityTypes";
@@ -28,10 +28,11 @@ function TrainerTypeSprite({ projectPath, id }: { projectPath: string; id: strin
 }
 
 function PokemonCard({
-  poke, idx, pokemonNames, moveNames, itemNames, onChange, onRemove,
+  poke, idx, pokemonNames, moveNames, itemNames, formOptions, onChange, onRemove,
 }: {
   poke: TrainerPokemon; idx: number;
   pokemonNames: string[]; moveNames: string[]; itemNames: string[];
+  formOptions: { id: number; name: string }[];
   onChange: (p: Partial<TrainerPokemon>) => void;
   onRemove: () => void;
 }) {
@@ -44,6 +45,7 @@ function PokemonCard({
       <datalist id={pDl}>{pokemonNames.map((n) => <option key={n} value={n} />)}</datalist>
       <datalist id={mDl}>{moveNames.map((n) => <option key={n} value={n} />)}</datalist>
       <datalist id={iDl}>{itemNames.map((n) => <option key={n} value={n} />)}</datalist>
+
 
       <button onClick={onRemove} style={{
         position: "absolute", top: 4, right: 4, background: "none", border: "none",
@@ -62,6 +64,25 @@ function PokemonCard({
       </CardField>
       <CardField label="Level">
         <input type="number" value={poke.level} onChange={(e) => onChange({ level: parseInt(e.target.value, 10) || 1 })} style={{ ...cardInp, width: 60 }} />
+      </CardField>
+      <CardField label="Form (v22)">
+        {formOptions.length > 0 ? (
+          <select value={poke.form ?? 0} onChange={(e) => {
+            const form = parseInt(e.target.value, 10);
+            onChange({ form: Number.isNaN(form) || form === 0 ? undefined : form });
+          }} style={{ ...cardInp, width: "100%" }}>
+            <option value={0}>0 — Base form</option>
+            {formOptions.map((form) => <option key={form.id} value={form.id}>{form.id} — {form.name}</option>)}
+          </select>
+        ) : (
+          <input type="number" min={0} step={1} value={poke.form ?? 0} onChange={(e) => {
+            const form = parseInt(e.target.value, 10);
+            onChange({ form: Number.isNaN(form) || form === 0 ? undefined : form });
+          }} style={{ ...cardInp, width: 60 }} />
+        )}
+        <div style={{ fontSize: 9, color: "#8c8fa1", marginTop: 2 }}>
+          0 = base form{formOptions.length ? " · Available: " + formOptions.map((form) => form.id + " " + form.name).join(", ") : " · No alternate forms found"}
+        </div>
       </CardField>
       <CardField label="Held Item">
         <input list={iDl} value={poke.heldItem ?? ""} onChange={(e) => onChange({ heldItem: e.target.value || undefined })} style={cardInp} />
@@ -116,10 +137,33 @@ const inp: React.CSSProperties = {
 const cardInp: React.CSSProperties = { ...inp, fontSize: 11, padding: "2px 5px" };
 
 export function TrainersPanel() {
-  const { projectPath, pbsIndex } = usePbsEntityContext();
+  const { projectPath, pbsIndex, essentialsVersion } = usePbsEntityContext();
   const pokemonNames = pbsIndex.get("pokemon.txt") ?? [];
   const moveNames = pbsIndex.get("moves.txt") ?? [];
   const itemNames = pbsIndex.get("items.txt") ?? [];
+  const trainerBallDl = useId();
+  const [pokemonForms, setPokemonForms] = useState<Record<string, { id: number; name: string }[]>>({});
+
+  // Load form IDs and names from this project so trainer Pokémon can choose
+  // valid form numbers from pokemon_forms.txt.
+  useEffect(() => {
+    let cancelled = false;
+    void loadPokemon(projectPath).then((entries) => {
+      if (cancelled) return;
+      const next: Record<string, { id: number; name: string }[]> = {};
+      for (const entry of entries) {
+        if (!entry.forms.length) continue;
+        next[entry.id] = entry.forms.map((form, index) => ({
+          id: form.formId ?? index + 1,
+          name: form.formName,
+        }));
+      }
+      setPokemonForms(next);
+    }).catch((error) => {
+      console.warn("Could not load Pokémon form suggestions for trainers:", error);
+    });
+    return () => { cancelled = true; };
+  }, [projectPath]);
 
   // trainers.txt holds BOTH trainer types and trainers, and saveTrainers rewrites
   // the whole file. The two editors below each persist the file, so every save
@@ -304,6 +348,15 @@ export function TrainersPanel() {
                 <input type="number" min={0} max={5} value={selectedType.skillLevel} onChange={(e) => typesEditor.update(selectedType.id, { skillLevel: parseInt(e.target.value, 10) || 0 })} style={{ ...inp, width: 60 }} />
               </Field>
             </div>
+            <datalist id={trainerBallDl}>{itemNames.map((n) => <option key={n} value={n} />)}</datalist>
+            {(essentialsVersion?.startsWith("22") || !!selectedType.pokeBall) && (
+              <Field label="Default Poké Ball (v22)">
+                <input list={trainerBallDl} value={selectedType.pokeBall ?? ""} onChange={(e) => typesEditor.update(selectedType.id, { pokeBall: e.target.value || undefined })} style={inp} placeholder="e.g. POKEBALL" />
+              </Field>
+            )}
+            {essentialsVersion?.startsWith("21.1") && !selectedType.pokeBall && (
+              <div style={{ fontSize: 11, color: "#8c8fa1" }}>Default Poké Ball is available in Essentials v22 and is hidden for v21.1 projects.</div>
+            )}
             {(["battleBGM", "victoryBGM", "introBGM"] as const).map((key) => {
               const labels: Record<string, string> = { battleBGM: "Battle BGM", victoryBGM: "Victory BGM", introBGM: "Intro BGM" };
               return (
@@ -362,6 +415,7 @@ export function TrainersPanel() {
                     pokemonNames={pokemonNames}
                     moveNames={moveNames}
                     itemNames={itemNames}
+                    formOptions={pokemonForms[poke.species.toUpperCase()] ?? []}
                     onChange={(patch) => updateTrainerTeam(poke, i, patch)}
                     onRemove={() => removeTeamMember(i)}
                   />

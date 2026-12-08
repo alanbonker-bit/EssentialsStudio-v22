@@ -3,7 +3,7 @@
  * Converts typed entity arrays back into raw PbsSection[] and saves to the
  * correct PBS files. Inverse of pbsUnified.ts loaders.
  */
-import { savePbsFile, writeRawPbsFile } from "./tauriApi";
+import { loadPbsFile, savePbsFile, writeRawPbsFile } from "./tauriApi";
 import type { PbsSection, PbsField } from "../types/pbsTypes";
 import type {
   PokemonEntry, MoveEntry, AbilityEntry, ItemEntry, TypeEntry,
@@ -25,7 +25,26 @@ function fields(...items: (PbsField | null)[]): PbsField[] {
 
 // ── Pokémon serialization ──────────────────────────────────────────────────────
 
-export function serializePokemon(entries: PokemonEntry[]): {
+type EvolutionPbsFormat = "legacy" | "repeated";
+
+function serializeEvolutionFields(
+  evolutions: PokemonEntry["evolutions"],
+  format: EvolutionPbsFormat
+): PbsField[] {
+  if (!evolutions.length) return [];
+  if (format === "repeated") {
+    return evolutions.map((evolution) => ({
+      key: "Evolution",
+      value: `${evolution.species},${evolution.method},${evolution.parameter}`,
+    }));
+  }
+  return [{ key: "Evolutions", value: serializeEvolutions(evolutions) }];
+}
+
+export function serializePokemon(
+  entries: PokemonEntry[],
+  evolutionFormat: EvolutionPbsFormat = "legacy"
+): {
   pokemon: PbsSection[];
   pokemon_forms: PbsSection[];
   pokemon_metrics: PbsSection[];
@@ -43,9 +62,9 @@ export function serializePokemon(entries: PokemonEntry[]): {
         f("Types", types),
         f("BaseStats", serializeBaseStats(e.baseStats)),
         e.evYield ? f("EVs", e.evYield) : null,
-        f("GenderRate", e.genderRatio),
+        f("GenderRatio", e.genderRatio),
         f("GrowthRate", e.growthRate),
-        f("BaseEXP", e.expYield),
+        f("BaseExp", e.expYield),
         f("Abilities", e.abilities.join(",")),
         e.hiddenAbility ? f("HiddenAbilities", e.hiddenAbility) : null,
         f("CatchRate", e.catchRate),
@@ -54,7 +73,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
         e.tutorMoves.length ? f("TutorMoves", e.tutorMoves.join(",")) : null,
         e.eggMoves.length ? f("EggMoves", e.eggMoves.join(",")) : null,
         e.eggGroups.length ? f("EggGroups", e.eggGroups.join(",")) : null,
-        f("StepsToHatch", e.hatchSteps),
+        f("HatchSteps", e.hatchSteps),
         f("Height", e.height),
         f("Weight", e.weight),
         f("Color", e.color),
@@ -63,7 +82,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
         e.category ? f("Category", e.category) : null,
         e.pokedex ? f("Pokedex", e.pokedex) : null,
         e.generation != null ? f("Generation", e.generation) : null,
-        e.evolutions.length ? f("Evolutions", serializeEvolutions(e.evolutions)) : null,
+        ...serializeEvolutionFields(e.evolutions, evolutionFormat),
         e.flags?.length ? f("Flags", e.flags.join(",")) : null,
         e.wildItems?.common ? f("WildItemCommon", e.wildItems.common) : null,
         e.wildItems?.uncommon ? f("WildItemUncommon", e.wildItems.uncommon) : null,
@@ -78,11 +97,12 @@ export function serializePokemon(entries: PokemonEntry[]): {
     e.forms.forEach((form, idx) => {
       const formTypes = form.type2 ? `${form.type1},${form.type2}` : form.type1;
       const formSec: PbsSection = {
-        header: `${e.id},${idx + 1}`,
+        header: `${e.id},${form.formId ?? idx + 1}`, 
         fields: fields(
           f("FormName", form.formName),
           f("Types", formTypes),
           form.megaStone ? f("MegaStone", form.megaStone) : null,
+          form.unmegaForm != null ? f("UnmegaForm", form.unmegaForm) : null,
           form.baseStats ? f("BaseStats", serializeBaseStats(form.baseStats)) : null,
           form.abilities?.length ? f("Abilities", form.abilities.join(",")) : null,
           form.hiddenAbility ? f("HiddenAbilities", form.hiddenAbility) : null,
@@ -92,7 +112,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
           form.pokedex ? f("Pokedex", form.pokedex) : null,
           form.generation != null ? f("Generation", form.generation) : null,
           form.moves?.length ? f("Moves", serializeMoves(form.moves)) : null,
-          form.evolutions?.length ? f("Evolutions", serializeEvolutions(form.evolutions)) : null,
+          ...serializeEvolutionFields(form.evolutions ?? [], evolutionFormat),
         ),
       };
       pokemon_forms.push(formSec);
@@ -108,6 +128,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
           f("BackSprite", `${m.backSpriteOffset[0]},${m.backSpriteOffset[1]}`),
           f("ShadowX", m.shadowX),
           f("ShadowSize", m.shadowSize),
+          m.frontSpriteAltitude !== 0 ? f("FrontSpriteAltitude", m.frontSpriteAltitude) : null,
         ),
       });
     }
@@ -116,12 +137,60 @@ export function serializePokemon(entries: PokemonEntry[]): {
   return { pokemon, pokemon_forms, pokemon_metrics };
 }
 
+// Preserve PBS keys this editor does not understand yet. This is especially
+// important for newer Essentials releases and project-specific extensions.
+function mergeUnknownFields(
+  generated: PbsSection[],
+  existing: PbsSection[],
+  knownKeys: Set<string>
+): PbsSection[] {
+  const existingByHeader = new Map(existing.map((section) => [section.header, section]));
+  return generated.map((section) => {
+    const original = existingByHeader.get(section.header);
+    if (!original) return section;
+    const unknown = original.fields.filter((field) => !knownKeys.has(field.key));
+    return { ...section, fields: [...section.fields, ...unknown] };
+  });
+}
+
+const POKEMON_KNOWN_FIELDS = new Set([
+  "Name", "Types", "BaseStats", "EVs", "GenderRatio", "GrowthRate", "BaseExp",
+  "Abilities", "HiddenAbilities", "CatchRate", "Happiness", "Moves", "TutorMoves",
+  "EggMoves", "EggGroups", "HatchSteps", "Height", "Weight", "Color", "Shape",
+  "Habitat", "Category", "Pokedex", "Generation", "Evolution", "Evolutions",
+  "Flags", "WildItemCommon", "WildItemUncommon", "WildItemRare", "Incense", "Offspring",
+]);
+const POKEMON_FORM_KNOWN_FIELDS = new Set([
+  "FormName", "Types", "MegaStone", "UnmegaForm", "BaseStats", "Abilities",
+  "HiddenAbilities", "Height", "Weight", "Color", "Pokedex", "Generation",
+  "Moves", "Evolution", "Evolutions",
+]);
+const POKEMON_METRIC_KNOWN_FIELDS = new Set([
+  "FrontSprite", "BackSprite", "ShadowX", "ShadowSize", "FrontSpriteAltitude",
+]);
+
 export async function savePokemon(projectPath: string, entries: PokemonEntry[]): Promise<void> {
-  const { pokemon, pokemon_forms, pokemon_metrics } = serializePokemon(entries);
+  // Preserve the evolution layout already used by the project. New/empty projects
+  // default to the Essentials v22 repeated Evolution = format.
+  const [existingPokemon, existingForms] = await Promise.all([
+    loadPbsFile(projectPath, "pokemon.txt"),
+    loadPbsFile(projectPath, "pokemon_forms.txt"),
+  ]);
+  const existingFields = [...existingPokemon, ...existingForms].flatMap((section) => section.fields);
+  const hasV22EvolutionFields = existingFields.some((field) => field.key === "Evolution");
+  const hasLegacyEvolutionFields = existingFields.some((field) => field.key === "Evolutions");
+  const evolutionFormat: EvolutionPbsFormat = hasV22EvolutionFields || !hasLegacyEvolutionFields
+    ? "repeated"
+    : "legacy";
+  const serialized = serializePokemon(entries, evolutionFormat);
+  const pokemon = mergeUnknownFields(serialized.pokemon, existingPokemon, POKEMON_KNOWN_FIELDS);
+  const pokemon_forms = mergeUnknownFields(serialized.pokemon_forms, existingForms, POKEMON_FORM_KNOWN_FIELDS);
+  const existingMetrics = await loadPbsFile(projectPath, "pokemon_metrics.txt");
+  const pokemon_metrics = mergeUnknownFields(serialized.pokemon_metrics, existingMetrics, POKEMON_METRIC_KNOWN_FIELDS);
   await Promise.all([
     savePbsFile(projectPath, "pokemon.txt", pokemon),
-    pokemon_forms.length ? savePbsFile(projectPath, "pokemon_forms.txt", pokemon_forms) : Promise.resolve(),
-    pokemon_metrics.length ? savePbsFile(projectPath, "pokemon_metrics.txt", pokemon_metrics) : Promise.resolve(),
+    savePbsFile(projectPath, "pokemon_forms.txt", pokemon_forms),
+    savePbsFile(projectPath, "pokemon_metrics.txt", pokemon_metrics),
   ]);
 }
 
@@ -145,7 +214,9 @@ export async function saveMoves(projectPath: string, entries: MoveEntry[]): Prom
       f("Description", e.description),
     ),
   }));
-  await savePbsFile(projectPath, "moves.txt", sections);
+  const existing = await loadPbsFile(projectPath, "moves.txt");
+  const known = new Set(["Name", "Type", "Category", "Power", "Accuracy", "TotalPP", "Target", "Priority", "FunctionCode", "EffectChance", "Flags", "Description"]);
+  await savePbsFile(projectPath, "moves.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Abilities serialization ────────────────────────────────────────────────────
@@ -159,7 +230,9 @@ export async function saveAbilities(projectPath: string, entries: AbilityEntry[]
       e.flags.length ? f("Flags", e.flags.join(",")) : null,
     ),
   }));
-  await savePbsFile(projectPath, "abilities.txt", sections);
+  const existing = await loadPbsFile(projectPath, "abilities.txt");
+  const known = new Set(["Name", "Description", "Flags"]);
+  await savePbsFile(projectPath, "abilities.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Items serialization ────────────────────────────────────────────────────────
@@ -182,7 +255,9 @@ export async function saveItems(projectPath: string, entries: ItemEntry[]): Prom
       e.flags.length ? f("Flags", e.flags.join(",")) : null,
     ),
   }));
-  await savePbsFile(projectPath, "items.txt", sections);
+  const existing = await loadPbsFile(projectPath, "items.txt");
+  const known = new Set(["Name", "NamePlural", "Pocket", "Price", "SellPrice", "BPPrice", "FieldUse", "BattleUse", "Consumable", "Move", "Description", "Flags"]);
+  await savePbsFile(projectPath, "items.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Types serialization ────────────────────────────────────────────────────────
@@ -201,7 +276,9 @@ export async function saveTypes(projectPath: string, entries: TypeEntry[]): Prom
       e.flags?.length ? f("Flags", e.flags.join(",")) : null,
     ),
   }));
-  await savePbsFile(projectPath, "types.txt", sections);
+  const existing = await loadPbsFile(projectPath, "types.txt");
+  const known = new Set(["Name", "IconPosition", "IsSpecialType", "IsPseudoType", "Weaknesses", "Resistances", "Immunities", "Flags"]);
+  await savePbsFile(projectPath, "types.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Trainers serialization ─────────────────────────────────────────────────────
@@ -225,6 +302,7 @@ function serializeTrainerPokemon(team: TrainerPokemon[]): PbsField[] {
     if (poke.ball) result.push({ key: "Ball", value: poke.ball });
     if (poke.ivs) result.push({ key: "IV", value: serializeBaseStats(poke.ivs) });
     if (poke.evs) result.push({ key: "EV", value: serializeBaseStats(poke.evs) });
+    result.push(...(poke.extraFields ?? []));
   }
   return result;
 }
@@ -239,6 +317,7 @@ export async function saveTrainers(
     fields: fields(
       f("LoseText", t.loseText),
       t.items.length ? f("Items", t.items.join(",")) : null,
+      ...(t.extraFields ?? []),
       ...serializeTrainerPokemon(t.team),
     ),
   }));
@@ -254,13 +333,18 @@ export async function saveTrainers(
       tt.victoryBGM ? f("VictoryBGM", tt.victoryBGM) : null,
       tt.introBGM ? f("IntroBGM", tt.introBGM) : null,
       tt.maxSize != null ? f("MaxSize", tt.maxSize) : null,
+      tt.pokeBall ? f("PokeBall", tt.pokeBall) : null,
       tt.flags?.length ? f("Flags", tt.flags.join(",")) : null,
     ),
   }));
 
   await Promise.all([
     savePbsFile(projectPath, "trainers.txt", trainerSections),
-    savePbsFile(projectPath, "trainer_types.txt", typeSections),
+    savePbsFile(projectPath, "trainer_types.txt", mergeUnknownFields(
+      typeSections,
+      await loadPbsFile(projectPath, "trainer_types.txt"),
+      new Set(["Name", "Gender", "BaseMoney", "SkillLevel", "BattleBGM", "VictoryBGM", "VictorySE", "IntroBGM", "IntroSE", "MaxSize", "PokeBall", "Flags"])
+    )),
   ]);
 }
 
@@ -275,10 +359,11 @@ export async function saveEncounters(projectPath: string, entries: EncounterEntr
     const header = e.mapVersion != null ? `[${e.mapId},${e.mapVersion}]` : `[${e.mapId}]`;
     lines.push(`${header} # ${e.mapName}`);
     for (const table of e.tables) {
-      if (!table.slots.length) continue;
-      const total = table.slots.reduce((s, sl) => s + sl.probability, 0);
-      // Some table types (OldRod etc.) may not have a density
-      const typeLine = table.density != null ? `${table.type},${total}` : table.type;
+      // Keep empty tables too: users may be building them incrementally, and
+      // an empty registered table is still meaningful PBS data.
+      // Preserve the encounter trigger chance from the type line (e.g. Land,21).
+      // Slot probabilities are relative weights and must not be summed into this value.
+      const typeLine = table.density != null ? `${table.type},${table.density}` : table.type;
       lines.push(typeLine);
       for (const slot of table.slots) {
         const lvl = slot.minLevel === slot.maxLevel
@@ -302,25 +387,26 @@ export async function saveMapMeta(projectPath: string, entries: MapMetaEntry[]):
       e.showArea ? f("ShowArea", "true") : null,
       e.canBicycle ? f("Bicycle", "true") : null,
       e.bicycleAlways ? f("BicycleAlways", "true") : null,
-      e.bicycleBridge ? f("BicycleBridge", "true") : null,
-      e.canFly ? f("Fly", "true") : null,
-      e.canDigEscape ? f("Diving", "true") : null,
+      e.diveMap != null ? f("DiveMap", e.diveMap) : null,
       e.healingSpot ? f("HealingSpot", e.healingSpot.join(",")) : null,
-      e.mapPosition ? f("MapPosition", `0,${e.mapPosition[0]},${e.mapPosition[1]}`) : null,
+      e.mapPosition ? f("MapPosition", `${e.mapRegion ?? 0},${e.mapPosition[0]},${e.mapPosition[1]}`) : null,
       e.mapSize ? f("MapSize", e.mapSize.join(",")) : null,
       e.weather
         ? f("Weather", e.weatherChance != null ? `${e.weather},${e.weatherChance}` : e.weather)
         : null,
       e.environment ? f("Environment", e.environment) : null,
       e.battleBacks?.ground ? f("BattleBack", e.battleBacks.ground) : null,
-      e.defaultFlyTo != null ? f("DefaultFlyTo", e.defaultFlyTo) : null,
-      e.parent != null ? f("Parent", e.parent) : null,
-      e.safariBattle ? f("SafariBattle", "true") : null,
+      e.safariMap ? f("SafariMap", "true") : null,
+      e.snapEdges ? f("SnapEdges", "true") : null,
+      e.stillReflections ? f("StillReflections", "true") : null,
+      e.dungeon ? f("Dungeon", "true") : null,
       e.darkMap ? f("DarkMap", "true") : null,
       e.mapFlags?.length ? f("Flags", e.mapFlags.join(",")) : null,
     ),
   }));
-  await savePbsFile(projectPath, "map_metadata.txt", sections);
+  const existing = await loadPbsFile(projectPath, "map_metadata.txt");
+  const known = new Set(["Name", "Outdoor", "ShowArea", "Bicycle", "BicycleAlways", "DiveMap", "HealingSpot", "MapPosition", "MapSize", "Weather", "Environment", "BattleBack", "SafariMap", "SnapEdges", "StillReflections", "Dungeon", "DarkMap", "Flags"]);
+  await savePbsFile(projectPath, "map_metadata.txt", mergeUnknownFields(sections, existing, known));
 }
 
 // ── Global Metadata serialization ─────────────────────────────────────────────
@@ -371,5 +457,7 @@ export async function saveMetadata(projectPath: string, meta: MetadataEntry): Pr
     });
   });
 
-  await savePbsFile(projectPath, "metadata.txt", sections);
+  const existing = await loadPbsFile(projectPath, "metadata.txt");
+  const known = new Set(["Home", "StartMoney", "StartItemStorage", "StorageCreator", "RegionMap", "TownMapBitmap", "WildBattleBGM", "TrainerBattleBGM", "WildVictoryBGM", "TrainerVictoryBGM", "WildCaptureME", "SurfBGM", "BicycleBGM", "TrainerType", "WalkCharset", "RunCharset", "CycleCharset", "SurfCharset", "DiveCharset", "FishCharset", "SurfFishCharset"]);
+  await savePbsFile(projectPath, "metadata.txt", mergeUnknownFields(sections, existing, known));
 }

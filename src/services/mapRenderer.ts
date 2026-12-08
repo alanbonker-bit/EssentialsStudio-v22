@@ -25,6 +25,9 @@ const DEBUG = false;
 
 export interface RenderOptions {
   showGrid: boolean;
+  animateAutotiles?: boolean;
+  /** Theme-specific colour for the non-editable workspace around the map. */
+  workspaceBackground: string;
   showEvents: boolean;
   showLayer: [boolean, boolean, boolean];
   activeLayer: number;
@@ -35,6 +38,9 @@ export interface RenderOptions {
   startMarker?: { x: number; y: number };
   /** Tile selection rectangle to draw as a dashed overlay */
   selectionRect?: { x1: number; y1: number; x2: number; y2: number } | null;
+  rectanglePreviewRect?: { x1: number; y1: number; x2: number; y2: number } | null;
+  /** Placement preview for the currently selected multi-tile brush. */
+  brushPreviewRect?: { x1: number; y1: number; x2: number; y2: number } | null;
 }
 
 export interface EventMarker {
@@ -44,12 +50,16 @@ export interface EventMarker {
   y: number;
   /** Character sprite sheet name (e.g., "trainer_POKEMONTRAINER_Red") */
   graphicName: string;
+  /** RMXP tileset tile ID; takes precedence over characterName when non-zero. */
+  graphicTileId: number;
   /** Direction: 2=down, 4=left, 6=right, 8=up */
   graphicDirection: number;
   /** Pattern/frame (0-3) */
   graphicPattern: number;
   /** Pre-loaded character sprite image, if available */
   graphicImage?: HTMLImageElement | null;
+  /** Whether this event is currently selected in the editor. */
+  selected?: boolean;
 }
 
 export class MapRenderer {
@@ -120,7 +130,7 @@ export class MapRenderer {
     const { zoom, viewportX, viewportY, showGrid, showEvents, showLayer, activeLayer } = options;
 
     // Update autotile animation
-    if (time - this.lastFrameTime > this.FRAME_DURATION) {
+    if (options.animateAutotiles !== false && time - this.lastFrameTime > this.FRAME_DURATION) {
       this.autotileFrame = (this.autotileFrame + 1) % 8;
       this.lastFrameTime = time;
     }
@@ -144,9 +154,19 @@ export class MapRenderer {
     const endX = Math.min(this.mapWidth, Math.ceil(viewportX + canvasW / tileSize));
     const endY = Math.min(this.mapHeight, Math.ceil(viewportY + canvasH / tileSize));
 
-    // Clear canvas
-    this.ctx.fillStyle = "#e0e2ea";
+    // The workspace outside the editable map follows the active app theme.
+    // The map surface itself remains RMXP-style white in both themes.
+    this.ctx.fillStyle = options.workspaceBackground;
     this.ctx.fillRect(0, 0, canvasW, canvasH);
+    const mapScreenX = -viewportX * tileSize;
+    const mapScreenY = -viewportY * tileSize;
+    this.ctx.fillStyle = "#ffffff";
+    this.ctx.fillRect(
+      mapScreenX,
+      mapScreenY,
+      this.mapWidth * tileSize,
+      this.mapHeight * tileSize
+    );
 
     // Render tiles — non-active layers are dimmed so the active layer stands out
     // activeLayer: 0-2 = tile layers, 3 = events layer, -1 = All
@@ -206,6 +226,12 @@ export class MapRenderer {
     // Render tile selection rectangle
     if (options.selectionRect) {
       this.renderSelectionRect(options.selectionRect, viewportX, viewportY, tileSize);
+    }
+    if (options.rectanglePreviewRect) {
+      this.renderSelectionRect(options.rectanglePreviewRect, viewportX, viewportY, tileSize);
+    }
+    if (options.brushPreviewRect) {
+      this.renderBrushPreview(options.brushPreviewRect, viewportX, viewportY, tileSize);
     }
 
     // Debug overlay + per-second console log — gated off by default so it never
@@ -317,8 +343,10 @@ export class MapRenderer {
       const screenX = (event.x - viewportX) * tileSize;
       const screenY = (event.y - viewportY) * tileSize;
 
-      // Try to render character sprite if available
-      if (event.graphicImage && event.graphicName) {
+      // RMXP tile graphics use the exact same tileset renderer as map tiles.
+      if (event.graphicTileId > 0) {
+        this.renderTile(screenX, screenY, event.graphicTileId, tileSize);
+      } else if (event.graphicImage && event.graphicName) {
         this.renderCharacterSprite(
           event.graphicImage,
           event.graphicDirection,
@@ -386,6 +414,22 @@ export class MapRenderer {
         this.ctx.setLineDash([3, 3]);
         this.ctx.strokeRect(screenX + 1, screenY + 1, tileSize - 2, tileSize - 2);
         this.ctx.setLineDash([]);
+      }
+
+      // Give the selected event a distinct outline regardless of active layer.
+      if (event.selected) {
+        this.ctx.save();
+        this.ctx.globalAlpha = 1;
+        this.ctx.strokeStyle = "#1e66f5";
+        this.ctx.lineWidth = Math.max(2, tileSize * 0.06);
+        this.ctx.setLineDash([]);
+        this.ctx.strokeRect(
+          screenX + 2,
+          screenY + 2,
+          tileSize - 4,
+          tileSize - 4
+        );
+        this.ctx.restore();
       }
     }
   }
@@ -495,24 +539,35 @@ export class MapRenderer {
   }
 
   private renderGrid(startX: number, startY: number, endX: number, endY: number, viewportX: number, viewportY: number, tileSize: number) {
-    this.ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+    const mapLeft = -viewportX * tileSize;
+    const mapTop = -viewportY * tileSize;
+    const mapRight = mapLeft + this.mapWidth * tileSize;
+    const mapBottom = mapTop + this.mapHeight * tileSize;
+
+    // Grid lines belong only to the editable map, never the dark workspace.
+    this.ctx.save();
+    this.ctx.beginPath();
+    this.ctx.rect(mapLeft, mapTop, this.mapWidth * tileSize, this.mapHeight * tileSize);
+    this.ctx.clip();
+    this.ctx.strokeStyle = "rgba(0, 0, 0, 0.14)";
     this.ctx.lineWidth = 1;
 
     for (let x = startX; x <= endX; x++) {
       const screenX = Math.round((x - viewportX) * tileSize);
       this.ctx.beginPath();
-      this.ctx.moveTo(screenX, 0);
-      this.ctx.lineTo(screenX, this.canvas.height);
+      this.ctx.moveTo(screenX, Math.max(0, mapTop));
+      this.ctx.lineTo(screenX, Math.min(this.canvas.height, mapBottom));
       this.ctx.stroke();
     }
 
     for (let y = startY; y <= endY; y++) {
       const screenY = Math.round((y - viewportY) * tileSize);
       this.ctx.beginPath();
-      this.ctx.moveTo(0, screenY);
-      this.ctx.lineTo(this.canvas.width, screenY);
+      this.ctx.moveTo(Math.max(0, mapLeft), screenY);
+      this.ctx.lineTo(Math.min(this.canvas.width, mapRight), screenY);
       this.ctx.stroke();
     }
+    this.ctx.restore();
   }
 
   screenToTile(screenX: number, screenY: number, viewportX: number, viewportY: number, zoom: number): { x: number; y: number } {
@@ -521,6 +576,33 @@ export class MapRenderer {
       x: Math.floor(screenX / tileSize + viewportX),
       y: Math.floor(screenY / tileSize + viewportY),
     };
+  }
+
+  private renderBrushPreview(
+    rect: { x1: number; y1: number; x2: number; y2: number },
+    viewportX: number,
+    viewportY: number,
+    tileSize: number
+  ) {
+    const screenX = (rect.x1 - viewportX) * tileSize;
+    const screenY = (rect.y1 - viewportY) * tileSize;
+    const screenW = (rect.x2 - rect.x1 + 1) * tileSize;
+    const screenH = (rect.y2 - rect.y1 + 1) * tileSize;
+
+    this.ctx.save();
+    // Match RMXP's high-contrast selection marquee so the brush footprint is
+    // visible over both empty and already-painted map tiles.
+    this.ctx.fillStyle = "rgba(30, 102, 245, 0.14)";
+    this.ctx.fillRect(screenX, screenY, screenW, screenH);
+    this.ctx.strokeStyle = "#ffffff";
+    this.ctx.lineWidth = 3;
+    this.ctx.setLineDash([6, 4]);
+    this.ctx.strokeRect(screenX + 1, screenY + 1, Math.max(0, screenW - 2), Math.max(0, screenH - 2));
+    this.ctx.strokeStyle = "#1e66f5";
+    this.ctx.lineWidth = 2;
+    this.ctx.lineDashOffset = 5;
+    this.ctx.strokeRect(screenX + 1, screenY + 1, Math.max(0, screenW - 2), Math.max(0, screenH - 2));
+    this.ctx.restore();
   }
 
   private renderSelectionRect(

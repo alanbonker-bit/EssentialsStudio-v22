@@ -87,6 +87,49 @@ mod roundtrip_tests {
     }
 
     #[test]
+    fn table_json_conversion_validates_dimensions_and_cell_count() {
+        let mut table = serde_json::Map::new();
+        table.insert("__class".into(), serde_json::Value::String("Table".into()));
+        table.insert("dims".into(), serde_json::json!(2));
+        table.insert("x_size".into(), serde_json::json!(2));
+        table.insert("y_size".into(), serde_json::json!(2));
+        table.insert("z_size".into(), serde_json::json!(1));
+        table.insert("data".into(), serde_json::json!([10, 20, 30, 40]));
+
+        let binary = types::table_binary_from_json(&table).expect("valid table");
+        assert_eq!(binary.len(), 28);
+        let decoded = RubyValue::UserDefined {
+            class_name: "Table".into(),
+            data: binary,
+        }.to_json_value();
+        assert_eq!(decoded["data"], serde_json::json!([10, 20, 30, 40]));
+
+        table.insert("x_size".into(), serde_json::json!(-1));
+        assert!(types::table_binary_from_json(&table).is_none());
+
+        table.insert("x_size".into(), serde_json::json!(2));
+        table.insert("data".into(), serde_json::json!([10, 20]));
+        assert!(types::table_binary_from_json(&table).is_none());
+
+        table.insert("data".into(), serde_json::json!([10, 20, 30, 40]));
+        table.insert("x_size".into(), serde_json::json!(i64::MAX));
+        assert!(types::table_binary_from_json(&table).is_none());
+    }
+
+    #[test]
+    fn malformed_table_binary_is_not_expanded_to_json_cells() {
+        let mut data = Vec::new();
+        for value in [3i32, 2, 2, 1, i32::MAX] {
+            data.extend_from_slice(&value.to_le_bytes());
+        }
+        let json = RubyValue::UserDefined {
+            class_name: "Table".into(),
+            data,
+        }.to_json_value();
+        assert!(json.get("data").is_none());
+    }
+
+    #[test]
     fn nested_map_like_structure() {
         let event = RubyValue::Object(RubyObject {
             class_name: "RPG::Event".to_string(),

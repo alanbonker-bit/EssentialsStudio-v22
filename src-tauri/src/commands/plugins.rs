@@ -76,7 +76,7 @@ pub async fn import_plugin_archive(source_path: String) -> Result<PluginArchive,
             .map_err(|e| format!("Could not open selected archive: {e}"))?,
         &mut signature,
     ).map_err(|e| format!("Could not read selected archive: {e}"))?;
-    if signature != *b"PK\\x03\\x04" && signature != *b"PK\\x05\\x06" && signature != *b"PK\\x07\\x08" {
+    if signature != *b"PK\x03\x04" && signature != *b"PK\x05\x06" && signature != *b"PK\x07\x08" {
         return Err("The selected file does not appear to be a valid ZIP archive".into());
     }
 

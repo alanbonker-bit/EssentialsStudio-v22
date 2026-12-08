@@ -27,6 +27,15 @@ type InvokeFn = (cmd: string, args?: Record<string, unknown>) => Promise<unknown
 let _invoke: InvokeFn | null = null;
 let _resolving: Promise<InvokeFn> | null = null;
 
+export interface PluginArchive {
+  id: string;
+  filename: string;
+  size_bytes: number;
+  imported_at: string;
+}
+
+let mockPluginArchives: PluginArchive[] = [];
+
 async function invoke<T = unknown>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!_invoke) {
     if (!_resolving) {
@@ -80,6 +89,19 @@ export async function restoreProjectBackup(projectPath: string, backupId: string
 /** Permanently delete one recovery point. */
 export async function deleteProjectBackup(projectPath: string, backupId: string): Promise<void> {
   await invoke("delete_project_backup", { projectPath, backupId });
+}
+
+/** Store a selected ZIP in the AUBOES plugin library without modifying a game project. */
+export async function importPluginArchive(sourcePath: string): Promise<PluginArchive> {
+  return await invoke<PluginArchive>("import_plugin_archive", { sourcePath });
+}
+
+export async function listPluginArchives(): Promise<PluginArchive[]> {
+  return await invoke<PluginArchive[]>("list_plugin_archives");
+}
+
+export async function deletePluginArchive(archiveId: string): Promise<void> {
+  await invoke("delete_plugin_archive", { archiveId });
 }
 
 /**

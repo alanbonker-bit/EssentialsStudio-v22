@@ -66,7 +66,19 @@ async function showFolderPicker(): Promise<string | null> {
  * useProjectSave() and useEditorRegistration().
  */
 function AppContent() {
-  const { saveAll, dirtyCount } = useProjectSave();
+  const { saveAll, discardAll, dirtyCount } = useProjectSave();
+  const [unsavedChoiceMessage, setUnsavedChoiceMessage] = useState<string | null>(null);
+  const resolveUnsavedChoiceRef = useRef<((choice: "save" | "discard" | "cancel") => void) | null>(null);
+  const askUnsavedChoice = useCallback((message: string) => new Promise<"save" | "discard" | "cancel">((resolve) => {
+    resolveUnsavedChoiceRef.current = resolve;
+    setUnsavedChoiceMessage(message);
+  }), []);
+  const finishUnsavedChoice = (choice: "save" | "discard" | "cancel") => {
+    const resolve = resolveUnsavedChoiceRef.current;
+    resolveUnsavedChoiceRef.current = null;
+    setUnsavedChoiceMessage(null);
+    resolve?.(choice);
+  };
   const closeApprovedRef = useRef(false);
 
   const [darkMode, setDarkMode] = useState(() => {
@@ -210,8 +222,14 @@ function AppContent() {
       if (closeApprovedRef.current || dirtyCount === 0 || !warnOnCloseUnsaved) return;
       event.preventDefault();
       try {
-        const discard = await confirm("There are unsaved changes. Close Essentials Studio without saving?");
-        if (!discard) return;
+        const choice = await askUnsavedChoice("There are unsaved changes. What would you like to do before closing Essentials Studio?");
+        if (choice === "cancel") return;
+        if (choice === "save") {
+          try { await saveAll(); }
+          catch (err) { setError(`Could not save pending changes: ${String(err)}`); return; }
+        } else {
+          discardAll();
+        }
         closeApprovedRef.current = true;
         // The close request was prevented above, so destroy the native window
         // directly. The capability is explicitly granted in default.json.
@@ -229,7 +247,7 @@ function AppContent() {
       cancelled = true;
       unlisten?.();
     };
-  }, [dirtyCount, warnOnCloseUnsaved]);
+  }, [dirtyCount, warnOnCloseUnsaved, askUnsavedChoice, saveAll, discardAll]);
 
   const resetPreferences = () => {
     setDarkMode(false);
@@ -625,7 +643,10 @@ function AppContent() {
       // Save every registered editor before changing the active project; if any
       // save fails, the catch below keeps the current project open.
       if (projectRef.current?.path && projectRef.current.path !== path && dirtyCount > 0) {
-        await saveAll();
+        const choice = await askUnsavedChoice("The current project has unsaved changes. Save or discard them before switching projects?");
+        if (choice === "cancel") return;
+        if (choice === "save") await saveAll();
+        else discardAll();
       }
 
       const openedProject = await openProject(path);
@@ -682,7 +703,7 @@ function AppContent() {
     } finally {
       setLoading(false);
     }
-  }, [dirtyCount, saveAll]);
+  }, [dirtyCount, saveAll, discardAll, askUnsavedChoice]);
 
   const handleBrowseProject = useCallback(async () => {
     try {
@@ -712,9 +733,9 @@ function AppContent() {
       mapId !== currentMapIdRef.current &&
       mapIsDirtyRef.current
     ) {
-      const shouldSave = await confirm("Save tile changes to the current map before switching?");
-      if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path) return;
-      if (shouldSave) {
+      const choice = await askUnsavedChoice("This map has unsaved tile changes. Save or discard them before switching maps?");
+      if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path || choice === "cancel") return;
+      if (choice === "save") {
         const md = mapDataRef.current;
         if (md) {
           try {
@@ -767,7 +788,7 @@ function AppContent() {
     } finally {
       if (mapLoadRequestRef.current === requestId) setLoading(false);
     }
-  }, []); // uses refs only — stable reference, no deps needed
+  }, [askUnsavedChoice]);
 
   const handleMapDirty = useCallback(() => {
     updateMapDirty(true);
@@ -1180,6 +1201,19 @@ function AppContent() {
           )}
         </div>
         {settingsModal}
+        {unsavedChoiceMessage && (
+          <div className="unsaved-choice-overlay" role="presentation">
+            <section className="unsaved-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="unsaved-choice-title">
+              <h2 id="unsaved-choice-title">Unsaved Changes</h2>
+              <p>{unsavedChoiceMessage}</p>
+              <div className="unsaved-choice-actions">
+                <button className="unsaved-choice-save" onClick={() => finishUnsavedChoice("save")}>Save</button>
+                <button className="unsaved-choice-discard" onClick={() => finishUnsavedChoice("discard")}>Discard</button>
+                <button onClick={() => finishUnsavedChoice("cancel")}>Cancel</button>
+              </div>
+            </section>
+          </div>
+        )}
       </div>
     );
   }
@@ -1196,9 +1230,13 @@ function AppContent() {
           <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>
           <button className="app-titlebar-btn" onClick={async () => {
             if (dirtyCount > 0) {
-              const saveFirst = await confirm("There are unsaved changes. Save them before opening Project Recovery?");
-              if (!saveFirst) return;
-              try { await saveAll(); } catch (err) { setError(`Could not save pending changes: ${String(err)}`); return; }
+              const choice = await askUnsavedChoice("There are unsaved changes. Save or discard them before opening Project Recovery?");
+              if (choice === "cancel") return;
+              if (choice === "save") {
+                try { await saveAll(); } catch (err) { setError(`Could not save pending changes: ${String(err)}`); return; }
+              } else {
+                discardAll();
+              }
             }
             setShowRecovery(true);
           }}>↶ Recovery</button>
@@ -1371,6 +1409,20 @@ function AppContent() {
       )}
 
       {settingsModal}
+
+      {unsavedChoiceMessage && (
+        <div className="unsaved-choice-overlay" role="presentation">
+          <section className="unsaved-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="unsaved-choice-title">
+            <h2 id="unsaved-choice-title">Unsaved Changes</h2>
+            <p>{unsavedChoiceMessage}</p>
+            <div className="unsaved-choice-actions">
+              <button className="unsaved-choice-save" onClick={() => finishUnsavedChoice("save")}>Save</button>
+              <button className="unsaved-choice-discard" onClick={() => finishUnsavedChoice("discard")}>Discard</button>
+              <button onClick={() => finishUnsavedChoice("cancel")}>Cancel</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {escapeClosePending && (
         <div className="escape-close-prompt" role="status" aria-live="polite">

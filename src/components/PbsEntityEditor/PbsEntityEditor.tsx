@@ -103,7 +103,10 @@ export function PbsEntityEditor({ projectPath, essentialsVersion = null, mapName
     setShowUnsavedChoice(false);
     if (choice === "cancel") return;
     if (choice === "save") {
-      if (!(await handleApply())) return;
+      if (!(await handleApply())) {
+        setShowUnsavedChoice(true);
+        return;
+      }
     } else {
       discardAll("pbs-");
     }

@@ -1068,7 +1068,10 @@ function AppContent() {
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (!closeTopmostMenu()) {
+        const hasOpenMenu = showRecovery || showSettings || showSoundTest || showGraphicPreviewer ||
+          createMapParentId !== null || propsMapId !== null || !!editingEvent ||
+          showPbs || showScripts || showDatabase;
+        if (!hasOpenMenu) {
           clearEscapePrompt();
           return;
         }
@@ -1103,7 +1106,11 @@ function AppContent() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [saveAll, handleBrowseProject, keybinds, closeTopmostMenu, escapeRequiresDoublePress, escapeClosePending]);
+  }, [
+    saveAll, handleBrowseProject, keybinds, closeTopmostMenu, escapeRequiresDoublePress,
+    escapeClosePending, showRecovery, showSettings, showSoundTest, showGraphicPreviewer,
+    createMapParentId, propsMapId, editingEvent, showPbs, showScripts, showDatabase,
+  ]);
 
   // ── Welcome screen ─────────────────────────────────────────────────────────
 

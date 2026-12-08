@@ -54,6 +54,7 @@ export function PbsEntityEditor({ projectPath, essentialsVersion = null, mapName
   const [activeSection, setActiveSection] = useState<SectionId>("pokemon");
   const [pbsIndex, setPbsIndex] = useState<PbsIndex>(new Map());
   const [saving, setSaving] = useState(false);
+  const [showUnsavedChoice, setShowUnsavedChoice] = useState(false);
   const { dirtyIds, saveAll, discardAll } = useProjectSave();
 
   const hasDirty = Array.from(dirtyIds).some((id) => id.startsWith("pbs-"));
@@ -91,14 +92,40 @@ export function PbsEntityEditor({ projectPath, essentialsVersion = null, mapName
 
   // Confirm before discarding unsaved edits, then discard and close.
   const requestClose = useCallback(() => {
-    if (hasDirty && !window.confirm("You have unsaved PBS changes. Discard them and close?")) return;
-    discardAll("pbs-");
+    if (hasDirty) {
+      setShowUnsavedChoice(true);
+      return;
+    }
     onClose();
-  }, [hasDirty, discardAll, onClose]);
+  }, [hasDirty, onClose]);
+
+  const handleUnsavedChoice = useCallback(async (choice: "save" | "discard" | "cancel") => {
+    setShowUnsavedChoice(false);
+    if (choice === "cancel") return;
+    if (choice === "save") {
+      if (!(await handleApply())) return;
+    } else {
+      discardAll("pbs-");
+    }
+    onClose();
+  }, [handleApply, discardAll, onClose]);
 
   return (
     <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames, essentialsVersion }}>
       <div className="pbs-entity-editor">
+        {showUnsavedChoice && (
+          <div className="unsaved-choice-overlay" role="presentation">
+            <section className="unsaved-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="pbs-unsaved-title">
+              <h2 id="pbs-unsaved-title">Unsaved Changes</h2>
+              <p>You have unsaved PBS changes. What would you like to do before closing?</p>
+              <div className="unsaved-choice-actions">
+                <button className="unsaved-choice-save" onClick={() => void handleUnsavedChoice("save")} disabled={saving}>Save</button>
+                <button className="unsaved-choice-discard" onClick={() => void handleUnsavedChoice("discard")} disabled={saving}>Discard</button>
+                <button onClick={() => void handleUnsavedChoice("cancel")} disabled={saving}>Cancel</button>
+              </div>
+            </section>
+          </div>
+        )}
         {/* Header */}
         <div className="pbs-entity-header">
           <span className="pbs-entity-title">PBS Data Editor</span>

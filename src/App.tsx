@@ -135,6 +135,11 @@ function AppContent() {
     } catch { return { ...DEFAULT_KEYBINDS }; }
   });
   const [keybindNotice, setKeybindNotice] = useState("");
+  const [escapeRequiresDoublePress, setEscapeRequiresDoublePress] = useState(() => {
+    try { return localStorage.getItem("auboes-escape-double-press") === "on"; } catch { return false; }
+  });
+  const [escapeClosePending, setEscapeClosePending] = useState(false);
+  const escapeCloseTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? "dark" : "light";
@@ -189,6 +194,12 @@ function AppContent() {
   useEffect(() => {
     try { localStorage.setItem("essentials-studio-keybinds", JSON.stringify(keybinds)); } catch {}
   }, [keybinds]);
+  useEffect(() => {
+    try { localStorage.setItem("auboes-escape-double-press", escapeRequiresDoublePress ? "on" : "off"); } catch {}
+  }, [escapeRequiresDoublePress]);
+  useEffect(() => () => {
+    if (escapeCloseTimerRef.current !== null) window.clearTimeout(escapeCloseTimerRef.current);
+  }, []);
 
   // Warn before the native window closes while editors contain unsaved changes.
   useEffect(() => {
@@ -236,6 +247,7 @@ function AppContent() {
     setWarnOnCloseUnsaved(true);
     setAutomaticBackups(true);
     setConfirmDeleteBackups(true);
+    setEscapeRequiresDoublePress(false);
     setKeybinds({ ...DEFAULT_KEYBINDS });
     setKeybindNotice("All preferences restored to their defaults.");
   };
@@ -348,6 +360,13 @@ function AppContent() {
 
         <div className="app-settings-section">
           <h3>Keyboard shortcuts</h3>
+          <label className="app-settings-row app-settings-toggle-row">
+            <div>
+              <strong>Require double press to close menus</strong>
+              <p>When enabled, press Esc twice within 1.5 seconds to close the active dialog or editor window.</p>
+            </div>
+            <input type="checkbox" checked={escapeRequiresDoublePress} onChange={(e) => setEscapeRequiresDoublePress(e.target.checked)} />
+          </label>
           <p>Click a shortcut field and press the new key combination. Conflicting shortcuts are rejected.</p>
           <div className="app-settings-keybind-list">
             {Object.entries(KEYBIND_LABELS).map(([action, label]) => (
@@ -1019,9 +1038,57 @@ function AppContent() {
 
   // ── Keyboard shortcuts ─────────────────────────────────────────────────────
 
-  // Ctrl+S saves ALL dirty editors (map tiles + database + scripts).
+  const closeTopmostMenu = useCallback(() => {
+    if (showRecovery) { setShowRecovery(false); return true; }
+    if (showSettings) { setShowSettings(false); return true; }
+    if (showSoundTest) { setShowSoundTest(false); return true; }
+    if (showGraphicPreviewer) { setShowGraphicPreviewer(false); return true; }
+    if (createMapParentId !== null) { setCreateMapParentId(null); return true; }
+    if (propsMapId !== null) { setPropsMapId(null); return true; }
+    if (editingEvent) { void handleCloseEventEditor(); return true; }
+    if (showPbs) { setShowPbs(false); return true; }
+    if (showScripts) { setShowScripts(false); return true; }
+    if (showDatabase) { setShowDatabase(false); return true; }
+    return false;
+  }, [
+    showRecovery, showSettings, showSoundTest, showGraphicPreviewer,
+    createMapParentId, propsMapId, editingEvent, handleCloseEventEditor,
+    showPbs, showScripts, showDatabase,
+  ]);
+
+  // Escape closes the topmost open dialog/editor. Optional two-press protection
+  // helps prevent accidentally dismissing a window while working.
   useEffect(() => {
+    const clearEscapePrompt = () => {
+      if (escapeCloseTimerRef.current !== null) {
+        window.clearTimeout(escapeCloseTimerRef.current);
+        escapeCloseTimerRef.current = null;
+      }
+      setEscapeClosePending(false);
+    };
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (!closeTopmostMenu()) {
+          clearEscapePrompt();
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        if (escapeRequiresDoublePress) {
+          if (escapeClosePending) {
+            clearEscapePrompt();
+            closeTopmostMenu();
+          } else {
+            setEscapeClosePending(true);
+            escapeCloseTimerRef.current = window.setTimeout(clearEscapePrompt, 1500);
+          }
+        } else {
+          clearEscapePrompt();
+          closeTopmostMenu();
+        }
+        return;
+      }
+
       const target = e.target as HTMLElement | null;
       const tagName = target?.tagName?.toLowerCase();
       if (target?.isContentEditable || tagName === "input" || tagName === "textarea" || tagName === "select") return;
@@ -1036,7 +1103,7 @@ function AppContent() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [saveAll, handleBrowseProject, keybinds]);
+  }, [saveAll, handleBrowseProject, keybinds, closeTopmostMenu, escapeRequiresDoublePress, escapeClosePending]);
 
   // ── Welcome screen ─────────────────────────────────────────────────────────
 
@@ -1297,6 +1364,12 @@ function AppContent() {
       )}
 
       {settingsModal}
+
+      {escapeClosePending && (
+        <div className="escape-close-prompt" role="status" aria-live="polite">
+          Press <kbd>Esc</kbd> again to close
+        </div>
+      )}
 
       {showGraphicPreviewer && project && (
         <GraphicPreviewer projectPath={project.path} onClose={() => setShowGraphicPreviewer(false)} />

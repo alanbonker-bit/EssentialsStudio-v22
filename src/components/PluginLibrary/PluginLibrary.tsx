@@ -41,8 +41,8 @@ export function PluginLibrary({ onClose }: Props) {
       const selected = await dialog.open({
         multiple: false,
         directory: false,
-        title: "Import Plugin ZIP",
-        filters: [{ name: "ZIP archives", extensions: ["zip"] }],
+        title: "Import Plugin Archive",
+        filters: [{ name: "Plugin archives", extensions: ["zip", "rar"] }],
       });
       if (!selected || Array.isArray(selected)) return;
       setBusy(true);
@@ -111,21 +111,21 @@ export function PluginLibrary({ onClose }: Props) {
 
           <section className="plugin-library-section plugin-archive-section">
             <div className="plugin-library-section-heading">
-              <div><h3>My plugin archives</h3><p>ZIP files stored privately in the AUBOES application data folder.</p></div>
+              <div><h3>My plugin archives</h3><p>ZIP/RAR files stored privately in the AUBOES application data folder.</p></div>
               <button className="plugin-import-button" onClick={handleImport} disabled={busy}>
-                {busy ? "Importing..." : "＋ Import ZIP"}
+                {busy ? "Importing..." : "＋ Import Archive"}
               </button>
             </div>
             {error && <div className="plugin-library-message plugin-library-error">{error}</div>}
             {notice && <div className="plugin-library-message plugin-library-notice">{notice}</div>}
             {loading ? <div className="plugin-library-empty">Loading library...</div>
               : archives.length === 0 ? (
-                <div className="plugin-library-empty">No plugin ZIPs imported yet. Use Import ZIP to add a local archive.</div>
+                <div className="plugin-library-empty">No plugin archives imported yet. Use Import Archive to add a local ZIP or RAR file.</div>
               ) : (
                 <div className="plugin-archive-list">
                   {archives.map((archive) => (
                     <div className="plugin-archive-row" key={archive.id}>
-                      <div className="plugin-archive-icon">ZIP</div>
+                      <div className="plugin-archive-icon">FILE</div>
                       <div className="plugin-archive-info">
                         <strong title={archive.filename}>{archive.filename}</strong>
                         <span>{formatBytes(archive.size_bytes)}</span>

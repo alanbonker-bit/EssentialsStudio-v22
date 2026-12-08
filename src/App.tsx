@@ -36,6 +36,7 @@ import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
 import { ProjectRecoveryDialog } from "./components/ProjectRecovery/ProjectRecoveryDialog";
 import { GraphicPreviewer } from "./components/GraphicPreviewer/GraphicPreviewer";
+import { PluginLibrary } from "./components/PluginLibrary/PluginLibrary";
 import { buildPbsIndex, type PbsIndex } from "./services/pbsIndex";
 import { DEFAULT_KEYBINDS, KEYBIND_LABELS, formatKeybind, keybindFromKeyboardEvent, matchesKeybind } from "./services/keybinds";
 import {
@@ -94,6 +95,7 @@ function AppContent() {
   const [showRecovery, setShowRecovery] = useState(false);
   const [showSoundTest, setShowSoundTest] = useState(false);
   const [showGraphicPreviewer, setShowGraphicPreviewer] = useState(false);
+  const [showPluginLibrary, setShowPluginLibrary] = useState(false);
   const [soundTestType, setSoundTestType] = useState("bgm");
   const [soundTestFiles, setSoundTestFiles] = useState<string[]>([]);
   const [selectedSound, setSelectedSound] = useState("");
@@ -1055,6 +1057,7 @@ function AppContent() {
     if (showRecovery) { setShowRecovery(false); return true; }
     if (showSettings) { setShowSettings(false); return true; }
     if (showSoundTest) { setShowSoundTest(false); return true; }
+    if (showPluginLibrary) { setShowPluginLibrary(false); return true; }
     if (showGraphicPreviewer) { setShowGraphicPreviewer(false); return true; }
     if (createMapParentId !== null) { setCreateMapParentId(null); return true; }
     if (propsMapId !== null) { setPropsMapId(null); return true; }
@@ -1064,7 +1067,7 @@ function AppContent() {
     if (showDatabase) { setShowDatabase(false); return true; }
     return false;
   }, [
-    showRecovery, showSettings, showSoundTest, showGraphicPreviewer,
+    showRecovery, showSettings, showSoundTest, showGraphicPreviewer, showPluginLibrary,
     createMapParentId, propsMapId, editingEvent, handleCloseEventEditor,
     showPbs, showScripts, showDatabase,
   ]);
@@ -1121,7 +1124,7 @@ function AppContent() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     saveAll, handleBrowseProject, keybinds, closeTopmostMenu, escapeRequiresDoublePress,
-    escapeClosePending, showRecovery, showSettings, showSoundTest, showGraphicPreviewer,
+    escapeClosePending, showRecovery, showSettings, showSoundTest, showGraphicPreviewer, showPluginLibrary,
     createMapParentId, propsMapId, editingEvent, showPbs, showScripts, showDatabase,
   ]);
 
@@ -1135,6 +1138,7 @@ function AppContent() {
             <span className="app-title">AUBOES — Essentials Studio</span>
             <button className="app-titlebar-btn" onClick={handleBrowseProject} disabled={loading}>Open</button>
             <button className="app-titlebar-btn" onClick={() => setShowSettings(true)}>⚙ Settings</button>
+            <button className="app-titlebar-btn" onClick={() => setShowPluginLibrary(true)}>Plugins</button>
             <button className="app-titlebar-btn" disabled title="Open a project to access Recovery">↶ Recovery</button>
           </div>
           <div className="app-titlebar-center"><button className="app-titlebar-btn app-titlebar-btn--play" disabled>▶ Playtest</button></div>
@@ -1142,6 +1146,7 @@ function AppContent() {
             <button className="app-titlebar-btn" disabled>Database</button>
             <button className="app-titlebar-btn" disabled>Scripts</button>
             <button className="app-titlebar-btn" disabled>PBS Editor</button>
+            <button className="app-titlebar-btn" onClick={() => setShowPluginLibrary(true)}>Plugins</button>
             <button className="app-titlebar-btn" disabled>♫ Sound Test</button>
             {loading && <span className="app-loading">Loading...</span>}
           </div>
@@ -1193,6 +1198,7 @@ function AppContent() {
           )}
         </div>
         {settingsModal}
+        {showPluginLibrary && <PluginLibrary onClose={() => setShowPluginLibrary(false)} />}
         {unsavedChoiceMessage && (
           <div className="unsaved-choice-overlay" role="presentation">
             <section className="unsaved-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="unsaved-choice-title">
@@ -1421,6 +1427,8 @@ function AppContent() {
           Press <kbd>Esc</kbd> again to close
         </div>
       )}
+
+      {showPluginLibrary && <PluginLibrary onClose={() => setShowPluginLibrary(false)} />}
 
       {showGraphicPreviewer && project && (
         <GraphicPreviewer projectPath={project.path} onClose={() => setShowGraphicPreviewer(false)} />

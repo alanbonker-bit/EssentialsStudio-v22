@@ -715,42 +715,33 @@ function AppContent() {
     }
   }, [handleOpenProject]);
 
-  // ── Map selection with unsaved-changes guard ───────────────────────────────
+  // ── Map selection ──────────────────────────────────────────────────────────
 
   /**
-   * Load a map. Pass skipGuard=true to bypass the unsaved-changes prompt
-   * (used when reloading the current map after property changes, or on initial
-   * project open when dirty state has already been cleared).
+   * Load a map. Dirty tile edits are saved automatically before switching maps,
+   * so map navigation never interrupts the user with an unsaved-changes prompt.
+   * Pass skipGuard=true when reloading the current map or after a project reset.
    */
   const handleSelectMap = useCallback(async (mapId: number, skipGuard = false) => {
     const path = projectRef.current?.path;
     if (!path) return;
     const requestId = ++mapLoadRequestRef.current;
 
-    // Prompt before switching away from a dirty map.
+    // Save the current map quietly before leaving it. This prevents edits from
+    // being lost when its editor registration is replaced by the next map.
     if (
       !skipGuard &&
       currentMapIdRef.current !== null &&
       mapId !== currentMapIdRef.current &&
       mapIsDirtyRef.current
     ) {
-      const choice = await askUnsavedChoice("This map has unsaved tile changes. Save or discard them before switching maps?");
-      if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path || choice === "cancel") return;
-      if (choice === "save") {
-        const md = mapDataRef.current;
-        if (md) {
-          try {
-            await saveMap(path, md.id, md.tiles, md.width, md.height);
-          } catch (err) {
-            if (mapLoadRequestRef.current === requestId) setError(`Save failed: ${err}`);
-            return; // stay on the current map if save failed
-          }
-          if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path) return;
-        }
+      try {
+        await saveMapTiles();
+      } catch {
+        // saveMapTiles already reports the error; remain on the current map.
+        return;
       }
-      // Whether saved or discarded, clear the dirty flag for this request.
-      mapIsDirtyRef.current = false;
-      setMapIsDirty(false);
+      if (mapLoadRequestRef.current !== requestId || projectRef.current?.path !== path) return;
     }
 
     try {
@@ -789,7 +780,7 @@ function AppContent() {
     } finally {
       if (mapLoadRequestRef.current === requestId) setLoading(false);
     }
-  }, [askUnsavedChoice]);
+  }, [saveMapTiles]);
 
   const handleMapDirty = useCallback(() => {
     updateMapDirty(true);

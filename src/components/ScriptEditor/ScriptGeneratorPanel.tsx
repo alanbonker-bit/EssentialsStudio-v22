@@ -155,7 +155,6 @@ export function ScriptGeneratorPanel({ onBack, onInsert, canInsert }: Props) {
 
   const outputs:Output[] = useMemo(()=>{
     const v=values, f=flags;
-    const validId=(key:string)=>VALID_ID.test(cleanId(v[key]??""));
     const rulesOut=(mode:"rules"|"trainer"|"wild")=>buildRules(mode);
     const outputs:Output[]=[];
     if(category==="text") {

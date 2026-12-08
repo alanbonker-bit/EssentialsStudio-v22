@@ -50,7 +50,7 @@ fn archive_info(path: &Path) -> Result<PluginArchive, String> {
     })
 }
 
-/// Copy a user-selected ZIP into AUBOES' private plugin library.
+/// Copy a user-selected ZIP or RAR into AUBOES' private plugin library.
 /// This stores the archive only; it does not modify the open Essentials project.
 #[tauri::command]
 pub async fn import_plugin_archive(source_path: String) -> Result<PluginArchive, String> {
@@ -108,7 +108,7 @@ pub async fn import_plugin_archive(source_path: String) -> Result<PluginArchive,
     archive_info(&destination)
 }
 
-/// List ZIP archives stored in the AUBOES plugin library.
+/// List ZIP and RAR archives stored in the AUBOES plugin library.
 #[tauri::command]
 pub async fn list_plugin_archives() -> Result<Vec<PluginArchive>, String> {
     let root = library_root()?;

@@ -556,6 +556,27 @@ async function mockInvoke(
     case "delete_project_backup":
       return null;
 
+    case "import_plugin_archive": {
+      const sourcePath = String(args?.sourcePath ?? "");
+      const filename = sourcePath.split(/[\\\\/]/).pop() || "plugin.zip";
+      if (!filename.toLowerCase().endsWith(".zip")) throw new Error("Please select a .zip plugin archive");
+      const archive: PluginArchive = {
+        id: `mock-${Date.now()}-${filename.replace(/[^a-zA-Z0-9_.-]/g, "_")}`,
+        filename,
+        size_bytes: 0,
+        imported_at: String(Math.floor(Date.now() / 1000)),
+      };
+      mockPluginArchives = [archive, ...mockPluginArchives];
+      return archive;
+    }
+
+    case "list_plugin_archives":
+      return mockPluginArchives;
+
+    case "delete_plugin_archive":
+      mockPluginArchives = mockPluginArchives.filter((archive) => archive.id !== args?.archiveId);
+      return null;
+
     case "open_project":
       return {
         name: "Pokemon Essentials v21.1 (Mock)",

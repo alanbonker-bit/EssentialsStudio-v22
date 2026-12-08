@@ -559,7 +559,7 @@ async function mockInvoke(
     case "import_plugin_archive": {
       const sourcePath = String(args?.sourcePath ?? "");
       const filename = sourcePath.split(/[\\\\/]/).pop() || "plugin.zip";
-      if (!filename.toLowerCase().endsWith(".zip")) throw new Error("Please select a .zip plugin archive");
+      if (!/\.(zip|rar)$/i.test(filename)) throw new Error("Please select a .zip or .rar plugin archive");
       const archive: PluginArchive = {
         id: `mock-${Date.now()}-${filename.replace(/[^a-zA-Z0-9_.-]/g, "_")}`,
         filename,

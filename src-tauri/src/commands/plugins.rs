@@ -67,8 +67,17 @@ pub async fn import_plugin_archive(source_path: String) -> Result<PluginArchive,
     if !extension_ok {
         return Err("Please select a .zip plugin archive".into());
     }
-    if source_meta.len() == 0 || source_meta.len() > MAX_PLUGIN_ARCHIVE_BYTES {
-        return Err("Plugin ZIP must be between 1 byte and 512 MB".into());
+    if source_meta.len() < 4 || source_meta.len() > MAX_PLUGIN_ARCHIVE_BYTES {
+        return Err("Plugin ZIP must be between 4 bytes and 512 MB".into());
+    }
+    let mut signature = [0u8; 4];
+    std::io::Read::read_exact(
+        &mut std::fs::File::open(&source)
+            .map_err(|e| format!("Could not open selected archive: {e}"))?,
+        &mut signature,
+    ).map_err(|e| format!("Could not read selected archive: {e}"))?;
+    if !matches!(&signature, b"PK\\x03\\x04" | b"PK\\x05\\x06" | b"PK\\x07\\x08") {
+        return Err("The selected file does not appear to be a valid ZIP archive".into());
     }
 
     let root = library_root()?;
@@ -145,4 +154,17 @@ pub async fn delete_plugin_archive(archive_id: String) -> Result<(), String> {
     }
     std::fs::remove_file(canonical)
         .map_err(|e| format!("Could not remove plugin archive: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn archive_ids_reject_path_traversal() {
+        assert!(safe_archive_id("gen9-123-456.zip"));
+        assert!(!safe_archive_id("../gen9.zip"));
+        assert!(!safe_archive_id("folder/gen9.zip"));
+        assert!(!safe_archive_id("gen9.rar"));
+    }
 }

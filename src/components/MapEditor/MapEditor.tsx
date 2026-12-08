@@ -23,6 +23,20 @@ import { MapToolbar } from "./MapToolbar";
 import { MapContextMenu } from "./MapContextMenu";
 import "./MapEditor.css";
 
+function getMapUndoStack(
+  stacks: Map<string, UndoStack>,
+  projectPath: string | undefined,
+  mapId: number
+): UndoStack {
+  const key = `${projectPath ?? ""}::${mapId}`;
+  let stack = stacks.get(key);
+  if (!stack) {
+    stack = new UndoStack();
+    stacks.set(key, stack);
+  }
+  return stack;
+}
+
 interface Props {
   mapData: MapRenderData | null;
   tilesetInfo: TilesetRenderInfo | null;
@@ -87,7 +101,13 @@ export function MapEditor({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<MapRenderer | null>(null);
   const animFrameRef = useRef<number>(0);
-  const undoStackRef = useRef(new UndoStack());
+  // Keep undo/redo history isolated per project and map for this editor session.
+  const undoStacksRef = useRef(new Map<string, UndoStack>());
+  const activeUndoStack = getMapUndoStack(
+    undoStacksRef.current,
+    _projectPath,
+    currentMapId ?? mapData?.id ?? -1
+  );
 
   // Viewport state
   const [viewportX, setViewportX] = useState(0);
@@ -176,7 +196,6 @@ export function MapEditor({
     );
     setViewportX(0);
     setViewportY(0);
-    undoStackRef.current.clear();
   }, [mapData]);
 
   // Update renderer with tileset image
@@ -417,21 +436,23 @@ export function MapEditor({
 
       if (matchesKeybind(e, keybinds.undo)) {
         e.preventDefault();
-        const action = undoStackRef.current.undo();
+        const action = activeUndoStack.undo();
         if (action) {
           revertAction(mapData, action);
           rendererRef.current?.setMapData(mapData.tiles, mapData.width, mapData.height);
           setRenderTick((t) => t + 1);
+          onMapDirty();
         }
       }
 
       if (matchesKeybind(e, keybinds.redo) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && e.shiftKey)) {
         e.preventDefault();
-        const action = undoStackRef.current.redo();
+        const action = activeUndoStack.redo();
         if (action) {
           applyAction(mapData, action);
           rendererRef.current?.setMapData(mapData.tiles, mapData.width, mapData.height);
           setRenderTick((t) => t + 1);
+          onMapDirty();
         }
       }
 
@@ -463,7 +484,7 @@ export function MapEditor({
               if (origin) {
                 const changes = pasteTileRegion(mapData, clipboard, origin, selectedLayer);
                 if (changes.length > 0) {
-                  undoStackRef.current.push({ type: "paste", changes, timestamp: Date.now() });
+                  activeUndoStack.push({ type: "paste", changes, timestamp: Date.now() });
                   rendererRef.current?.setMapData(mapData.tiles, mapData.width, mapData.height);
                   setRenderTick((t) => t + 1);
                   onMapDirty();
@@ -600,7 +621,7 @@ export function MapEditor({
     if (!isRightClickErasing.current) return;
     isRightClickErasing.current = false;
     if (rightClickEraseChanges.current.length > 0) {
-      undoStackRef.current.push({
+      activeUndoStack.push({
         type: "erase",
         changes: [...rightClickEraseChanges.current],
         timestamp: Date.now(),
@@ -792,7 +813,7 @@ export function MapEditor({
             selectedTileId
           );
           if (changes.length > 0) {
-            undoStackRef.current.push({
+            activeUndoStack.push({
               type: "fill",
               changes,
               timestamp: Date.now(),
@@ -922,7 +943,7 @@ export function MapEditor({
               selectedTileId
             );
             if (changes.length > 0) {
-              undoStackRef.current.push({
+              activeUndoStack.push({
                 type: "rectangle",
                 changes,
                 timestamp: Date.now(),
@@ -939,7 +960,7 @@ export function MapEditor({
           rectStart.current = null;
           setRenderTick((tick) => tick + 1);
         } else if (paintChanges.current.length > 0) {
-          undoStackRef.current.push({
+          activeUndoStack.push({
             type: paintTool === "eraser" ? "erase" : "paint",
             changes: [...paintChanges.current],
             timestamp: Date.now(),
@@ -1022,7 +1043,7 @@ export function MapEditor({
               rectStart.current = null;
               setRenderTick((tick) => tick + 1);
               if (paintChanges.current.length > 0) {
-                undoStackRef.current.push({
+                activeUndoStack.push({
                   type: "paint",
                   changes: [...paintChanges.current],
                   timestamp: Date.now(),
@@ -1112,8 +1133,8 @@ export function MapEditor({
           <span>{selectedLayer === -1 ? "All Layers" : selectedLayer === 3 ? `Events (${mapData.events.length})` : `Layer ${selectedLayer + 1}/3`}</span>
           <span>Tile: {selectedTileId}</span>
           <span className="toolbar-right">
-            {undoStackRef.current.canUndo() ? "Ctrl+Z: Undo" : ""}
-            {undoStackRef.current.canRedo() ? " | Ctrl+Y: Redo" : ""}
+            {activeUndoStack.canUndo() ? "Ctrl+Z: Undo" : ""}
+            {activeUndoStack.canRedo() ? " | Ctrl+Y: Redo" : ""}
           </span>
         </div>
       )}

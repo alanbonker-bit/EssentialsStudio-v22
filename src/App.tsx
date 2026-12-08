@@ -595,6 +595,7 @@ function AppContent() {
       updateMapDirty(false);
     } catch (err) {
       setError(`Save failed: ${err}`);
+      throw err;
     } finally {
       setLoading(false);
     }

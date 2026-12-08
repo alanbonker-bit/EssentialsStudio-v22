@@ -733,3 +733,58 @@ body,
   font-size: 11px;
   font-weight: 700;
 }
+
+
+/* Three-way unsaved changes decision */
+.unsaved-choice-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.58);
+}
+.unsaved-choice-dialog {
+  width: min(440px, 100%);
+  padding: 22px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 10px;
+  background: var(--color-mantle);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+.unsaved-choice-dialog h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+.unsaved-choice-dialog p {
+  margin: 0;
+  color: var(--color-subtext0);
+  line-height: 1.5;
+}
+.unsaved-choice-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 22px;
+}
+.unsaved-choice-actions button {
+  min-width: 82px;
+  padding: 8px 13px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 6px;
+  background: var(--color-surface0);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.unsaved-choice-actions .unsaved-choice-save {
+  border-color: var(--color-blue);
+  background: var(--color-blue);
+  color: var(--color-crust);
+}
+.unsaved-choice-actions .unsaved-choice-discard {
+  border-color: var(--color-red);
+  color: var(--color-red);
+}
+.unsaved-choice-actions button:disabled { opacity: 0.55; cursor: default; }

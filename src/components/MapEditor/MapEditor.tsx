@@ -106,7 +106,7 @@ export function MapEditor({
   const activeUndoStack = getMapUndoStack(
     undoStacksRef.current,
     _projectPath,
-    currentMapId ?? mapData?.id ?? -1
+    mapData?.id ?? currentMapId ?? -1
   );
 
   // Viewport state
@@ -502,7 +502,7 @@ export function MapEditor({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapData, selectedLayer, onMapDirty, selectedEventId, onDeleteEvent, onCopyEvent, onPasteEvent, cursorTile, hasClipboardEvent, keybinds]);
+  }, [mapData, _projectPath, selectedLayer, onMapDirty, selectedEventId, onDeleteEvent, onCopyEvent, onPasteEvent, cursorTile, hasClipboardEvent, keybinds]);
 
   // Convert screen position to tile coordinates
   const screenToTile = useCallback(

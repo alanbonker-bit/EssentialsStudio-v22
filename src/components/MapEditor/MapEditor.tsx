@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MapRenderData, TilesetRenderInfo, PaintTool } from "../../types";
 import { MapRenderer, type EventMarker, type RenderOptions } from "../../services/mapRenderer";
-import { TILE_SIZE, getTile } from "../../types";
+import { TILE_SIZE } from "../../types";
 import {
   paintTile,
   paintTileExact,

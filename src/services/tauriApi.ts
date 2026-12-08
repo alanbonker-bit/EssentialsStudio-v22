@@ -614,8 +614,8 @@ async function mockInvoke(
         tileset_id: 1,
         tiles,
         events: [
-          { id: 1, name: "Player Start", x: 10, y: 8, page_count: 1, graphic_name: "trainer_POKEMONTRAINER_Red", graphic_direction: 2, graphic_pattern: 0 },
-          { id: 2, name: "Sign", x: 5, y: 5, page_count: 1, graphic_name: "", graphic_direction: 2, graphic_pattern: 0 },
+          { id: 1, name: "Player Start", x: 10, y: 8, page_count: 1, graphic_tile_id: 0, graphic_name: "trainer_POKEMONTRAINER_Red", graphic_direction: 2, graphic_pattern: 0 },
+          { id: 2, name: "Sign", x: 5, y: 5, page_count: 1, graphic_tile_id: 0, graphic_name: "", graphic_direction: 2, graphic_pattern: 0 },
         ],
       } satisfies MapRenderData;
     }

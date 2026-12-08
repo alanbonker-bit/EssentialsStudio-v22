@@ -67,25 +67,27 @@ export function MapTreePanel({
   const handleMenuAction = useCallback(
     (action: string) => {
       if (!contextMenu) return;
+      const mapId = contextMenu.mapId;
       closeMenu();
+      if (mapId === null && action !== "create" && action !== "create-root") return;
       switch (action) {
         case "open":
-          onSelectMap(contextMenu.mapId);
+          onSelectMap(mapId!);
           break;
         case "properties":
-          onMapProperties(contextMenu.mapId);
+          onMapProperties(mapId!);
           break;
         case "create":
-          onCreateMap(contextMenu.mapId ?? 0);
+          onCreateMap(mapId ?? 0);
           break;
         case "create-root":
           onCreateMap(0);
           break;
         case "rename":
-          onRenameMap(contextMenu.mapId, contextMenu.mapName);
+          onRenameMap(mapId!, contextMenu.mapName);
           break;
         case "delete":
-          onDeleteMap(contextMenu.mapId, contextMenu.mapName);
+          onDeleteMap(mapId!, contextMenu.mapName);
           break;
       }
     },

@@ -26,7 +26,7 @@ fn library_root() -> Result<PathBuf, String> {
 fn safe_archive_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 180
-        && id.ends_with(".zip")
+        && (id.to_ascii_lowercase().ends_with(".zip") || id.to_ascii_lowercase().ends_with(".rar"))
         && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
         && !id.contains("..")
 }
@@ -60,17 +60,16 @@ pub async fn import_plugin_archive(source_path: String) -> Result<PluginArchive,
     if source_meta.file_type().is_symlink() || !source_meta.is_file() {
         return Err("Selected plugin archive must be a regular file".into());
     }
-    let extension_ok = source.extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.eq_ignore_ascii_case("zip"))
-        .unwrap_or(false);
-    if !extension_ok {
-        return Err("Please select a .zip plugin archive".into());
+    let extension = source.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+    let is_zip = extension.eq_ignore_ascii_case("zip");
+    let is_rar = extension.eq_ignore_ascii_case("rar");
+    if !is_zip && !is_rar {
+        return Err("Please select a .zip or .rar plugin archive".into());
     }
-    if source_meta.len() < 4 || source_meta.len() > MAX_PLUGIN_ARCHIVE_BYTES {
-        return Err("Plugin ZIP must be between 4 bytes and 512 MB".into());
+    if source_meta.len() < 7 || source_meta.len() > MAX_PLUGIN_ARCHIVE_BYTES {
+        return Err("Plugin archive must be between 7 bytes and 512 MB".into());
     }
-    let mut signature = [0u8; 4];
+    let mut signature = [0u8; 8];
     std::io::Read::read_exact(
         &mut std::fs::File::open(&source)
             .map_err(|e| format!("Could not open selected archive: {e}"))?,
@@ -123,8 +122,8 @@ pub async fn list_plugin_archives() -> Result<Vec<PluginArchive>, String> {
         let canonical = std::fs::canonicalize(&path)
             .map_err(|e| format!("Could not resolve plugin archive: {e}"))?;
         if !canonical.starts_with(&root) { continue; }
-        if !path.extension().and_then(|ext| ext.to_str())
-            .map(|ext| ext.eq_ignore_ascii_case("zip")).unwrap_or(false) { continue; }
+        let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+        if !extension.eq_ignore_ascii_case("zip") && !extension.eq_ignore_ascii_case("rar") { continue; }
         if let Ok(info) = archive_info(&path) {
             archives.push(info);
         }

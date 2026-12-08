@@ -502,7 +502,7 @@ export function MapEditor({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapData, _projectPath, selectedLayer, onMapDirty, selectedEventId, onDeleteEvent, onCopyEvent, onPasteEvent, cursorTile, hasClipboardEvent, keybinds]);
+  }, [mapData, _projectPath, activeUndoStack, selectedLayer, onMapDirty, selectedEventId, onDeleteEvent, onCopyEvent, onPasteEvent, cursorTile, hasClipboardEvent, keybinds]);
 
   // Convert screen position to tile coordinates
   const screenToTile = useCallback(
@@ -629,7 +629,7 @@ export function MapEditor({
       rightClickEraseChanges.current = [];
       onMapDirty();
     }
-  }, [onMapDirty]);
+  }, [onMapDirty, activeUndoStack]);
 
   // Right-click picking mirrors the eyedropper's rectangular region selection.
   const getClampedMapTile = useCallback((clientX: number, clientY: number) => {
@@ -854,6 +854,7 @@ export function MapEditor({
       onMapDirty,
       rightClickAction,
       eraseWithRightClick,
+      activeUndoStack,
     ]
   );
 
@@ -982,6 +983,7 @@ export function MapEditor({
       onSelectTile,
       onSelectTileBrush,
       finishRightClickErase,
+      activeUndoStack,
     ]
   );
 

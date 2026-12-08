@@ -5,6 +5,7 @@ pub mod pbs;
 pub mod playtest;
 pub mod project;
 pub mod project_management;
+pub mod plugins;
 pub mod scripts;
 pub mod util;
 
@@ -15,4 +16,5 @@ pub use pbs::*;
 pub use playtest::*;
 pub use project::*;
 pub use project_management::*;
+pub use plugins::*;
 pub use scripts::*;

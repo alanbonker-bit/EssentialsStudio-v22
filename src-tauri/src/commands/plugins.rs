@@ -75,8 +75,13 @@ pub async fn import_plugin_archive(source_path: String) -> Result<PluginArchive,
             .map_err(|e| format!("Could not open selected archive: {e}"))?,
         &mut signature,
     ).map_err(|e| format!("Could not read selected archive: {e}"))?;
-    if signature != *b"PK\x03\x04" && signature != *b"PK\x05\x06" && signature != *b"PK\x07\x08" {
-        return Err("The selected file does not appear to be a valid ZIP archive".into());
+    let valid_zip = &signature[..4] == b"PK\x03\x04"
+        || &signature[..4] == b"PK\x05\x06"
+        || &signature[..4] == b"PK\x07\x08";
+    let valid_rar = &signature[..7] == b"Rar!\x1A\x07\x00"
+        || &signature[..8] == b"Rar!\x1A\x07\x01\x00";
+    if (is_zip && !valid_zip) || (is_rar && !valid_rar) {
+        return Err("The selected file does not appear to be a valid ZIP/RAR archive".into());
     }
 
     let root = library_root()?;
@@ -92,7 +97,8 @@ pub async fn import_plugin_archive(source_path: String) -> Result<PluginArchive,
         .collect();
     let now = SystemTime::now().duration_since(UNIX_EPOCH)
         .map_err(|e| format!("System clock error: {e}"))?;
-    let id = format!("{}-{}-{}.zip", clean_name.trim_matches('_'), now.as_secs(), now.subsec_nanos());
+    let archive_extension = if is_rar { "rar" } else { "zip" };
+    let id = format!("{}-{}-{}.{}", clean_name.trim_matches('_'), now.as_secs(), now.subsec_nanos(), archive_extension);
     if !safe_archive_id(&id) {
         return Err("Could not create a safe plugin archive filename".into());
     }

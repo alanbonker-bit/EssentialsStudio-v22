@@ -186,7 +186,8 @@ export function MapEditor({
     }
   }, [paintTool]);
 
-  // Update renderer with map data
+  // Update renderer when the tile buffer or map dimensions change.
+  // Event-only updates replace the mapData object but should not reset the viewport.
   useEffect(() => {
     if (!rendererRef.current || !mapData) return;
     rendererRef.current.setMapData(
@@ -196,7 +197,7 @@ export function MapEditor({
     );
     setViewportX(0);
     setViewportY(0);
-  }, [mapData]);
+  }, [mapData?.tiles, mapData?.width, mapData?.height]);
 
   // Update renderer with tileset image
   useEffect(() => {

@@ -909,14 +909,18 @@ function AppContent() {
 
   const handleCreateEvent = useCallback(async (x: number, y: number) => {
     const proj = projectRef.current;
-    const md = mapDataRef.current;
     const mapId = currentMapIdRef.current;
-    if (!proj || !mapId || !md) return;
+    if (!proj || mapId === null || !mapDataRef.current) return;
+    const projectPath = proj.path;
     try {
       setError(null);
-      const [newEvent, updatedEvents] = await createEvent(proj.path, mapId, x, y);
-      setMapData({ ...md, events: updatedEvents });
-      mapDataRef.current = { ...md, events: updatedEvents };
+      const [newEvent, updatedEvents] = await createEvent(projectPath, mapId, x, y);
+      if (projectRef.current?.path !== projectPath || currentMapIdRef.current !== mapId) return;
+      const latestMapData = mapDataRef.current;
+      if (!latestMapData) return;
+      const updatedMapData = { ...latestMapData, events: updatedEvents };
+      setMapData(updatedMapData);
+      mapDataRef.current = updatedMapData;
       setEditingEvent({ eventId: newEvent.id, eventName: newEvent.name });
     } catch (err) {
       setError(`Create event failed: ${err}`);
@@ -925,15 +929,20 @@ function AppContent() {
 
   const handleDeleteEvent = useCallback(async (eventId: number, eventName: string) => {
     const proj = projectRef.current;
-    const md = mapDataRef.current;
     const mapId = currentMapIdRef.current;
-    if (!proj || !mapId || !md) return;
+    if (!proj || mapId === null || !mapDataRef.current) return;
+    const projectPath = proj.path;
     if (confirmDeleteEvents && !(await confirm(`Delete event "${eventName}" (ID: ${eventId})?\n\nThis cannot be undone.`))) return;
+    if (projectRef.current?.path !== projectPath || currentMapIdRef.current !== mapId) return;
     try {
       setError(null);
-      const updatedEvents = await deleteEvent(proj.path, mapId, eventId);
-      setMapData({ ...md, events: updatedEvents });
-      mapDataRef.current = { ...md, events: updatedEvents };
+      const updatedEvents = await deleteEvent(projectPath, mapId, eventId);
+      if (projectRef.current?.path !== projectPath || currentMapIdRef.current !== mapId) return;
+      const latestMapData = mapDataRef.current;
+      if (!latestMapData) return;
+      const updatedMapData = { ...latestMapData, events: updatedEvents };
+      setMapData(updatedMapData);
+      mapDataRef.current = updatedMapData;
     } catch (err) {
       setError(`Delete event failed: ${err}`);
     }
@@ -969,14 +978,15 @@ function AppContent() {
   // Paste event: create at target tile, overwrite with clipboard data
   const handlePasteEvent = useCallback(async (tileX: number, tileY: number) => {
     const proj = projectRef.current;
-    const md = mapDataRef.current;
     const mapId = currentMapIdRef.current;
-    if (!proj || !md || mapId === null || !clipboardEvent) return;
+    if (!proj || !mapDataRef.current || mapId === null || !clipboardEvent) return;
+    const projectPath = proj.path;
     try {
       setError(null);
-      const [newEvent, updatedEvents] = await createEvent(proj.path, mapId, tileX, tileY);
+      const [newEvent, updatedEvents] = await createEvent(projectPath, mapId, tileX, tileY);
       const pasted: RpgEvent = { ...clipboardEvent, id: newEvent.id, x: tileX, y: tileY };
-      await saveEvent(proj.path, mapId, pasted);
+      await saveEvent(projectPath, mapId, pasted);
+      if (projectRef.current?.path !== projectPath || currentMapIdRef.current !== mapId) return;
       // Build updated EventInfo from clipboard data
       const firstPage = clipboardEvent.pages[0];
       const pastedInfo: EventInfo = {
@@ -991,8 +1001,11 @@ function AppContent() {
         graphic_pattern: firstPage?.graphic.pattern ?? 0,
       };
       const finalEvents = updatedEvents.map(e => e.id === newEvent.id ? pastedInfo : e);
-      setMapData({ ...md, events: finalEvents });
-      mapDataRef.current = { ...md, events: finalEvents };
+      const latestMapData = mapDataRef.current;
+      if (!latestMapData) return;
+      const updatedMapData = { ...latestMapData, events: finalEvents };
+      setMapData(updatedMapData);
+      mapDataRef.current = updatedMapData;
     } catch (err) {
       setError(`Paste event failed: ${err}`);
     }
@@ -1000,15 +1013,18 @@ function AppContent() {
 
   const handleMoveEvent = useCallback(async (eventId: number, x: number, y: number) => {
     const proj = projectRef.current;
-    const md = mapDataRef.current;
     const mapId = currentMapIdRef.current;
-    if (!proj || !md || mapId === null) return;
+    if (!proj || !mapDataRef.current || mapId === null) return;
+    const projectPath = proj.path;
     try {
-      const event = await loadEvent(proj.path, mapId, eventId);
+      const event = await loadEvent(projectPath, mapId, eventId);
       event.x = x;
       event.y = y;
-      await saveEvent(proj.path, mapId, event);
-      const updated = { ...md, events: md.events.map(item => item.id === eventId ? { ...item, x, y } : item) };
+      await saveEvent(projectPath, mapId, event);
+      if (projectRef.current?.path !== projectPath || currentMapIdRef.current !== mapId) return;
+      const latestMapData = mapDataRef.current;
+      if (!latestMapData) return;
+      const updated = { ...latestMapData, events: latestMapData.events.map(item => item.id === eventId ? { ...item, x, y } : item) };
       setMapData(updated);
       mapDataRef.current = updated;
     } catch (err) {
